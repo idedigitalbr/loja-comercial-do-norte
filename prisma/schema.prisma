@@ -262,6 +262,7 @@ model User {
   favorites         CustomerFavorite[]
   quotes            Quote[]            @relation("QuoteRequester")
   assignedQuotes    Quote[]            @relation("QuoteAssignee")
+  adminHandoffs     AdminHandoff[]
   auditActorId      String?
 }
 
@@ -300,15 +301,38 @@ model RolePermission {
 }
 
 model Session {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique @db.VarChar(255)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String         @id @default(cuid())
+  userId        String
+  tokenHash     String         @unique @db.VarChar(255)
+  // HMAC-SHA256 do refresh token para lookup indexado (o Argon2 fica como
+  // defesa em profundidade e compatibilidade com sessões antigas).
+  tokenLookup   String?        @unique @db.VarChar(64)
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adminHandoffs AdminHandoff[]
 
   @@index([userId, expiresAt])
+}
+
+/// Código de transferência de sessão do Storefront para o Admin. Persistido no
+/// PostgreSQL para sobreviver a reinícios e permitir consumo atômico entre
+/// múltiplas instâncias. O código completo nunca é armazenado, apenas o hash.
+model AdminHandoff {
+  id         String    @id @default(cuid())
+  jti        String    @unique @db.VarChar(64)
+  codeHash   String    @db.VarChar(64)
+  sessionId  String
+  userId     String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  session    Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId, createdAt])
 }
 
 model CustomerProfile {

@@ -48,7 +48,13 @@ export function imageFileFilter(
 
 export function imageUploadErrorCode(error: unknown): string {
   const code = error instanceof Error ? error.message : '';
-  return ['UNSUPPORTED_IMAGE_TYPE', 'IMAGE_TOO_LARGE', 'INVALID_IMAGE_NAME'].includes(code)
+  return [
+    'UNSUPPORTED_IMAGE_TYPE',
+    'IMAGE_TOO_LARGE',
+    'INVALID_IMAGE_NAME',
+    'INVALID_IMAGE_CONTENT',
+    'IMAGE_DIMENSIONS_TOO_LARGE',
+  ].includes(code)
     ? code
     : 'INVALID_IMAGE';
 }

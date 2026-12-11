@@ -45,6 +45,7 @@ describe('AuthService', () => {
     expect(sessions).toHaveLength(2);
     expect(sessions[0].revokedAt).not.toBeNull();
     expect(sessions[1].revokedAt).toBeNull();
+    expect(sessions.every((session) => Boolean(session.tokenLookup))).toBe(true);
   // The service intentionally uses production Argon2 parameters for session
   // hashes; allow slower CI/Windows workers to finish the integration flow.
   }, 30_000);
@@ -60,7 +61,9 @@ describe('AuthService', () => {
     expect(handoff.expiresInSeconds).toBe(45);
     expect(handoff.code).toContain('.');
 
-    const exchanged = await service.exchangeAdminHandoffCode(handoff.code);
+    // Outra instância do serviço (simulando reinício/múltiplas réplicas)
+    // consegue consumir o código persistido no PostgreSQL.
+    const exchanged = await new AuthService(prisma).exchangeAdminHandoffCode(handoff.code);
     expect(exchanged.user.email).toBe('admin@isolated.test');
     expect(exchanged.user.roles).toContain('ADMIN');
 

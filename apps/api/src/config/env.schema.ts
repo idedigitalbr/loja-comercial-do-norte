@@ -19,6 +19,13 @@ export const EnvironmentSchema = z.object({
   COOKIE_SECRET: z.string().min(16),
   CRON_SECRET: z.string().min(16),
   SETTINGS_ENCRYPTION_KEY: z.string().optional(),
+  // Cadeia de proxies confiáveis para resolver o IP real. Em produção com
+  // Caddy na frente da API o padrão é 1; nunca use "true" em produção.
+  TRUST_PROXY: z.string().optional(),
+  REDIS_URL: z.string().optional(),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  COOKIE_DOMAIN: z.string().optional(),
   FEATURE_CHECKOUT: featureFlag,
   FEATURE_PAYMENTS: featureFlag,
   FEATURE_TRAININGS: featureFlag,

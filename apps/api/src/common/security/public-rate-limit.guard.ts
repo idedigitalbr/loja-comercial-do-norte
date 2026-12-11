@@ -1,12 +1,15 @@
 import { CanActivate, ExecutionContext, HttpException, HttpStatus, Inject, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { resolveClientIp } from './client-ip';
+import { getRateLimitStore, resetMemoryRateLimit, type RateLimitStore } from './rate-limit.store';
 
 /**
- * Rate limit simples em memória para endpoints públicos (cotação, busca).
+ * Rate limit para endpoints públicos (login, cadastro, busca, cotação...).
  *
- * Limitação conhecida: o contador é por instância do processo. Em produção com
- * múltiplas réplicas, trocar por um store compartilhado (Redis) — registrado no
- * roadmap F4. O IP depende de trust proxy no reverse proxy para ser o real.
+ * O store usa Redis quando REDIS_URL está configurada e cai automaticamente
+ * para memória do processo se o Redis estiver ausente ou indisponível. O IP é
+ * sempre o resolvido pelo Express via `trust proxy`; X-Forwarded-For não é
+ * interpretado manualmente para não permitir spoofing pelo cliente.
  */
 export const PUBLIC_RATE_LIMIT = 'public_rate_limit';
 
@@ -14,51 +17,41 @@ export type PublicRateLimitOptions = { limit: number; windowMs: number };
 
 export const PublicRateLimit = (options: PublicRateLimitOptions) => SetMetadata(PUBLIC_RATE_LIMIT, options);
 
-type Bucket = { count: number; resetAt: number };
-const MAX_TRACKED_KEYS = 10_000;
-const buckets = new Map<string, Bucket>();
-
-/** Exposto para testes. */
+/** Mantido para testes existentes. */
 export function resetPublicRateLimit(): void {
-  buckets.clear();
-}
-
-function pruneExpired(now: number): void {
-  if (buckets.size <= MAX_TRACKED_KEYS) return;
-  for (const [key, bucket] of buckets) {
-    if (bucket.resetAt <= now) buckets.delete(key);
-  }
+  resetMemoryRateLimit();
 }
 
 @Injectable()
 export class PublicRateLimitGuard implements CanActivate {
-  constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
+  private readonly store: RateLimitStore;
 
-  canActivate(context: ExecutionContext): boolean {
-    const options = this.reflector.get<PublicRateLimitOptions>(PUBLIC_RATE_LIMIT, context.getHandler());
+  constructor(@Inject(Reflector) private readonly reflector: Reflector) {
+    this.store = getRateLimitStore();
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const options = this.reflector.getAllAndOverride<PublicRateLimitOptions>(PUBLIC_RATE_LIMIT, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     if (!options) return true;
 
-    const request = context.switchToHttp().getRequest<{
+    const http = context.switchToHttp();
+    const request = http.getRequest<{
       ip?: string;
-      headers?: Record<string, string | string[] | undefined>;
+      socket?: { remoteAddress?: string };
       method?: string;
       route?: { path?: string };
     }>();
-    const forwarded = request.headers?.['x-forwarded-for'];
-    const forwardedIp = typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined;
-    const clientIp = (request.ip && request.ip !== '127.0.0.1' && request.ip !== '::1' ? request.ip : forwardedIp || request.ip) ?? 'unknown';
-    const now = Date.now();
-    pruneExpired(now);
+    const clientIp = resolveClientIp(request);
     const key = `${request.method ?? 'GET'}:${request.route?.path ?? 'unknown'}:${clientIp}`;
-    const bucket = buckets.get(key);
+    const bucket = await this.store.increment(key, options.windowMs);
 
-    if (!bucket || bucket.resetAt <= now) {
-      buckets.set(key, { count: 1, resetAt: now + options.windowMs });
-      return true;
-    }
-
-    bucket.count += 1;
     if (bucket.count > options.limit) {
+      const response = http.getResponse<{ setHeader?: (name: string, value: string) => void }>();
+      const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - Date.now()) / 1_000));
+      response.setHeader?.('Retry-After', String(retryAfterSeconds));
       throw new HttpException(
         { code: 'RATE_LIMITED', message: 'Muitas solicitações em sequência. Aguarde alguns instantes.' },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -67,3 +60,4 @@ export class PublicRateLimitGuard implements CanActivate {
     return true;
   }
 }
+

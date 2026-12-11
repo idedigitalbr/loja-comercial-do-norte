@@ -2,6 +2,7 @@ import { Body, Controller, Get, Inject, Post, Query, Req, UseGuards } from '@nes
 import { Prisma } from '@prisma/client';
 import { IsDateString, IsObject, IsOptional, IsString } from 'class-validator';
 import type { Request } from 'express';
+import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
@@ -17,7 +18,8 @@ class ExportDto {
   @IsOptional() @IsObject() filters?: Record<string, unknown>;
 }
 
-@UseGuards(SessionGuard, PermissionGuard)
+@UseGuards(SessionGuard, PermissionGuard, PublicRateLimitGuard)
+@PublicRateLimit({ limit: 30, windowMs: 60_000 })
 @RequirePermissions(Permissions.REPORTS_FINANCIAL)
 @Controller('admin/reports')
 export class ReportsController {

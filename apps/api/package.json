@@ -24,6 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "helmet": "^8.3.0",
+    "ioredis": "^6.1.1",
     "multer": "2.3.0",
     "nodemailer": "^10.0.10",
     "reflect-metadata": "^0.2.2",
@@ -45,4 +46,3 @@
     "vitest": "^3.2.4"
   }
 }
-

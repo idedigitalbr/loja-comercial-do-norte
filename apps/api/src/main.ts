@@ -11,6 +11,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { existsSync } from 'node:fs';
 import { createCsrfOriginMiddleware } from './common/security/csrf-origin.middleware';
+import { getRateLimitStore } from './common/security/rate-limit.store';
 import { join } from 'node:path';
 import { static as serveStatic } from 'express';
 import type { Request, Response } from 'express';
@@ -21,10 +22,19 @@ import { loadEnvironment as loadEnvironmentFromSchema } from './config/env.schem
 import { assertProductionConfiguration } from './config/production.config';
 import { resolveApiProjectRoot, resolveApiStorageRoot } from './modules/files/storage-root';
 
+function resolveTrustProxy(value: string | undefined): boolean | number | string {
+  const raw = value?.trim();
+  if (!raw) return process.env.NODE_ENV === 'production' ? 1 : 'loopback';
+  if (raw === 'false') return false;
+  if (raw === 'true') return true;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return raw;
+}
+
 export function configureApp(app: INestApplication): INestApplication {
   const httpServer = app.getHttpAdapter().getInstance();
   if (typeof httpServer.set === 'function') {
-    httpServer.set('trust proxy', 1);
+    httpServer.set('trust proxy', resolveTrustProxy(process.env.TRUST_PROXY));
   }
   const storefrontAssets = join(resolveApiProjectRoot(), '../storefront/public/assets');
   if (existsSync(storefrontAssets)) {
@@ -132,7 +142,18 @@ async function bootstrap() {
   if (process.env.NODE_ENV === 'production') assertProductionConfiguration(process.env);
   const app = await NestFactory.create(AppModule);
   configureApp(app);
+  app.enableShutdownHooks();
   await app.listen(environment.PORT, '0.0.0.0');
+
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    await app.close().catch(() => undefined);
+    await getRateLimitStore().close?.().catch(() => undefined);
+  };
+  process.once('SIGINT', () => void shutdown());
+  process.once('SIGTERM', () => void shutdown());
 }
 
 if (require.main === module) {

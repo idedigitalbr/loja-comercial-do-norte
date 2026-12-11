@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, Min } from 'class-validator';
 import type { Request, Response } from 'express';
+import { guestCookieOptions } from '../../common/security/cookie-options';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { SessionGuard } from '../auth/guards/session.guard';
 import { CartsService } from './carts.service';
@@ -43,14 +44,7 @@ export class CartsController {
   @Post()
   async create(@Res({ passthrough: true }) response: Response) {
     const cart = await this.cartsService.createAnonymousCart();
-    const isProduction = process.env.NODE_ENV === 'production';
-    response.cookie('je_cart', cart.anonymousToken, {
-      signed: true,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax',
-      path: '/',
-    });
+    response.cookie('je_cart', cart.anonymousToken, guestCookieOptions());
     return { publicId: cart.publicId };
   }
 

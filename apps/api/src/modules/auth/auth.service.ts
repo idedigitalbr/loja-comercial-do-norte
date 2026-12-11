@@ -8,20 +8,14 @@ import {
   Optional,
   UnauthorizedException,
 } from '@nestjs/common';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ADMIN_HANDOFF_TTL_SECONDS = 45;
-const consumedHandoffs = new Map<string, number>();
-
-function pruneConsumedHandoffs(nowSeconds: number): void {
-  if (consumedHandoffs.size < 500) return;
-  for (const [jti, exp] of consumedHandoffs) {
-    if (exp <= nowSeconds) consumedHandoffs.delete(jti);
-  }
-}
+const LEGACY_REFRESH_SCAN_LIMIT = 50;
+const HANDOFF_RETENTION_MS = 24 * 60 * 60 * 1000;
 const accessUserSelect = {
   id: true,
   publicId: true,
@@ -213,18 +207,38 @@ export class AuthService {
     }
 
     const exp = Math.floor(Date.now() / 1000) + ADMIN_HANDOFF_TTL_SECONDS;
+    const jti = randomBytes(16).toString('base64url');
     const encoded = Buffer.from(
       JSON.stringify({
         type: 'admin_handoff',
         sessionId: payload.sessionId,
         userId: payload.userId,
-        jti: randomBytes(16).toString('base64url'),
+        jti,
         exp,
       }),
     ).toString('base64url');
+    const code = `${encoded}.${this.sign(encoded)}`;
+    const expiresAt = new Date(exp * 1000);
+
+    // Mantém a tabela enxuta sem depender de job externo nesta fase. A
+    // exclusão usa o índice de expiresAt e nunca toca handoffs válidos.
+    await this.prisma.$transaction([
+      this.prisma.adminHandoff.deleteMany({
+        where: { expiresAt: { lt: new Date(Date.now() - HANDOFF_RETENTION_MS) } },
+      }),
+      this.prisma.adminHandoff.create({
+        data: {
+          jti,
+          codeHash: this.hashHandoffCode(code),
+          sessionId: payload.sessionId,
+          userId: payload.userId,
+          expiresAt,
+        },
+      }),
+    ]);
 
     return {
-      code: `${encoded}.${this.sign(encoded)}`,
+      code,
       expiresInSeconds: ADMIN_HANDOFF_TTL_SECONDS,
     };
   }
@@ -254,14 +268,38 @@ export class AuthService {
       !parsed.sessionId ||
       !parsed.userId ||
       !parsed.jti ||
-      !parsed.exp ||
-      parsed.exp <= nowSeconds
+      !parsed.exp
     ) {
+      throw new UnauthorizedException('INVALID_HANDOFF_CODE');
+    }
+    if (parsed.exp <= nowSeconds) {
       throw new UnauthorizedException('HANDOFF_EXPIRED');
     }
 
-    pruneConsumedHandoffs(nowSeconds);
-    if (consumedHandoffs.has(parsed.jti)) {
+    const handoff = await this.prisma.adminHandoff.findUnique({
+      where: { jti: parsed.jti },
+      select: {
+        id: true,
+        codeHash: true,
+        sessionId: true,
+        userId: true,
+        expiresAt: true,
+        consumedAt: true,
+      },
+    });
+
+    if (
+      !handoff ||
+      handoff.sessionId !== parsed.sessionId ||
+      handoff.userId !== parsed.userId ||
+      !this.isValidHandoffCode(code, handoff.codeHash)
+    ) {
+      throw new UnauthorizedException('INVALID_HANDOFF_CODE');
+    }
+    if (handoff.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException('HANDOFF_EXPIRED');
+    }
+    if (handoff.consumedAt) {
       throw new UnauthorizedException('HANDOFF_ALREADY_USED');
     }
 
@@ -284,27 +322,76 @@ export class AuthService {
       throw new ForbiddenException('INSUFFICIENT_PERMISSIONS');
     }
 
-    consumedHandoffs.set(parsed.jti, parsed.exp);
+    // Consumo atômico: apenas uma instância consegue trocar consumedAt de null
+    // para o instante atual. As demais recebem HANDOFF_ALREADY_USED.
+    const consumed = await this.prisma.adminHandoff.updateMany({
+      where: {
+        id: handoff.id,
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { consumedAt: new Date() },
+    });
+    if (consumed.count !== 1) {
+      throw new UnauthorizedException('HANDOFF_ALREADY_USED');
+    }
+
     return this.issueSession(session.user);
   }
 
   private async findSessionByRefreshToken(refreshToken: string) {
     if (!refreshToken) return null;
 
-    const sessions = await this.prisma.session.findMany({
-      where: { revokedAt: null, expiresAt: { gt: new Date() } },
+    const now = new Date();
+    const tokenLookup = this.refreshTokenLookup(refreshToken);
+    const indexed = await this.prisma.session.findUnique({
+      where: { tokenLookup },
       select: {
         id: true,
         tokenHash: true,
+        revokedAt: true,
+        expiresAt: true,
         user: { select: accessUserSelect },
       },
     });
 
-    for (const session of sessions) {
-      if (await argon2.verify(session.tokenHash, refreshToken)) {
-        if (session.user.status !== UserStatus.ACTIVE) return null;
-        return session;
+    if (indexed) {
+      if (
+        indexed.revokedAt ||
+        indexed.expiresAt.getTime() <= now.getTime() ||
+        indexed.user.status !== UserStatus.ACTIVE
+      ) {
+        return null;
       }
+      return indexed;
+    }
+
+    // Compatibilidade com sessões emitidas antes da coluna tokenLookup. A
+    // varredura fica limitada e o resultado é indexado para as próximas vezes.
+    const legacySessions = await this.prisma.session.findMany({
+      where: {
+        tokenLookup: null,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
+      take: LEGACY_REFRESH_SCAN_LIMIT,
+      select: {
+        id: true,
+        tokenHash: true,
+        revokedAt: true,
+        expiresAt: true,
+        user: { select: accessUserSelect },
+      },
+    });
+
+    for (const session of legacySessions) {
+      if (!(await argon2.verify(session.tokenHash, refreshToken))) continue;
+      if (session.user.status !== UserStatus.ACTIVE) return null;
+      await this.prisma.session.updateMany({
+        where: { id: session.id, tokenLookup: null },
+        data: { tokenLookup },
+      });
+      return session;
     }
 
     return null;
@@ -315,7 +402,12 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const tokenHash = await argon2.hash(refreshToken, { type: argon2.argon2id });
     const session = await this.prisma.session.create({
-      data: { userId: user.id, tokenHash, expiresAt },
+      data: {
+        userId: user.id,
+        tokenHash,
+        tokenLookup: this.refreshTokenLookup(refreshToken),
+        expiresAt,
+      },
     });
 
     return {
@@ -396,8 +488,31 @@ export class AuthService {
   }
 
   private isValidSignature(payload: string, signature: string): boolean {
-    const expected = Buffer.from(this.sign(payload));
-    const received = Buffer.from(signature);
-    return expected.length === received.length && timingSafeEqual(expected, received);
+    return this.safeEqual(this.sign(payload), signature);
+  }
+
+  private refreshTokenLookup(refreshToken: string): string {
+    // O refresh token tem 48 bytes aleatórios; o HMAC permite busca indexada
+    // sem armazenar o token nem um hash caro de verificar.
+    return createHmac('sha256', process.env.COOKIE_SECRET ?? 'development-cookie-secret')
+      .update(`refresh:${refreshToken}`)
+      .digest('hex');
+  }
+
+  private hashHandoffCode(code: string): string {
+    return createHash('sha256').update(code).digest('hex');
+  }
+
+  private isValidHandoffCode(code: string, expectedHash: string): boolean {
+    return this.safeEqual(this.hashHandoffCode(code), expectedHash);
+  }
+
+  private safeEqual(expected: string, received: string): boolean {
+    const expectedBuffer = Buffer.from(expected);
+    const receivedBuffer = Buffer.from(received);
+    return (
+      expectedBuffer.length === receivedBuffer.length &&
+      timingSafeEqual(expectedBuffer, receivedBuffer)
+    );
   }
 }

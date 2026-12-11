@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { IsEmail, IsInt, IsObject, IsOptional, IsString, Min } from 'class-validator';
 import type { Request, Response } from 'express';
+import { guestCookieOptions } from '../../common/security/cookie-options';
 import { FeatureGuard, RequireFeature } from '../../common/features/feature-flags';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { CheckoutService } from './checkout.service';
@@ -32,14 +33,7 @@ export class CheckoutController {
   @Post('prepare')
   async prepare(@Body() body: PrepareCheckoutDto, @Headers('idempotency-key') idempotencyKey: string, @Req() request: Request & { user?: AuthenticatedUser }, @Res({ passthrough: true }) response: Response) {
     const prepared = await this.checkoutService.prepare({ ...body, userId: request.user?.id }, idempotencyKey);
-    const isProduction = process.env.NODE_ENV === 'production';
-    response.cookie('je_checkout', prepared.orderPublicId, {
-      signed: true,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax',
-      path: '/',
-    });
+    response.cookie('je_checkout', prepared.orderPublicId, guestCookieOptions());
     return prepared;
   }
 

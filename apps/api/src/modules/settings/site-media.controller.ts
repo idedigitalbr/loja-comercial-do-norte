@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Inject, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
 import { LocalFileStorageService } from '../files/local-file-storage.service';
@@ -9,7 +10,8 @@ import { SettingsService } from './settings.service';
 
 type UploadedImage = { buffer: Buffer; mimetype: string; originalname: string };
 
-@UseGuards(SessionGuard, PermissionGuard)
+@UseGuards(SessionGuard, PermissionGuard, PublicRateLimitGuard)
+@PublicRateLimit({ limit: 20, windowMs: 60_000 })
 @RequirePermissions(Permissions.SETTINGS_MANAGE)
 @Controller('admin/settings/media')
 export class SiteMediaController {
