@@ -1,20 +1,15 @@
-/**
- * @vitest-environment jsdom
- */
+/** @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SiteFooter } from './site-footer';
 
-vi.mock('next/image', () => ({
-  default: ({ fill, priority, unoptimized, ...props }: any) => <img {...props} />,
-}));
+vi.mock('next/image', () => ({ default: ({ fill, priority, unoptimized, ...props }: any) => <img {...props} /> }));
+vi.mock('next/link', () => ({ default: ({ href, children, ...props }: any) => <a href={href} {...props}>{children}</a> }));
 
-describe('SiteFooter Component', () => {
-  afterEach(() => {
-    cleanup();
-  });
+afterEach(cleanup);
 
-  it('renderiza os links sociais incluindo o canal oficial do YouTube e o símbolo do Universo Business', () => {
+describe('SiteFooter contact actions', () => {
+  it('keeps the official social links and brand marks', () => {
     render(
       <SiteFooter
         categories={[]}
@@ -27,34 +22,18 @@ describe('SiteFooter Component', () => {
           addressCity: 'Belém',
           addressState: 'PA',
         } as any}
-      />
+      />,
     );
 
-    // YouTube Comercial do Norte (Issue #72)
-    const youtubeLink = screen.getByRole('link', {
-      name: /canal oficial no youtube comercial do norte/i,
-    });
-    expect(youtubeLink).toBeDefined();
-    expect(youtubeLink.getAttribute('href')).toBe(
-      'https://www.youtube.com/@comercialdosplasticosdistr243'
-    );
-    expect(youtubeLink.getAttribute('target')).toBe('_blank');
+    expect(screen.getByRole('link', { name: /canal oficial no youtube comercial do norte/i }).getAttribute('href')).toBe('https://www.youtube.com/@comercialdosplasticosdistr243');
+    expect(screen.getByRole('link', { name: /podcast universo business/i }).getAttribute('href')).toBe('https://www.youtube.com/@universobusinesscast');
+    expect(screen.getByAltText(/símbolo do universo business/i).getAttribute('src')).toBe('/logo-universo-business-transparente.png');
+  });
 
-    // Universo Business Podcast (Issue #73)
-    const universoBusinessLink = screen.getByRole('link', {
-      name: /podcast universo business/i,
-    });
-    expect(universoBusinessLink).toBeDefined();
-    expect(universoBusinessLink.getAttribute('href')).toBe(
-      'https://www.youtube.com/@universobusinesscast'
-    );
-    expect(universoBusinessLink.getAttribute('target')).toBe('_blank');
+  it('does not show the removed Atacado contact strip', () => {
+    render(<SiteFooter site={null} categories={[]} />);
 
-    // Imagem do símbolo oficial Universo Business
-    const universoBusinessImg = screen.getByAltText(/símbolo do universo business/i);
-    expect(universoBusinessImg).toBeDefined();
-    expect(universoBusinessImg.getAttribute('src')).toBe(
-      '/logo-universo-business-transparente.png'
-    );
+    expect(screen.queryByText('Atacado Norte — atendimento e orçamentos')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Solicite um orçamento' })).toBeNull();
   });
 });

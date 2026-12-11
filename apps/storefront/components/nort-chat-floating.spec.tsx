@@ -17,6 +17,11 @@ vi.mock('next/image', () => ({
   default: ({ fill, priority, unoptimized, ...props }: any) => <img {...props} />,
 }));
 
+function openGeneralChat() {
+  fireEvent.click(screen.getByRole('button', { name: /pedir orçamento/i }));
+  fireEvent.click(screen.getByRole('button', { name: /quero outras informações/i }));
+}
+
 describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Modern Service Hub)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -46,11 +51,10 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     const toggleBtn = screen.getByRole('button', {
-      name: /abrir chat com o norti no whatsapp/i,
+      name: /pedir orçamento/i,
     });
     expect(toggleBtn).toBeDefined();
-    expect(toggleBtn.className).not.toContain('bg-gradient');
-    expect(toggleBtn.className).toContain('bg-[#00A884]');
+    expect(toggleBtn.getAttribute('data-expanded')).toBe('false');
 
     expect(
       screen.queryByText(/oi! precisa de ajuda com cotação ou produtos\? fala comigo!/i)
@@ -64,6 +68,40 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     expect(
       screen.getByText(/oi! precisa de ajuda com cotação ou produtos\? fala comigo!/i)
     ).toBeDefined();
+  });
+
+  it('expande o botão em intervalos de 30 segundos', () => {
+    vi.useFakeTimers();
+    render(<NortChatFloating />);
+    const button = screen.getByRole('button', { name: /pedir orçamento/i });
+    expect(button.getAttribute('data-expanded')).toBe('false');
+    act(() => { vi.advanceTimersByTime(30000); });
+    expect(button.getAttribute('data-expanded')).toBe('true');
+    act(() => { vi.advanceTimersByTime(4000); });
+    expect(button.getAttribute('data-expanded')).toBe('false');
+    act(() => { vi.advanceTimersByTime(26000); });
+    expect(button.getAttribute('data-expanded')).toBe('true');
+  });
+
+  it('abre o formulário e direciona a mensagem preenchida ao Atacado Norte', () => {
+    render(<NortChatFloating whatsapp="5591983440880" />);
+
+    fireEvent.click(screen.getByRole('button', { name: /pedir orçamento/i }));
+    expect(screen.getByRole('dialog', { name: 'Fale com um vendedor (Atacado)' })).toBeDefined();
+    expect(screen.getByRole('form', { name: /orçamento com o atacado norte/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /quero outras informações/i })).toBeDefined();
+    expect(screen.queryByRole('status', { name: /nort está digitando/i })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'João & Maria' } });
+    fireEvent.change(screen.getByLabelText('Seu WhatsApp'), { target: { value: '91911112222' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar no WhatsApp' }));
+
+    const destination = new URL(vi.mocked(window.open).mock.calls[0][0] as string);
+    expect(destination.origin + destination.pathname).toBe('https://api.whatsapp.com/send/');
+    expect(destination.searchParams.get('phone')).toBe('5591984965139');
+    expect(destination.searchParams.get('text')).toBe(
+      'Olá! Meu nome é João & Maria. Vim pelo site (página inicial) e quero um orçamento.',
+    );
   });
 
   it('permite dispensar o balão de prévia clicando no X do aviso', () => {
@@ -90,9 +128,10 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     const toggleBtn = screen.getByRole('button', {
-      name: /abrir chat com o norti no whatsapp/i,
+      name: /pedir orçamento/i,
     });
     fireEvent.click(toggleBtn);
+    fireEvent.click(screen.getByRole('button', { name: /quero outras informações/i }));
 
     const dialog = screen.getByRole('dialog', {
       name: /chat de atendimento com o mascote norti/i,
@@ -170,9 +209,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     // Conclui a sequência inicial completa (Msg 1 + Msg 2 + Card do formulário)
     act(() => {
@@ -268,9 +305,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -325,9 +360,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -372,9 +405,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -438,9 +469,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
 
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -490,9 +519,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     const { unmount } = render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -516,9 +543,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     unmount();
 
     render(<NortChatFloating whatsapp="5591983440880" />);
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     // Ao reabrir após F5, o Nort cumprimenta calorosamente pelo nome com tela limpa
     act(() => {
@@ -544,9 +569,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -599,9 +622,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
   it('fecha o chat e destrava o scroll da página ao pressionar Escape', () => {
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
     expect(document.body.style.overflow).toBe('hidden');
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -618,9 +639,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
     act(() => {
       vi.advanceTimersByTime(11000);
     });
@@ -651,9 +670,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -716,9 +733,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     const dialog = screen.getByRole('dialog', {
       name: /chat de atendimento com o mascote norti/i,
@@ -738,9 +753,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
     act(() => {
       vi.advanceTimersByTime(11000);
     });
@@ -833,9 +846,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     // Abre o chat
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -878,9 +889,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     // Abre o chat
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);
@@ -905,9 +914,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     // Abre o chat
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     const discreetTourBtn = screen.getByRole('button', {
       name: /fazer tour interativo pela loja/i,
@@ -922,9 +929,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     render(<NortChatFloating whatsapp="5591983440880" />);
 
     // Abre o chat
-    fireEvent.click(
-      screen.getByRole('button', { name: /abrir chat com o norti no whatsapp/i })
-    );
+    openGeneralChat();
 
     act(() => {
       vi.advanceTimersByTime(11000);

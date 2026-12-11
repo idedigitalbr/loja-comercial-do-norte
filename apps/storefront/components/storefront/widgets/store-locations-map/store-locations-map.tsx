@@ -3,8 +3,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Clock, ExternalLink, MapPin, Navigation, Phone, Search, Star } from 'lucide-react';
+import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { sanitizeImageUrl, sanitizeLinkUrl, sanitizeMapEmbedUrl } from '@/lib/storefront/url-security';
 import type { StoreLocationsMapProps } from '@/lib/storefront/widget-types';
+
+const UNIT_WHATSAPP: Record<string, { phone: string; digits: string }> = {
+  'loja-jurunas': { phone: '(91) 98484-7783', digits: '5591984847783' },
+  'loja-pedreira-mauriti': { phone: '(91) 98412-1682', digits: '5591984121682' },
+  'loja-guama': { phone: '(91) 98627-5525', digits: '5591986275525' },
+  'loja-cidade-nova': { phone: '(91) 98478-6426', digits: '5591984786426' },
+  'loja-sao-bras': { phone: '(91) 98496-5139', digits: '5591984965139' },
+};
 
 function parseHoursRange(text?: string) {
   if (!text) return null;
@@ -290,17 +299,21 @@ export function StoreLocationsMapWidget({
               </div>
 
               {/* Lista de Unidades com Scrollbar Dark Minimalista */}
-              <div className="custom-scrollbar flex max-h-[580px] flex-col gap-3 overflow-y-auto pr-2 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20 hover:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5">
+              <div className="@container custom-scrollbar flex max-h-[580px] flex-col gap-3 overflow-y-auto pr-2 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/20 hover:[&::-webkit-scrollbar-thumb]:bg-white/35 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5">
                 {filteredLocations.length > 0 ? (
                   filteredLocations.map((loc) => {
                     const isSelected = activeLocation?.id === loc.id;
                     const isAberto = isStoreOpenNow(loc, currentDate);
                     const statusLabel = isAberto ? 'Aberto' : 'Fechado';
+                    const unitContact = UNIT_WHATSAPP[loc.id];
+                    const isSaoBras = loc.id === 'loja-sao-bras';
 
                     return (
                       <div
                         aria-pressed={isSelected}
-                        className={`flex cursor-pointer gap-3.5 rounded-2xl border p-3.5 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                        className={`cursor-pointer gap-3.5 rounded-2xl border p-3.5 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                          isSaoBras ? 'relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2 @[444px]:grid-cols-[auto_minmax(0,1fr)_auto] @[444px]:gap-x-3.5' : 'flex'
+                        } ${
                           isSelected
                             ? 'border-zinc-400/80 bg-[#171A24] text-white shadow-xl ring-1 ring-white/15'
                             : 'border-white/10 bg-[#12141B] text-zinc-300 hover:border-white/25 hover:bg-[#151822]'
@@ -308,7 +321,7 @@ export function StoreLocationsMapWidget({
                         key={loc.id}
                         onClick={() => setSelectedId(loc.id)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
+                          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
                             e.preventDefault();
                             setSelectedId(loc.id);
                           }
@@ -336,7 +349,7 @@ export function StoreLocationsMapWidget({
                               return (
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0 flex-1">
-                                    <span className="block text-[11px] font-medium tracking-wide text-zinc-400">
+                                    <span className={`block text-[11px] font-medium tracking-wide text-zinc-400 ${isSaoBras && loc.ratingText ? 'pr-16 @[444px]:pr-0' : ''}`}>
                                       {eyebrow}
                                     </span>
                                     <h3 className="truncate text-sm font-extrabold tracking-tight text-white sm:text-base">
@@ -344,7 +357,7 @@ export function StoreLocationsMapWidget({
                                     </h3>
                                   </div>
                                   {loc.ratingText && (
-                                    <span className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11px] font-medium text-zinc-300">
+                                    <span className={`inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11px] font-medium text-zinc-300 ${isSaoBras ? 'absolute right-3.5 top-3.5' : ''}`}>
                                       <Star className="size-3 fill-zinc-400 text-zinc-400" />
                                       <span>{loc.ratingText}</span>
                                     </span>
@@ -353,35 +366,82 @@ export function StoreLocationsMapWidget({
                               );
                             })()}
 
-                            <p className="mt-1 line-clamp-1 text-[11px] text-zinc-400">
-                              <MapPin className="mr-1 inline size-3 text-zinc-400" />
-                              {loc.address}
-                            </p>
+                            {isSaoBras ? (
+                              <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug text-zinc-400">
+                                <MapPin aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
+                                <span>Av. Rômulo Maiorana, 115<br />São Brás, Belém - PA</span>
+                              </p>
+                            ) : (
+                              <p className="mt-1 line-clamp-1 text-[11px] text-zinc-400">
+                                <MapPin className="mr-1 inline size-3 text-zinc-400" />
+                                {loc.address}
+                              </p>
+                            )}
                           </div>
 
                           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                             <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                              <Clock className={`size-3.5 ${isAberto ? 'text-emerald-400' : 'text-rose-400'}`} />
-                              <strong className={isAberto ? 'font-semibold text-emerald-400' : 'font-semibold text-rose-400'}>
+                              <Clock className={`size-3.5 ${isAberto ? 'text-white' : 'text-rose-400'}`} />
+                              <strong className={isAberto ? 'font-semibold text-white' : 'font-semibold text-rose-400'}>
                                 {statusLabel}
                               </strong>
                               <span className="text-zinc-400">· {loc.hoursWeekdays}</span>
                             </span>
 
-                            {loc.phone && (
+                            {!isSaoBras && unitContact && (
                               <a
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300 transition-colors hover:text-white hover:underline"
-                                href={sanitizeLinkUrl(loc.whatsappUrl, `https://wa.me/55${loc.phone.replace(/\D/g, '')}`)}
+                                aria-label={`WhatsApp ${loc.name}: ${unitContact.phone}`}
+                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#07351f] px-3 py-1.5 text-[11px] font-semibold text-[#25D366] transition-colors hover:bg-[#0a4529] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                href={`https://wa.me/${unitContact.digits}`}
                                 onClick={(e) => e.stopPropagation()}
                                 rel="noopener noreferrer"
                                 target="_blank"
                               >
-                                <Phone className="size-3 text-zinc-400" />
-                                <span>{loc.phone}</span>
+                                <svg aria-hidden="true" className="size-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                  <path d="M12.04 2a9.93 9.93 0 0 0-8.6 14.9L2 22l5.24-1.37A9.94 9.94 0 1 0 12.04 2Zm0 18.2a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3.11.82.83-3.03-.2-.31a8.23 8.23 0 1 1 6.96 3.84Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.8-.22-.08-.38-.12-.55.12-.16.25-.64.8-.78.96-.15.17-.29.19-.54.06-.24-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.1-.5.11-.12.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.65.31-.23.24-.87.85-.87 2.05s.89 2.37 1.01 2.53c.13.16 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.6.19 1.14.16 1.57.1.48-.07 1.47-.6 1.68-1.18.2-.57.2-1.06.14-1.17-.06-.1-.22-.16-.47-.28Z" />
+                                </svg>
+                                <span>{unitContact.phone}</span>
+                              </a>
+                            )}
+                            {!unitContact && loc.phone && (
+                              <a
+                                aria-label={`Telefone ${loc.name}: ${loc.phone}`}
+                                className="inline-flex items-center whitespace-nowrap rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white"
+                                href={`tel:+55${loc.phone.replace(/\D/g, '')}`}
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                {loc.phone}
                               </a>
                             )}
                           </div>
                         </div>
+                        {isSaoBras && unitContact && (
+                          <div className="col-span-2 flex flex-wrap items-start justify-end gap-x-2 gap-y-1 @[444px]:col-span-1 @[444px]:flex-col @[444px]:items-end @[444px]:pt-5">
+                            <a
+                              aria-label="Telefone São Brás: (91) 3246-4908"
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/15"
+                              href="tel:+559132464908"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <Phone aria-hidden="true" className="size-3.5 shrink-0" />
+                              (91) 3246-4908
+                            </a>
+                            <div className="text-center text-[#25D366]">
+                              <a
+                                aria-label={`WhatsApp ${loc.name}, Atacado: ${unitContact.phone}`}
+                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#07351f] px-2.5 py-1.5 text-[11px] font-semibold hover:bg-[#0a4529]"
+                                href={`https://wa.me/${unitContact.digits}`}
+                                onClick={(event) => event.stopPropagation()}
+                                rel="noopener noreferrer"
+                                target="_blank"
+                              >
+                                <WhatsAppIcon className="size-4 shrink-0" />
+                                {unitContact.phone}
+                              </a>
+                              <p className="mt-0.5 text-[10px] leading-tight">(WhatsApp Atacado)</p>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })

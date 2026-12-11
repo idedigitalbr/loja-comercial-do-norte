@@ -1,0 +1,19 @@
+@keyframes quotePulse {
+  0%, 70%, 100% {
+    scale: 1;
+  }
+
+  82% {
+    scale: 1.025;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    animation: quotePulse 5s ease-in-out infinite;
+  }
+
+  .button:is(:hover, :focus-visible, :active) {
+    animation: none;
+  }
+}

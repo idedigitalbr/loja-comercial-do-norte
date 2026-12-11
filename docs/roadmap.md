@@ -1,5 +1,22 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+- **11/12/2026 — Checklist de retomada da missão Hostinger (executorId: `codex-will`):**
+  - [x] Confirmar commit-base local/GitHub `aa7c654` na última consulta e identificar alterações locais não commitadas.
+  - [x] Desconectar os três projetos Vercel da integração GitHub, preservando ambientes e dados antigos. Neon observado ocioso, sem migrar ou apagar dados.
+  - [x] Iniciar adaptação para origem própria: imagens e cotação por caminhos públicos relativos, `STORAGE_ROOT` configurável, remoção de origens Vercel fixas na API e fallback antigo do Admin. Detalhes e limites em `docs/memory-ai.md`.
+  - [ ] Recuperar com segurança o endereço/usuário SSH da VPS e auditar seu estado atual; a missão cita acesso prévio, mas ele não foi identificado nesta sessão.
+  - [ ] Diagnosticar a falha do Playwright no CI da `main` (run 48305958975), corrigir a causa e validar CI completo. O histórico não foi apagado.
+  - [ ] Investigar avisos do `pnpm audit --prod` (2 críticos, 10 altos, 8 moderados), identificar aplicabilidade e corrigir com validação.
+  - [ ] Revisar autenticação, handoff, sessões, rate limiting, CORS/CSRF e proxy confiável. Handoff atual utiliza memória; preparar solução atômica e obter autorização para mudanças críticas de autenticação.
+  - [ ] Finalizar separação entre URLs internas e públicas, Admin, imagens, storage, CORS e crons, sem dependência operacional de Vercel/Neon.
+  - [ ] Criar e validar Dockerfiles, Compose, Caddy, rede privada, PostgreSQL, volumes persistentes, healthchecks, backups e monitoramento. Ainda não foram criados nesta sessão.
+  - [ ] Comparar dados e mídias reais local/Neon antes de definir origem, estratégia e janela; solicitar autorização para migração definitiva.
+  - [ ] Preparar CI/CD com validações e aprovação manual de produção; executar testes locais, de segurança, performance, persistência e recuperação em ambiente isolado.
+  - [ ] Configurar homologação na Hostinger e validar loja, API, Admin, banco, uploads e deploy. Publicação oficial e DNS exigem aprovação do responsável.
+  - [ ] Registrar decisões e evidências nos documentos canônicos e na Issue/Project conforme `AGENTS.md`; não atualizar Gestor IDE por preferência expressa do usuário.
+
+- **11/12/2026 — Segurança Next.js (executorId: `codex-will`):** versão local 16.5.1 instalada; HTTP 200, lint e 326 testes aprovados. Corrigido o teste de mapa; typecheck e build aprovados. Auditoria também aponta alertas em outras dependências.
+
 - **12/11/2026 — Produção sincronizada, auto-deploy GitHub→Vercel e QA de rotas (executorId: `antigravity`):**
   - **Neon (produção):** catálogo Nov/2026 publicado (`729` produtos, `697 ACTIVE`, `827` variantes `QUOTE_ONLY`); `SiteConfiguration.homeComposition` (widget `s15b-workshops-confeitaria`) e tabela `Event` alinhados com `home-composition.json`/`events-data.ts` (4 workshops com capas dedicadas, incluindo `workshop-cupcakes-confeitaria-criativa`).
   - **Auto-deploy:** `loja-api`, `loja-home-front` e `loja-admin` conectados ao repo `idedigitalbr/loja-comercial-do-norte` (`main`) — todo push na `main` dispara build/deploy na Vercel.

@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { CatalogView } from '@/components/catalog/catalog-view';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
-import { filterAndSortProductsByPrice } from '@/lib/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +49,6 @@ export default async function TagPage({
     marca,
     ordem,
     entrega,
-    avaliacao,
     precoMin,
     precoMax,
     pagina,
@@ -59,7 +57,7 @@ export default async function TagPage({
 
   const isOferta = oferta === '1' || oferta === 'true';
   const page = Math.max(1, Number.parseInt(pagina ?? '1', 10) || 1);
-  const sort = ordem === 'nome' ? 'name_asc' : ordem === 'mais_vendidos' ? 'mais_vendidos' : 'newest';
+  const sort = ordem === 'nome' ? 'name_asc' : 'newest';
 
   const [tags, categories, segments, brands, result] = await Promise.all([
     getTags(),
@@ -76,6 +74,9 @@ export default async function TagPage({
       pageSize: PAGE_SIZE,
       sort,
       offer: isOferta,
+      priceMin: precoMin,
+      priceMax: precoMax,
+      inStock: entrega === 'pronta_entrega',
     }),
   ]);
 
@@ -89,7 +90,7 @@ export default async function TagPage({
   const activeSegment = segmento ? segments.find((s) => s.slug === segmento) : undefined;
   const activeBrand = marca ? findBrandOrSubbrand(brands, marca)?.brand : undefined;
 
-  const items = filterAndSortProductsByPrice(result.items, { precoMin, precoMax, ordem });
+  const items = result.items;
 
   return (
     <CatalogView
@@ -114,8 +115,8 @@ export default async function TagPage({
         tag: slug,
         marca,
         ordem,
-        entrega,
-        avaliacao,
+        entrega: entrega === 'pronta_entrega' ? entrega : undefined,
+        avaliacao: undefined,
         precoMin,
         precoMax,
         pagina,

@@ -4,8 +4,15 @@ import React, { useState } from 'react';
 import { useElementor } from './editor/elementor-editor-context';
 import { ElementorSectionWrapper } from './editor/elementor-section-wrapper';
 import { ElementorAddSectionBox } from './editor/elementor-add-section-box';
+import { HomeQuoteCta } from './home-quote-cta';
 import { renderWidget } from '@/lib/storefront/widget-registry';
 import type { PageComposition, WidgetContextData } from '@/lib/storefront/widget-types';
+
+const QUOTE_CTA_AFTER = new Set([
+  's02-contained-hero',
+  's09-faixa-ofertas-imperdiveis',
+  's18-avaliacoes-google',
+]);
 
 export function HomeView({
   contextData,
@@ -57,6 +64,8 @@ export function HomeView({
           >
             {renderWidget(widget, contextData)}
           </ElementorSectionWrapper>
+
+          {widget.enabled && (!isEditing || previewMode) && QUOTE_CTA_AFTER.has(widget.id) && <HomeQuoteCta />}
 
           {/* Caixa de inserção contextual ABAIXO quando o usuário aciona pelo menu */}
           {activeInsertBox?.index === idx && activeInsertBox?.position === 'below' && isEditing && !previewMode ? (

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteHeader } from "./site-header";
 import type { ApiBrand, ApiCategory, ApiSegment, ApiTag } from "@/lib/types";
@@ -409,5 +409,39 @@ describe("SiteHeader - Mega Menus (Categorias, Segmentos e Marcas)", () => {
     expect(
       screen.queryByRole("menu", { name: "Menu expandido de Marcas" })
     ).toBeNull();
+  });
+});
+
+describe('SiteHeader product search suggestions', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows matching products while the customer types', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [{ name: 'Copo Descartável 300 ml', slug: 'copo-descartavel-300ml', brand: 'Techplast', sku: 'TEC-300', imageUrl: null }] }),
+    }));
+
+    render(
+      <SiteHeader
+        brands={mockBrands}
+        categories={mockCategories}
+        logoUrl="/logo.png"
+        phone="(91) 98344-0880"
+        segments={mockSegments}
+        siteName="Comercial do Norte"
+        tags={mockTags}
+        whatsapp="5591983440880"
+      />,
+    );
+
+    const search = screen.getByRole('combobox', { name: 'Buscar produtos, categorias ou marcas' });
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: 'copo' } });
+
+    expect(await screen.findByText('Copo Descartável 300 ml')).toBeDefined();
+    expect(screen.getByRole('option')).toBeDefined();
   });
 });

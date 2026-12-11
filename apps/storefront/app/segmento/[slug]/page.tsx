@@ -6,7 +6,6 @@ import { VideoArticlesCarouselWidget } from '@/components/storefront/widgets/vid
 import { ScrollSkeletonSection } from '@/components/ui/scroll-skeleton-reveal';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
-import { filterAndSortProductsByPrice } from '@/lib/catalog-filters';
 import { getSegmentContentSuggestions, getSegmentTipsHeading } from '@/lib/segment-content-data';
 import type { ApiSegment } from '@/lib/types';
 
@@ -83,7 +82,6 @@ export default async function SegmentPage({
     marca,
     ordem,
     entrega,
-    avaliacao,
     precoMin,
     precoMax,
     pagina,
@@ -92,7 +90,7 @@ export default async function SegmentPage({
 
   const isOferta = oferta === '1' || oferta === 'true';
   const page = Math.max(1, Number.parseInt(pagina ?? '1', 10) || 1);
-  const sort = ordem === 'nome' ? 'name_asc' : ordem === 'mais_vendidos' ? 'mais_vendidos' : 'newest';
+  const sort = ordem === 'nome' ? 'name_asc' : 'newest';
 
   const [segments, categories, tags, brands, result] = await Promise.all([
     getSegments(),
@@ -109,6 +107,9 @@ export default async function SegmentPage({
       pageSize: PAGE_SIZE,
       sort,
       offer: isOferta,
+      priceMin: precoMin,
+      priceMax: precoMax,
+      inStock: entrega === 'pronta_entrega',
     }),
   ]);
 
@@ -122,7 +123,7 @@ export default async function SegmentPage({
   const activeTag = tag ? tags.find((t) => t.slug === tag) : undefined;
   const activeBrand = marca ? findBrandOrSubbrand(brands, marca)?.brand : undefined;
 
-  const items = filterAndSortProductsByPrice(result.items, { precoMin, precoMax, ordem });
+  const items = result.items;
 
   const contentSuggestions = getSegmentContentSuggestions(slug);
   const tipsHeading = getSegmentTipsHeading(slug, segment.name);
@@ -154,8 +155,8 @@ export default async function SegmentPage({
           tag,
           marca,
           ordem,
-          entrega,
-          avaliacao,
+          entrega: entrega === 'pronta_entrega' ? entrega : undefined,
+          avaliacao: undefined,
           precoMin,
           precoMax,
           pagina,

@@ -29,7 +29,7 @@ export const CACHE_TAGS = {
 /** Converte o caminho salvo no banco (`uploads/...`) na URL pública da API. */
 export function mediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  return `${API_URL}/storage/${path.replace(/^\/+/, '')}`;
+  return `/storage/${path.replace(/^\/+/, '')}`;
 }
 
 type FetchCacheOptions = {
@@ -123,6 +123,9 @@ export function getProductsPage(input: {
   pageSize?: number;
   sort?: string;
   offer?: boolean | string;
+  priceMin?: string;
+  priceMax?: string;
+  inStock?: boolean;
 } = {}): Promise<ProductPage> {
   const page = Math.max(1, input.page ?? 1);
   const pageSize = Math.min(48, Math.max(1, input.pageSize ?? 20));
@@ -138,7 +141,11 @@ export function getProductsPage(input: {
   if (tag) params.set('tag', tag);
   if (input.sort) params.set('sort', input.sort);
   if (input.offer) params.set('offer', '1');
+  if (input.priceMin) params.set('precoMin', input.priceMin);
+  if (input.priceMax) params.set('precoMax', input.priceMax);
+  if (input.inStock) params.set('entrega', 'pronta_entrega');
   return safeJson<ProductPage>(`/catalog/products/search?${params}`, emptyPage(page, pageSize), {
+    noStore: Boolean(input.search?.trim()),
     revalidate: REVALIDATE_WINDOWS.CATALOG,
     tags: [CACHE_TAGS.PRODUCTS],
   });

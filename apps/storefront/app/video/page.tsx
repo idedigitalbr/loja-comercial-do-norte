@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getSiteConfig } from '@/lib/api';
 import { VideoPageClient } from './video-page-client';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://loja-comercialdonorte.vercel.app';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
 
 export const dynamic = 'force-dynamic';
 

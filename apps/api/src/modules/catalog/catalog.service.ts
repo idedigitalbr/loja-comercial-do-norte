@@ -556,10 +556,7 @@ export class CatalogService {
   async listOffers(limit = 8) {
     const take = Math.min(24, Math.max(1, Math.trunc(limit)));
     return this.prisma.product.findMany({
-      where: {
-        status: RecordStatus.ACTIVE,
-        variants: { some: { status: RecordStatus.ACTIVE, priceCents: { not: null, gt: 0 }, compareAtPriceCents: { gt: 0 } } },
-      },
+      where: await this.buildPublicWhere({ onlyOffers: true }),
       orderBy: { updatedAt: 'desc' },
       take,
       include: productRelations,
@@ -580,23 +577,14 @@ export class CatalogService {
     pageSize?: number;
     sort?: 'newest' | 'name_asc' | 'mais_vendidos';
     onlyOffers?: boolean;
+    priceMinCents?: number;
+    priceMaxCents?: number;
+    inStock?: boolean;
   } = {}) {
-    const page = Math.max(1, Math.trunc(input.page ?? 1));
-    const pageSize = Math.min(48, Math.max(1, Math.trunc(input.pageSize ?? 12)));
-    const baseWhere = await this.buildPublicWhere(input);
-
-    const where: Prisma.ProductWhereInput = input.onlyOffers
-      ? {
-          ...baseWhere,
-          variants: {
-            some: {
-              status: RecordStatus.ACTIVE,
-              priceCents: { not: null, gt: 0 },
-              compareAtPriceCents: { gt: 0 },
-            },
-          },
-        }
-      : baseWhere;
+    const { page: requestedPage = 1, pageSize: requestedPageSize = 12 } = input;
+    const page = Number.isFinite(requestedPage) ? Math.max(1, Math.trunc(requestedPage)) : 1;
+    const pageSize = Number.isFinite(requestedPageSize) ? Math.min(48, Math.max(1, Math.trunc(requestedPageSize))) : 12;
+    const where = await this.buildPublicWhere(input);
 
     const orderBy: Prisma.ProductOrderByWithRelationInput =
       input.sort === 'name_asc'
@@ -608,7 +596,7 @@ export class CatalogService {
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        orderBy,
+        orderBy: [orderBy, { id: 'asc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         include: productRelations,
@@ -617,6 +605,60 @@ export class CatalogService {
     ]);
 
     return { items, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)), sort: input.sort ?? 'newest' };
+  }
+
+  private publicSearchFilter(rawSearch?: string): Prisma.ProductWhereInput {
+    const search = typeof rawSearch === 'string' ? rawSearch.trim().replace(/\s+/g, ' ') : '';
+    if (!search) return {};
+
+    const escapePattern = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+    const slug = normalizeProductSlug(search);
+    const exactTaxonomyMatch = {
+      OR: [
+        { name: { equals: escapePattern(search), mode: Prisma.QueryMode.insensitive } },
+        ...(slug ? [{ slug }] : []),
+      ],
+    };
+
+    const matchingTerms = [...new Set(search.split(' '))].map((term): Prisma.ProductWhereInput => {
+      const termSlug = normalizeProductSlug(term);
+      const literal = escapePattern(term);
+      const startsWith = { startsWith: literal, mode: Prisma.QueryMode.insensitive };
+      const startsWord = { contains: ` ${literal}`, mode: Prisma.QueryMode.insensitive };
+      return {
+        OR: [
+          { name: startsWith },
+          { name: startsWord },
+          ...(termSlug ? [
+            { slug: { startsWith: termSlug } },
+            { slug: { contains: `-${termSlug}` } },
+          ] : []),
+          ...(term.length >= 3 ? [
+            { brand: { name: startsWith } },
+            { brand: { name: startsWord } },
+            ...(termSlug ? [
+              { brand: { slug: { startsWith: termSlug } } },
+              { brand: { slug: { contains: `-${termSlug}` } } },
+            ] : []),
+            { variants: { some: {
+              status: RecordStatus.ACTIVE,
+              sku: { contains: literal, mode: Prisma.QueryMode.insensitive },
+            } } },
+          ] : []),
+        ],
+      };
+    });
+
+    return {
+      OR: [
+        { AND: matchingTerms },
+        ...(search.length >= 3 ? [
+          { categories: { some: { category: exactTaxonomyMatch } } },
+          { segments: { some: { segment: exactTaxonomyMatch } } },
+          { tags: { some: { tag: exactTaxonomyMatch } } },
+        ] : []),
+      ],
+    };
   }
 
   /** Filtro público compartilhado: nunca expõe produto fora de ACTIVE. */
@@ -631,6 +673,10 @@ export class CatalogService {
     segment?: string | string[];
     tag?: string | string[];
     status?: RecordStatus | null;
+    onlyOffers?: boolean;
+    priceMinCents?: number;
+    priceMaxCents?: number;
+    inStock?: boolean;
   }): Promise<Prisma.ProductWhereInput> {
     const brandSlugs = parseFilterList(input.brand);
     const brandIds = parseFilterList(input.brandId);
@@ -640,6 +686,22 @@ export class CatalogService {
     const segmentIds = parseFilterList(input.segmentId);
     const tagSlugs = parseFilterList(input.tag);
     const tagIds = parseFilterList(input.tagId);
+    const priceCents =
+      input.priceMinCents !== undefined || input.priceMaxCents !== undefined || input.onlyOffers
+        ? {
+            not: null,
+            ...(input.priceMinCents !== undefined ? { gte: input.priceMinCents } : {}),
+            ...(input.priceMaxCents !== undefined ? { lte: input.priceMaxCents } : {}),
+            ...(input.onlyOffers ? { gt: 0 } : {}),
+          }
+        : undefined;
+    const variantWhere: Prisma.ProductVariantWhereInput = {
+      status: RecordStatus.ACTIVE,
+      ...(priceCents ? { priceCents } : {}),
+      ...(input.inStock ? { stockStatus: ProductStockStatus.IN_STOCK } : {}),
+      ...(input.onlyOffers ? { compareAtPriceCents: { gt: this.prisma.productVariant.fields.priceCents } } : {}),
+    };
+    const hasVariantFilter = Boolean(priceCents || input.inStock || input.onlyOffers);
 
     const resolveBrand = async (slugOrId: { slug?: string; id?: string }) => {
       if (slugOrId.id) {
@@ -759,20 +821,8 @@ export class CatalogService {
       ...(resolvedCategoryIds.length ? { categories: { some: { categoryId: { in: resolvedCategoryIds } } } } : (categorySlugs.length || categoryIds.length) ? { categories: { some: { categoryId: '__unknown_category__' } } } : {}),
       ...(resolvedSegmentIds.length === 1 ? { segments: { some: { segmentId: resolvedSegmentIds[0] } } } : resolvedSegmentIds.length > 1 ? { segments: { some: { segmentId: { in: resolvedSegmentIds } } } } : (segmentSlugs.length || segmentIds.length) ? { segments: { some: { segmentId: '__unknown_segment__' } } } : {}),
       ...(resolvedTagIds.length === 1 ? { tags: { some: { tagId: resolvedTagIds[0] } } } : resolvedTagIds.length > 1 ? { tags: { some: { tagId: { in: resolvedTagIds } } } } : (tagSlugs.length || tagIds.length) ? { tags: { some: { tagId: '__unknown_tag__' } } } : {}),
-      ...(input.search?.trim()
-        ? {
-            OR: [
-              { name: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } },
-              { slug: { contains: normalizeProductSlug(input.search) } },
-              { description: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } },
-              { brand: { name: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } } },
-              { categories: { some: { category: { name: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } } } } },
-              { segments: { some: { segment: { name: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } } } } },
-              { tags: { some: { tag: { name: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } } } } },
-              { variants: { some: { sku: { contains: input.search.trim(), mode: Prisma.QueryMode.insensitive } } } },
-            ],
-          }
-        : {}),
+      ...(hasVariantFilter ? { variants: { some: variantWhere } } : {}),
+      ...this.publicSearchFilter(input.search),
     };
   }
 

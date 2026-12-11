@@ -3,11 +3,11 @@ import { NextResponse } from 'next/server';
 import { API_URL } from '@/lib/api';
 
 export async function GET() {
-  const isProd = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
-  const defaultUrl = isProd
-    ? 'https://admin-comercialdonorte.vercel.app'
-    : 'http://localhost:5174/admin/';
-  const adminUrl = (process.env.NEXT_PUBLIC_ADMIN_URL || defaultUrl).trim();
+  const configuredUrl = process.env.NEXT_PUBLIC_ADMIN_URL?.trim();
+  if (!configuredUrl && process.env.NODE_ENV === 'production') {
+    return new NextResponse('Painel administrativo não configurado.', { status: 503 });
+  }
+  const adminUrl = configuredUrl || 'http://localhost:5174/admin/';
 
   try {
     const cookieStore = await cookies();

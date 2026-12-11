@@ -9,6 +9,7 @@ composer.phar
 .env.*
 .env.local.example
 !.env.example
+.codex/
 
 # Builds, caches and coverage
 .next/

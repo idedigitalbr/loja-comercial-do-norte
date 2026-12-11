@@ -3,7 +3,10 @@ import { CatalogService } from './catalog.service';
 
 describe('CatalogService — ofertas do dia (S3)', () => {
   function build() {
-    const prisma = { product: { findMany: vi.fn().mockResolvedValue([]) } };
+    const prisma = {
+      product: { findMany: vi.fn().mockResolvedValue([]) },
+      productVariant: { fields: { priceCents: Symbol('priceCents') } },
+    };
     return { prisma, service: new CatalogService(prisma as never) };
   }
 
@@ -16,7 +19,7 @@ describe('CatalogService — ofertas do dia (S3)', () => {
       take: 6,
       where: {
         status: 'ACTIVE',
-        variants: { some: { status: 'ACTIVE', priceCents: { not: null, gt: 0 }, compareAtPriceCents: { gt: 0 } } },
+        variants: { some: { status: 'ACTIVE', priceCents: { not: null, gt: 0 }, compareAtPriceCents: { gt: prisma.productVariant.fields.priceCents } } },
       },
     }));
   });

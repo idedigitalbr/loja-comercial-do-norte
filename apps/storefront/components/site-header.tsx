@@ -4,12 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { catalogSearchHref, catalogSuggestionsHref, CATALOG_SEARCH_DELAY_MS, isProductCatalogPath } from "@/lib/catalog-search-url";
 import {
   ChevronDown,
   ChevronRight,
   Flame,
   Heart,
   MapPin,
+  MessageCircle,
   Menu,
   PanelLeft,
   Phone,
@@ -55,6 +57,14 @@ type SiteHeaderProps = {
   tags?: ApiTag[];
 };
 
+type ProductSuggestion = {
+  name: string;
+  slug: string;
+  brand: string | null;
+  sku: string | null;
+  imageUrl: string | null;
+};
+
 export function SiteHeader({
   siteName,
   logoUrl,
@@ -74,16 +84,57 @@ export function SiteHeader({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showFloatingButton, setShowFloatingButton] = useState(false);
   const [query, setQuery] = useState("");
+  const [productSuggestions, setProductSuggestions] = useState<ProductSuggestion[]>([]);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [openMegaMenu, setOpenMegaMenu] = useState<MegaMenuKey>(null);
   const closeMegaMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const catalogSearchTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     return () => {
+      window.clearTimeout(catalogSearchTimer.current);
       if (closeMegaMenuTimerRef.current) {
         clearTimeout(closeMegaMenuTimerRef.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    const term = query.trim();
+    setActiveSuggestion(-1);
+    if (term.length < 2) {
+      setProductSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const { pathname, search } = window.location;
+        const response = await fetch(catalogSuggestionsHref(pathname, search, term), {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Falha ao buscar sugestões');
+        const data = (await response.json()) as { items?: ProductSuggestion[] };
+        if (!controller.signal.aborted) {
+          setProductSuggestions(Array.isArray(data.items) ? data.items : []);
+        }
+      } catch {
+        if (!controller.signal.aborted) setProductSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setSuggestionsLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   function cancelCloseMegaMenu() {
     if (closeMegaMenuTimerRef.current) {
@@ -143,9 +194,47 @@ export function SiteHeader({
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    window.clearTimeout(catalogSearchTimer.current);
+    const selected = productSuggestions[activeSuggestion];
+    if (searchFocused && selected) {
+      router.push(`/produto/${encodeURIComponent(selected.slug)}`);
+      setSearchFocused(false);
+      setMobileMenuOpen(false);
+      return;
+    }
     const term = query.trim();
-    router.push(term ? `/loja?q=${encodeURIComponent(term)}` : "/loja");
+    const { pathname, search } = window.location;
+    const inCatalog = isProductCatalogPath(pathname);
+    router.push(catalogSearchHref(inCatalog ? pathname : "/loja", inCatalog ? search : "", term));
+    setSearchFocused(false);
     setMobileMenuOpen(false);
+  }
+
+  function updateCatalogSearch(term: string) {
+    window.clearTimeout(catalogSearchTimer.current);
+    const { pathname } = window.location;
+    if (!isProductCatalogPath(pathname) || term.length === 1) return;
+    catalogSearchTimer.current = window.setTimeout(() => {
+      if (window.location.pathname !== pathname) return;
+      const { search } = window.location;
+      if ((new URLSearchParams(search).get("q") ?? "") === term) return;
+      router.replace(catalogSearchHref(pathname, search, term), { scroll: false });
+    }, CATALOG_SEARCH_DELAY_MS);
+  }
+
+  function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Escape') {
+      setSearchFocused(false);
+      setActiveSuggestion(-1);
+      return;
+    }
+    if (event.key === 'ArrowDown' && productSuggestions.length > 0) {
+      event.preventDefault();
+      setActiveSuggestion((current) => (current + 1) % productSuggestions.length);
+    } else if (event.key === 'ArrowUp' && productSuggestions.length > 0) {
+      event.preventDefault();
+      setActiveSuggestion((current) => (current <= 0 ? productSuggestions.length - 1 : current - 1));
+    }
   }
 
   const rootCategories = categories.filter((c) => !c.parentId);
@@ -184,17 +273,19 @@ export function SiteHeader({
               </div>
             </div>
 
-            {/* WhatsApp Vendas (Direita) */}
+            {/* WhatsApp para orçamento do Atacado (Direita) */}
             <div className="flex items-center gap-2 whitespace-nowrap pl-2">
               <a
                 id="tour-header-whatsapp"
+                aria-label="Solicite um orçamento pelo WhatsApp do Atacado Norte"
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#B80617] hover:bg-[#9E0514] px-3 py-0.5 font-bold text-white transition text-[11px]"
                 href={`https://wa.me/${whatsappDigits}?text=${headerWhatsappText}`}
                 rel="noreferrer"
                 target="_blank"
               >
-                <Phone aria-hidden className="size-3 flex-shrink-0" />
-                <span>{whatsappDisplay} • WhatsApp Vendas</span>
+                <MessageCircle aria-hidden className="size-3 flex-shrink-0" />
+                <span>Solicite orçamento</span>
+                <span className="hidden sm:inline">• {whatsappDisplay}</span>
               </a>
             </div>
           </div>
@@ -267,17 +358,35 @@ export function SiteHeader({
             </button>
 
             {/* BARRA DE BUSCA CENTRAL COM BOTÃO CIRCULAR AZUL */}
-            <div id="tour-header-search" className="flex-1 max-w-2xl xl:max-w-3xl">
+            <div id="tour-header-search" className="relative flex-1 max-w-2xl xl:max-w-3xl">
               <form
                 className="relative flex items-center w-full"
                 onSubmit={submitSearch}
               >
                 <input
                   id="catalog-search"
+                  aria-activedescendant={activeSuggestion >= 0 ? `catalog-suggestion-${activeSuggestion}` : undefined}
+                  aria-autocomplete="list"
+                  aria-controls="catalog-search-suggestions"
+                  aria-expanded={searchFocused && query.trim().length >= 2 && (suggestionsLoading || productSuggestions.length > 0)}
                   aria-label="Buscar produtos, categorias ou marcas"
                   className="w-full rounded-full bg-white py-2.5 sm:py-3 pr-14 pl-5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 shadow-inner focus:outline-none focus:ring-2 focus:ring-[#00357B] transition-all"
-                  onChange={(e) => setQuery(e.target.value)}
+                  onBlur={() => setSearchFocused(false)}
+                  onChange={(e) => {
+                    const nextQuery = e.target.value;
+                    if (nextQuery.trim() !== query.trim()) {
+                      setProductSuggestions([]);
+                      setActiveSuggestion(-1);
+                      setSuggestionsLoading(false);
+                      updateCatalogSearch(nextQuery.trim());
+                    }
+                    setSearchFocused(true);
+                    setQuery(nextQuery);
+                  }}
+                  onFocus={() => setSearchFocused(true)}
+                  onKeyDown={handleSearchKeyDown}
                   placeholder="Buscar embalagens, copos descartáveis, caixas de pizza, sacolas..."
+                  role="combobox"
                   type="search"
                   value={query}
                 />
@@ -288,6 +397,49 @@ export function SiteHeader({
                 >
                   <Search className="size-4 stroke-[2.5]" />
                 </button>
+                {searchFocused && query.trim().length >= 2 && (suggestionsLoading || productSuggestions.length > 0) ? (
+                  <div
+                    id="catalog-search-suggestions"
+                    className="absolute left-0 right-0 top-full z-[90] mt-2 max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl"
+                    role="listbox"
+                    aria-label="Sugestões de produtos"
+                  >
+                    {suggestionsLoading && productSuggestions.length === 0 ? (
+                      <p className="px-3 py-3 text-sm text-slate-500">Buscando produtos…</p>
+                    ) : (
+                      productSuggestions.map((product, index) => (
+                        <button
+                          aria-selected={activeSuggestion === index}
+                          className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${activeSuggestion === index ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
+                          id={`catalog-suggestion-${index}`}
+                          key={product.slug}
+                          onClick={() => {
+                            window.clearTimeout(catalogSearchTimer.current);
+                            router.push(`/produto/${encodeURIComponent(product.slug)}`);
+                            setSearchFocused(false);
+                            setMobileMenuOpen(false);
+                          }}
+                          onMouseDown={(event) => event.preventDefault()}
+                          role="option"
+                          type="button"
+                        >
+                          {product.imageUrl ? (
+                            <Image alt="" className="size-11 shrink-0 rounded-lg border border-slate-100 object-contain" height={44} src={product.imageUrl} unoptimized width={44} />
+                          ) : (
+                            <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"><Search className="size-4" /></span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{product.name}</span>
+                            <span className="block truncate text-xs text-slate-500">
+                              {[product.brand, product.sku ? `SKU ${product.sku}` : null].filter(Boolean).join(' · ') || 'Ver produto'}
+                            </span>
+                          </span>
+                          <ChevronRight aria-hidden className="size-4 shrink-0 text-slate-400" />
+                        </button>
+                      ))
+                    )}
+                  </div>
+                ) : null}
               </form>
             </div>
 

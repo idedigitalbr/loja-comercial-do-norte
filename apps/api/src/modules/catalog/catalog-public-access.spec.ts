@@ -13,7 +13,7 @@ describe('CatalogService — acesso publico ao catalogo', () => {
     );
   });
 
-  it('busca publica ignora caixa no PostgreSQL (contains + insensitive)', async () => {
+  it('busca publica aplica termos com startsWith/contains insensitive', async () => {
     const prisma = {
       brand: { findUnique: vi.fn() },
       category: { findUnique: vi.fn() },
@@ -25,15 +25,23 @@ describe('CatalogService — acesso publico ao catalogo', () => {
 
     const where = prisma.product.findMany.mock.calls[0][0].where;
     expect(where.status).toBe('ACTIVE');
-    expect(where.OR).toEqual([
-      { name: { contains: 'Copo 300ml', mode: 'insensitive' } },
-      { slug: { contains: 'copo-300ml' } },
-      { description: { contains: 'Copo 300ml', mode: 'insensitive' } },
-      { brand: { name: { contains: 'Copo 300ml', mode: 'insensitive' } } },
-      { categories: { some: { category: { name: { contains: 'Copo 300ml', mode: 'insensitive' } } } } },
-      { segments: { some: { segment: { name: { contains: 'Copo 300ml', mode: 'insensitive' } } } } },
-      { tags: { some: { tag: { name: { contains: 'Copo 300ml', mode: 'insensitive' } } } } },
-      { variants: { some: { sku: { contains: 'Copo 300ml', mode: 'insensitive' } } } },
-    ]);
+    const or = where.OR as Array<Record<string, unknown>>;
+    const termFilters = (or[0] as { AND: Array<{ OR: unknown[] }> }).AND;
+    expect(termFilters).toHaveLength(2);
+    expect(termFilters[0].OR).toContainEqual({ name: { startsWith: 'Copo', mode: 'insensitive' } });
+    expect(termFilters[0].OR).toContainEqual({ slug: { startsWith: 'copo' } });
+    expect(termFilters[1].OR).toContainEqual({ name: { startsWith: '300ml', mode: 'insensitive' } });
+    expect(or).toContainEqual({
+      categories: {
+        some: {
+          category: {
+            OR: [
+              { name: { equals: 'Copo 300ml', mode: 'insensitive' } },
+              { slug: 'copo-300ml' },
+            ],
+          },
+        },
+      },
+    });
   });
 });

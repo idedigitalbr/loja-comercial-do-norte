@@ -41,7 +41,6 @@ import {
   QuoteStoreSelector,
   type FulfillmentMode,
 } from '@/components/quote-store-selector';
-import { API_URL } from '@/lib/api';
 import { formatMoneyOrQuote } from '@/lib/format';
 import {
   DEFAULT_LOCATION,
@@ -321,7 +320,7 @@ export default function QuoteFormPage() {
     const finalNotes = [...metadataTags, resolvedNotes].filter(Boolean).join('\n').trim();
 
     try {
-      const response = await fetch(`${API_URL}/api/v1/quotes`, {
+      const response = await fetch('/api/v1/quotes', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

@@ -18,17 +18,17 @@ describe('API: security headers and actual CORS decisions', () => {
   buildApp();
   expect(helmetSpy).toHaveBeenCalledWith(expect.objectContaining({contentSecurityPolicy:expect.objectContaining({directives:expect.objectContaining({imgSrc:["'self'",'data:','blob:'],frameSrc:["'self'",'https://www.youtube.com','https://www.youtube-nocookie.com']})})}));
  });
- it('permits official/configured origins with credentials and refuses unknown Vercel hosts', () => {
+ it('permits configured origins with credentials and refuses legacy Vercel hosts', () => {
   vi.stubEnv('APP_ORIGIN','https://configured.example, https://second.example'); vi.stubEnv('ADMIN_ORIGIN','https://admin.example');
   const {options, permits}=buildApp();
   expect(options.credentials).toBe(true);
-  for (const origin of ['https://configured.example','https://second.example','https://admin.example','https://loja-comercialdonorte.vercel.app','https://admin-comercialdonorte.vercel.app']) expect(permits(origin)).toBe(true);
-  for (const origin of ['https://attacker.vercel.app','https://loja-comercialdonorte.vercel.app.attacker.test','https://attacker.test','http://localhost:9999']) expect(permits(origin)).toBe(false);
+  for (const origin of ['https://configured.example','https://second.example','https://admin.example']) expect(permits(origin)).toBe(true);
+  for (const origin of ['https://loja-comercialdonorte.vercel.app','https://admin-comercialdonorte.vercel.app','https://attacker.vercel.app','https://loja-comercialdonorte.vercel.app.attacker.test','https://attacker.test','http://localhost:9999']) expect(permits(origin)).toBe(false);
  });
- it('uses the official allowlist when env overrides are absent and permits non-browser requests', () => {
+ it('permits non-browser requests and refuses browser origins when env overrides are absent', () => {
   vi.stubEnv('APP_ORIGIN',''); vi.stubEnv('ADMIN_ORIGIN','');
   const {permits}=buildApp();
-  expect(permits('https://loja-comercialdonorte.vercel.app')).toBe(true);
+  expect(permits('https://loja-comercialdonorte.vercel.app')).toBe(false);
   expect(permits('https://attacker.test')).toBe(false);
   expect(permits(undefined)).toBe(true);
  });

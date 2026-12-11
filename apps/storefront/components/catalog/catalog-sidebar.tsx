@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { catalogSearchHref, CATALOG_SEARCH_DELAY_MS } from "@/lib/catalog-search-url";
 import {
   Award,
   Boxes,
@@ -28,7 +29,6 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Store,
   Tag as TagIcon,
   UtensilsCrossed,
@@ -202,11 +202,13 @@ export function CatalogSidebar({
 
   const currentQ = searchParams.get("q") ?? "";
   const [searchQuery, setSearchQuery] = useState(currentQ);
+  const searchTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    setSearchQuery(currentQ);
+    if (searchTimer.current === undefined) setSearchQuery(currentQ);
   }, [currentQ]);
 
+  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
   const isFewProducts = productsCount !== undefined && productsCount <= 4;
   const [showAllTags, setShowAllTags] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(!isFewProducts);
@@ -362,6 +364,7 @@ export function CatalogSidebar({
     }));
   }
 
+
   // Filtragem dinâmica pela busca digitada na sidebar
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -465,32 +468,33 @@ export function CatalogSidebar({
 
   function handleSidebarSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const term = searchQuery.trim();
-    const params = new URLSearchParams(searchParams.toString());
-    if (term) {
-      params.set("q", term);
-    } else {
-      params.delete("q");
-    }
-    params.delete("pagina");
-    const query = params.toString();
-    startTransition(() => {
-      router.push(query ? `${baseUrl}?${query}` : baseUrl);
-    });
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = undefined;
+    router.replace(catalogSearchHref(baseUrl, window.location.search, searchQuery.trim()), { scroll: false });
     onItemClick?.();
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchQuery(value);
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = undefined;
+    const term = value.trim();
+    if (term.length === 1) return;
+
+    searchTimer.current = window.setTimeout(() => {
+      searchTimer.current = undefined;
+      const currentSearch = window.location.search;
+      if ((new URLSearchParams(currentSearch).get("q") ?? "") === term) return;
+      router.replace(catalogSearchHref(baseUrl, currentSearch, term), { scroll: false });
+    }, CATALOG_SEARCH_DELAY_MS);
   }
 
   function handleClearSearch() {
     setSearchQuery("");
+    window.clearTimeout(searchTimer.current);
+    searchTimer.current = undefined;
     if (searchParams.get("q")) {
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete("q");
-      params.delete("pagina");
-      const query = params.toString();
-      startTransition(() => {
-        router.push(query ? `${baseUrl}?${query}` : baseUrl);
-      });
-      onItemClick?.();
+      router.replace(catalogSearchHref(baseUrl, window.location.search, ""), { scroll: false });
     }
   }
 
@@ -760,21 +764,6 @@ export function CatalogSidebar({
             <span>Ofertas do Dia</span>
           </button>
 
-          {/* Botão Rápido de Mais Vendidos */}
-          <button
-            className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition shadow-2xs",
-              currentOrdem === "mais_vendidos"
-                ? "border-[#004CB1] bg-[#004CB1] text-white"
-                : "border-blue-200 bg-blue-50/70 text-[#004CB1] hover:border-[#004CB1] hover:bg-blue-100/60"
-            )}
-            onClick={() => toggleParam("ordem", "mais_vendidos")}
-            type="button"
-          >
-            <ShoppingBag className="size-3" />
-            <span>Mais Vendidos</span>
-          </button>
-
           {visibleTags.map((tag) => {
             const isTagActive = selectedTags.includes(tag.slug);
             return (
@@ -836,7 +825,7 @@ export function CatalogSidebar({
             aria-label="Buscar produtos, categorias..."
             className="w-full rounded-2xl border border-slate-200/90 bg-white py-2.5 pr-8 pl-10 text-xs text-slate-800 placeholder-slate-400 shadow-xs transition focus:border-[#004CB1] focus:outline-none focus:ring-1 focus:ring-[#004CB1]"
             id="catalog-sidebar-search"
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="Buscar produtos, categorias..."
             type="search"
             value={searchQuery}
@@ -907,12 +896,8 @@ export function CatalogSidebar({
             const isParentActive = isParentChecked || someChildrenActive;
 
             const isExpanded =
-              Boolean(expandedBrands[brand.slug]) ||
-              isParentActive ||
-              (Boolean(normalizedQuery) &&
-                subs.some((s) =>
-                  s.name.toLowerCase().includes(normalizedQuery)
-                ));
+              Boolean(expandedBrands[brand.slug]) || isParentActive ||
+              (Boolean(normalizedQuery) && subs.some((sub) => sub.name.toLowerCase().includes(normalizedQuery)));
             const brandCount = brand._count?.products ?? 0;
 
             return (
@@ -1081,12 +1066,8 @@ export function CatalogSidebar({
             const isCategoryActive = isParentChecked || someChildrenActive;
 
             const isExpanded =
-              !!expandedCategories[cat.id] ||
-              isCategoryActive ||
-              (Boolean(normalizedQuery) &&
-                subs.some((s) =>
-                  s.name.toLowerCase().includes(normalizedQuery)
-                ));
+              Boolean(expandedCategories[cat.id]) || isCategoryActive ||
+              (Boolean(normalizedQuery) && subs.some((sub) => sub.name.toLowerCase().includes(normalizedQuery)));
 
             return (
               <div className="rounded-xl transition" key={cat.id || cat.slug}>
@@ -1201,7 +1182,7 @@ export function CatalogSidebar({
         </div>
 
         {/* Botão VER MENOS / VER MAIS de Categorias */}
-        {!normalizedQuery && processedCategories.length > 2 && (
+        {!normalizedQuery && processedCategories.length > 4 && (
           <button
             className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1 border-t border-slate-100 pt-2.5 text-[10.5px] font-black uppercase tracking-wider text-slate-500 transition hover:text-[#004CB1]"
             onClick={() => setShowAllCategories(!showAllCategories)}
@@ -1396,12 +1377,8 @@ export function CatalogSidebar({
           </h3>
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { label: "Menor Preço", value: "preco_asc" },
-              { label: "Maior Preço", value: "preco_desc" },
-              { label: "Mais Vendidos", value: "mais_vendidos" },
-              { label: "Novidades", value: "lancamento" },
-              { label: "Relevância", value: "relevancia" },
-              { label: "Mais Bem Avaliados", value: "avaliacao" },
+              { label: "Mais recentes", value: "lancamento" },
+              { label: "A a Z", value: "nome" },
             ].map((opt) => {
               const isSelected = currentOrdem === opt.value;
               return (
@@ -1430,9 +1407,7 @@ export function CatalogSidebar({
           </h3>
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { label: "Frete Grátis", value: "frete_gratis" },
-              { label: "Retirar na Loja", value: "retire_gratis" },
-              { label: "Pronta Entrega", value: "pronta_entrega" },
+              { label: "Em estoque", value: "pronta_entrega" },
             ].map((opt) => {
               const isSelected = currentEntrega === opt.value;
               return (
@@ -1454,43 +1429,6 @@ export function CatalogSidebar({
           </div>
         </div>
 
-        {/* 4. Avaliação dos Clientes */}
-        <div className="mt-4 border-t border-slate-100 pt-3.5">
-          <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-slate-700">
-            Avaliação dos Clientes
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { label: "5", value: "5" },
-              { label: "4+", value: "4" },
-              { label: "3+", value: "3" },
-              { label: "2+", value: "2" },
-            ].map((starOpt) => {
-              const isSelected = currentAvaliacao === starOpt.value;
-              return (
-                <button
-                  className={cn(
-                    "flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition shadow-2xs",
-                    isSelected
-                      ? "border-[#004CB1] bg-[#004CB1] text-white font-bold"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-[#004CB1] hover:text-[#004CB1]"
-                  )}
-                  key={starOpt.value}
-                  onClick={() => toggleParam("avaliacao", starOpt.value)}
-                  type="button"
-                >
-                  <Star
-                    className={cn(
-                      "size-3",
-                      isSelected ? "fill-white text-white" : "fill-amber-400 text-amber-400"
-                    )}
-                  />
-                  <span>{starOpt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
     </div>
   );

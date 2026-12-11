@@ -9,6 +9,8 @@ export function resolveApiProjectRoot(workingDirectory = process.cwd()): string 
 
 export function resolveApiStorageRoot(workingDirectory = process.cwd()): string {
   const projectRoot = resolveApiProjectRoot(workingDirectory);
+  const configuredRoot = process.env.STORAGE_ROOT?.trim();
+  if (configuredRoot) return resolve(projectRoot, configuredRoot);
   const candidates = [
     join(projectRoot, 'storage'),
     join(projectRoot, 'public', 'storage'),

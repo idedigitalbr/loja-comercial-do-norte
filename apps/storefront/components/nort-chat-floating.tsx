@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   ArrowLeft,
@@ -63,6 +63,7 @@ import {
 } from '../lib/nort-tickets';
 import { useOptionalUserLocation } from './location-provider';
 import { useNortTour } from './tour';
+import { AtacadoQuoteButton, OPEN_ATACADO_QUOTE } from './atacado-quote-button';
 
 export type NortChatFloatingProps = {
   whatsapp?: string | null;
@@ -243,6 +244,96 @@ function TypingIndicatorBubble() {
   );
 }
 
+function AtacadoQuoteForm({
+  id,
+  onClose,
+  onOtherInformation,
+}: {
+  id: string;
+  onClose: () => void;
+  onOtherInformation: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [error, setError] = useState('');
+  const inputClass = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-950 focus:border-[#1D3B78] focus:bg-white focus:outline-2 focus:outline-[#1D3B78]/30';
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanName = name.trim();
+    if (cleanName.length < 2) {
+      setError('Informe seu nome.');
+      return;
+    }
+    if (!/^[1-9]{2}\d{8,9}$/.test(phone.replace(/\D/g, ''))) {
+      setError('Informe seu WhatsApp com DDD.');
+      return;
+    }
+
+    const params = new URLSearchParams({
+      phone: '5591984965139',
+      text: `Olá! Meu nome é ${cleanName}. Vim pelo site (página inicial) e quero um orçamento.`,
+      type: 'phone_number',
+      app_absent: '0',
+    });
+    window.open(`https://api.whatsapp.com/send/?${params}`, '_blank', 'noopener,noreferrer');
+  }
+
+  return (
+    <section
+      id={id}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={`${id}-title`}
+      className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-[32rem] overflow-y-auto rounded-3xl bg-white shadow-2xl"
+    >
+      <header className="relative bg-[#102044] px-5 pb-6 pt-7 text-white sm:px-8 sm:pb-8">
+        <button aria-label="Fechar orçamento" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20" onClick={onClose} type="button">
+          <X aria-hidden="true" className="size-5" />
+        </button>
+        <Image
+          alt="Comercial do Norte"
+          className="mx-auto mb-5 h-auto max-w-[65%] object-contain"
+          height={72}
+          src="/logo-comercial-do-norte-branca.png"
+          width={220}
+        />
+        <h2 id={`${id}-title`} className="text-2xl font-extrabold leading-tight sm:text-[28px]">
+          Fale com um vendedor (Atacado)
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-200 sm:text-base">
+          Informe seu nome e WhatsApp para continuar o atendimento com a equipe do Atacado Norte.
+        </p>
+      </header>
+      <form
+        aria-label="Orçamento com o Atacado Norte"
+        className="space-y-4 px-5 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-6"
+        onSubmit={handleSubmit}
+      >
+        <label className="block space-y-1.5 text-sm font-semibold text-[#102044]">
+          <span>Nome</span>
+          <input autoComplete="name" className={inputClass} maxLength={100} onChange={(event) => setName(event.target.value)} placeholder="Seu nome completo" required value={name} />
+        </label>
+        <label className="block space-y-1.5 text-sm font-semibold text-[#102044]">
+          <span>Seu WhatsApp</span>
+          <input autoComplete="tel-national" className={inputClass} onChange={(event) => setPhone(formatBrazilPhoneMask(event.target.value))} placeholder="(91) 99999-9999" required type="tel" value={phone} />
+        </label>
+        {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+        <button className="flex w-full items-center justify-center gap-2 rounded-full bg-[#087843] px-4 py-3.5 text-sm font-bold text-white hover:bg-[#075844] sm:text-base" type="submit">
+          <MessageSquare aria-hidden="true" className="size-5 shrink-0" />
+          Continuar no WhatsApp
+        </button>
+        <div className="space-y-2 text-center text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <p>Seu nome será incluído na mensagem de orçamento. O atendimento continua pelo WhatsApp.</p>
+          <button className="font-medium text-[#1D3B78] underline underline-offset-2 hover:text-[#075844]" onClick={onOtherInformation} type="button">
+            Quero outras informações
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function BotMessageBubble({ message }: { message: ChatMessage }) {
   return (
     <div className="flex items-end gap-2 max-w-[85%] animate-in fade-in duration-150">
@@ -361,6 +452,33 @@ export function NortChatFloating({
   const { startTour } = useNortTour();
   const optionalLocationCtx = useOptionalUserLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const [showAtacadoQuote, setShowAtacadoQuote] = useState(true);
+  const [quoteButtonExpanded, setQuoteButtonExpanded] = useState(false);
+  const isGeneralChatOpen = isOpen && !showAtacadoQuote;
+
+  useEffect(() => {
+    if (isOpen) return;
+    let collapseTimer: number | undefined;
+    const expandTimer = window.setInterval(() => {
+      setQuoteButtonExpanded(true);
+      collapseTimer = window.setTimeout(() => setQuoteButtonExpanded(false), 4000);
+    }, 30000);
+    return () => {
+      window.clearInterval(expandTimer);
+      window.clearTimeout(collapseTimer);
+    };
+  }, [isOpen]);
+
+  const openChat = useCallback(() => {
+    setQuoteButtonExpanded(false);
+    setShowAtacadoQuote(true);
+    setIsOpen(true);
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener(OPEN_ATACADO_QUOTE, openChat);
+    return () => window.removeEventListener(OPEN_ATACADO_QUOTE, openChat);
+  }, [openChat]);
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewTypedText, setPreviewTypedText] = useState('');
@@ -878,7 +996,7 @@ export function NortChatFloating({
 
   // Ao abrir o chat pela primeira vez:
   useEffect(() => {
-    if (!isOpen || hasInitializedIntro) return;
+    if (!isGeneralChatOpen || hasInitializedIntro) return;
 
     setHasInitializedIntro(true);
 
@@ -903,10 +1021,10 @@ export function NortChatFloating({
     setMessages([]);
     recordTicketEvent('start', 'Atendimento iniciado', 'Canal web Comercial do Norte', 'IDENTIFY');
     scheduleBotSequence([WELCOME_MSG_1, WELCOME_MSG_2], { withInteractiveWidget: true });
-  }, [isOpen, hasInitializedIntro, previousSession]);
+  }, [isGeneralChatOpen, hasInitializedIntro, previousSession]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isGeneralChatOpen) {
       const scrollTimer = window.setTimeout(() => {
         if (chatBodyRef.current && typeof chatBodyRef.current.scrollTo === 'function') {
           chatBodyRef.current.scrollTo({
@@ -926,7 +1044,7 @@ export function NortChatFloating({
       }, 60);
       return () => window.clearTimeout(scrollTimer);
     }
-  }, [isOpen, messages, isTyping, interactiveReady, step, storeInfoVisible, isSidebarOpen]);
+  }, [isGeneralChatOpen, messages, isTyping, interactiveReady, step, storeInfoVisible, isSidebarOpen]);
 
   async function registerLeadToCRM(leadData: {
     name: string;
@@ -2306,13 +2424,13 @@ export function NortChatFloating({
             <div
               className="flex-1 min-w-0 cursor-pointer text-left"
               onClick={() => {
-                setIsOpen(true);
+                openChat();
                 setPreviewVisible(false);
                 setBubbleDismissed(true);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
-                  setIsOpen(true);
+                  openChat();
                   setPreviewVisible(false);
                   setBubbleDismissed(true);
                 }
@@ -2356,39 +2474,16 @@ export function NortChatFloating({
       {/* 2. BOTÃO FLUTUANTE DE ABERTURA NO CANTO INFERIOR DIREITO (QUANDO FECHADO) */}
       {!isOpen && (
         <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999]">
-          <button
-            aria-controls={id}
-            aria-expanded={false}
-            aria-haspopup="dialog"
-            aria-label="Abrir chat com o Norti no WhatsApp"
-            className="group relative flex size-14 sm:size-15 items-center justify-center rounded-full bg-[#00A884] hover:bg-[#075844] text-[#FFFFFF] shadow-[0_4px_14px_rgba(17,27,33,0.28)] transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer border-2 border-[#FFFFFF]"
-            onClick={() => setIsOpen(true)}
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              className="size-7.5 fill-current text-[#FFFFFF]"
-              viewBox="0 0 24 24"
-            >
-              <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.64c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.25-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.12-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.34-.76-1.84-.2-.49-.4-.42-.56-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.43 1.03 2.6c.13.17 1.77 2.7 4.29 3.78.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.18-.47-.31" />
-            </svg>
-            <div className="absolute -top-1.5 -left-1.5 size-7 rounded-full bg-[#FFFFFF] p-0.5 border border-[#075844] overflow-hidden">
-              <Image
-                alt="Nort Avatar"
-                className="size-full object-contain"
-                height={28}
-                src="/assets/nort-avatar.png"
-                unoptimized
-                width={28}
-              />
-            </div>
-          </button>
+          <AtacadoQuoteButton dialogId={id} expanded={quoteButtonExpanded} onClick={openChat} />
         </div>
       )}
 
       {/* 3. JANELA CENTRALIZADA E AMPLIADA COM BOTÃO FLUTUANTE (X) EXTERNO DO LADO DE FORA */}
       {isOpen && (
         <div className="fixed inset-0 z-[9995] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden pointer-events-none">
+          {showAtacadoQuote ? (
+            <AtacadoQuoteForm id={id} onClose={() => setIsOpen(false)} onOtherInformation={() => setShowAtacadoQuote(false)} />
+          ) : (
           <div className="relative w-[calc(100%-64px)] sm:w-[540px] md:w-[580px] h-[92vh] sm:h-[660px] sm:max-h-[88vh] pointer-events-auto animate-in zoom-in-95 fade-in duration-200 flex flex-col">
             {/* BOTÃO FLUTUANTE DE FECHAR (X) EXTERNO DO LADO DIREITO (SEM COBRIR A JANELA OU O ÍCONE DE CONFIGURAÇÕES) */}
             <button
@@ -2420,12 +2515,12 @@ export function NortChatFloating({
                       <VerifiedBadge />
                     </div>
                     <p className="text-[11.5px] text-[#FFFFFF]/90 font-normal truncate mt-0.5">
-                      {isTyping ? 'digitando...' : 'online'}
+                      {!showAtacadoQuote && isTyping ? 'digitando...' : 'online'}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                {!showAtacadoQuote && <div className="flex items-center gap-1.5 shrink-0">
                   {showStoreBadge && (
                     <button
                       aria-label={`Unidade de atendimento: ${selectedStore.shortTitle}. Clique para trocar.`}
@@ -2453,7 +2548,7 @@ export function NortChatFloating({
                   >
                     <Settings className="size-5" />
                   </button>
-                </div>
+                </div>}
               </header>
 
               {/* ÁREA DE MENSAGENS COM WALLPAPER CLÁSSICO DO WHATSAPP */}
@@ -2986,7 +3081,7 @@ export function NortChatFloating({
               </div>
 
               {/* INPUT DE MENSAGEM LIVRE COMPLEMENTAR QUANDO FINALIZADO */}
-              {step === 'FINISHED' && (
+              {!showAtacadoQuote && step === 'FINISHED' && (
                 <form
                   className="bg-[#F0F2F5] px-3 py-2 flex items-center gap-2 border-t border-[#D1D7DB] shrink-0"
                   onSubmit={handleSendCustomMessage}
@@ -3014,7 +3109,7 @@ export function NortChatFloating({
                * 4. SIDEBAR DE CONFIGURAÇÕES E GESTÃO DE ATENDIMENTOS (SEÇÃO 4)
                * Abre internamente com transição lateral suave sem perder o chat
                * ================================================================= */}
-              <div
+              {!showAtacadoQuote && <div
                 aria-label="Painel de configurações e histórico"
                 className={`absolute inset-0 z-30 bg-[#FFFFFF] flex flex-col transition-transform duration-300 ease-in-out ${
                   isSidebarOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
@@ -3532,10 +3627,10 @@ export function NortChatFloating({
                     </div>
                   )}
                 </div>
-              </div>
-            
+              </div>}
+
               {/* MODAL SELETIVO DE TROCA RÁPIDA DE UNIDADE (ACIONADO PELO BADGE SUPERIOR) */}
-              {isUnitSelectorOpen && (
+              {!showAtacadoQuote && isUnitSelectorOpen && (
                 <div
                   aria-label="Trocar unidade de atendimento"
                   aria-modal="true"
@@ -3637,6 +3732,7 @@ export function NortChatFloating({
               )}
 </section>
           </div>
+          )}
         </div>
       )}
     </>

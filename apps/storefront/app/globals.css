@@ -72,6 +72,61 @@ body {
   border-radius: var(--cn-radius-sm);
 }
 
+/* Botões nativos e links com superfície de botão compartilham os estados de interação. */
+:where(
+  button,
+  input:is([type="button"], [type="submit"], [type="reset"], [type="image"]),
+  a:is(.commerce-button, [role="button"], [data-button]),
+  a[aria-label][class*="rounded"],
+  a:is(.inline-flex, .inline-block, .justify-center)[class*="rounded"]:is([class*="bg-"], [class*="border"])
+):not(:disabled, [aria-disabled="true"]) {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 2px white;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: transform, translate, scale, box-shadow, background-color, border-color, color, opacity, filter, padding, width;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(.2, .75, .3, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+
+    &:is(:hover, :active) {
+      scale: none;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:focus-visible) {
+      box-shadow: 0 5px 12px rgb(0 0 0 / 19%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &:hover {
+        translate: 0 -2px;
+        scale: 1;
+      }
+    }
+  }
+
+  &:active:not(:focus-visible) {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      translate: 0 1px;
+      scale: .975;
+    }
+  }
+}
+
 /* Ocultar barra de rolagem horizontal mantendo navegação por toque e mouse */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

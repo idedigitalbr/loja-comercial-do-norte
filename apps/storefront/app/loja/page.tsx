@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { CatalogView } from '@/components/catalog/catalog-view';
-import { getBrands, getCategories, getOffers, getProductsPage, getSegments, getTags } from '@/lib/api';
+import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
-import { filterAndSortProductsByPrice, hasRealDiscountOffer } from '@/lib/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,7 +66,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     ordem: rawOrdem,
     ordenar,
     entrega,
-    avaliacao,
     precoMin,
     precoMax,
     pagina,
@@ -81,7 +79,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
   const isMaisVendidos = ordem === 'mais_vendidos' || mais_vendidos === '1';
 
   const page = Math.max(1, Number.parseInt(pagina ?? '1', 10) || 1);
-  const sort = ordem === 'nome' ? 'name_asc' : isMaisVendidos ? 'mais_vendidos' : 'newest';
+  const sort = ordem === 'nome' ? 'name_asc' : 'newest';
 
   const [result, categories, segments, tags, brands] = await Promise.all([
     getProductsPage({
@@ -94,6 +92,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       pageSize: PAGE_SIZE,
       sort,
       offer: isOferta,
+      priceMin: precoMin,
+      priceMax: precoMax,
+      inStock: entrega === 'pronta_entrega',
     }),
     getCategories(),
     getSegments(),
@@ -117,24 +118,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
     selectedBrandSlugs.length === 1
       ? findBrandOrSubbrand(brands, selectedBrandSlugs[0])?.brand ?? brands.find((b) => b.slug === selectedBrandSlugs[0])
       : undefined;
-
-  let items = result.items;
-
-  // Quando filtrado por oferta: garante que apenas produtos com desconto real de/por sejam exibidos
-  if (isOferta) {
-    items = items.filter(hasRealDiscountOffer);
-
-    // Se a busca paginada não encontrou itens em oferta no banco, busca ofertas ativas reais
-    if (items.length === 0) {
-      const activeOffers = await getOffers(24);
-      if (activeOffers.length > 0) {
-        items = activeOffers;
-      }
-    }
-  }
-
-  // Filtros em memória complementares para ordenação por preço e faixas personalizadas
-  items = filterAndSortProductsByPrice(items, { precoMin, precoMax, ordem });
 
   const pageTitle = isOferta
     ? activeCategory
@@ -176,12 +159,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       ? [{ label: 'Mais Vendidos' }]
       : undefined;
 
-  const total = isOferta && items.length !== result.items.length ? items.length : result.total;
-  const totalPages =
-    isOferta && items.length !== result.items.length
-      ? Math.max(1, Math.ceil(items.length / PAGE_SIZE))
-      : result.totalPages;
-
   return (
     <CatalogView
       activeBrand={activeBrand}
@@ -194,7 +171,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       categories={categories}
       page={result.page}
       pageSize={PAGE_SIZE}
-      products={items}
+      products={result.items}
       searchParamsState={{
         q,
         categoria,
@@ -202,8 +179,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
         tag,
         marca,
         ordem,
-        entrega,
-        avaliacao,
+        entrega: entrega === 'pronta_entrega' ? entrega : undefined,
+        avaliacao: undefined,
         precoMin,
         precoMax,
         pagina,
@@ -213,8 +190,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       segments={segments}
       tags={tags}
       title={pageTitle}
-      total={total}
-      totalPages={totalPages}
+      total={result.total}
+      totalPages={result.totalPages}
     />
   );
 }

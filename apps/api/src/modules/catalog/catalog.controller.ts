@@ -26,7 +26,16 @@ type SearchQuery = {
   sort?: string;
   offer?: string;
   oferta?: string;
+  precoMin?: string;
+  precoMax?: string;
+  entrega?: string;
 };
+
+function parsePriceCents(value?: string): number | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 100) : undefined;
+}
 
 @UseGuards(PublicRateLimitGuard)
 @Controller('catalog')
@@ -73,6 +82,9 @@ export class CatalogController {
             ? 'mais_vendidos'
             : 'newest',
       onlyOffers,
+      priceMinCents: parsePriceCents(query.precoMin),
+      priceMaxCents: parsePriceCents(query.precoMax),
+      inStock: query.entrega === 'pronta_entrega',
     });
   }
 

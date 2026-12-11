@@ -129,8 +129,9 @@ describe("CatalogView", () => {
     expect(screen.getAllByText(/Filtros/i)[0]).toBeDefined();
 
     // Filter pills
-    expect(screen.getAllByRole("button", { name: "Mais Vendidos" })[0]).toBeDefined();
-    expect(screen.getAllByRole("button", { name: "Frete Grátis" })[0]).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "Em estoque" })[0]).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Mais Vendidos" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Frete Grátis" })).toBeNull();
 
     // Product Card
     expect(screen.getByText("Leite Condensado 395 g")).toBeDefined();
@@ -143,7 +144,7 @@ describe("CatalogView", () => {
     expect(aside.className).not.toContain("sidebar-scrollbar");
   });
 
-  it("renders active filter pills for Ofertas do Dia and Mais Vendidos", () => {
+  it("renders active filter pills for Ofertas do Dia", () => {
     vi.spyOn(QuoteCartModule, "useQuoteCart").mockReturnValue({
       items: [],
       count: 0,
@@ -175,7 +176,7 @@ describe("CatalogView", () => {
         categories={mockCategories}
         page={1}
         products={[mockProduct]}
-        searchParamsState={{ oferta: "1", ordem: "mais_vendidos" }}
+        searchParamsState={{ oferta: "1" }}
         segments={mockSegments}
         tags={mockTags}
         title="Ofertas do Dia"
@@ -186,7 +187,6 @@ describe("CatalogView", () => {
 
     expect(screen.getByRole("heading", { name: "Ofertas do Dia", level: 1 })).toBeDefined();
     expect(screen.getByTitle("Remover filtro de ofertas")).toBeDefined();
-    expect(screen.getByTitle("Remover ordenação por mais vendidos")).toBeDefined();
   });
 
   it("renders top brand logo strip and expanded subbrands tree when viewing a brand page", () => {

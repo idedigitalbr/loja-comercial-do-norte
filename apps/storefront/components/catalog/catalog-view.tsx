@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, ChevronUp, Flame, PanelLeft, ShoppingBag, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ChevronUp, Flame, PanelLeft, SlidersHorizontal, X } from "lucide-react";
 import { cn, WebButton, WebEmptyState } from "@commerce/ui/web";
 import { ProductCard } from "@/components/product-card";
 import { ScrollCatalogProductItem } from "@/components/ui/scroll-skeleton-reveal";
@@ -90,8 +90,7 @@ export function CatalogView({
   } = searchParamsState;
 
   const isOferta = oferta === "1" || oferta === "true" || promocao === "1";
-  const isMaisVendidos = ordem === "mais_vendidos";
-  const currentSort = ordem === "nome" ? "name_asc" : isMaisVendidos ? "mais_vendidos" : "newest";
+  const currentSort = ordem === "nome" ? "name_asc" : "newest";
 
   const enrichedBrands = useMemo(() => buildEnrichedBrands(brands), [brands]);
   const isBrandsDirectory = viewMode === "brands";
@@ -150,8 +149,6 @@ export function CatalogView({
     }
     if (ordem === "nome") {
       list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-    } else if (ordem === "mais_vendidos") {
-      list.sort((a, b) => (b._count?.products ?? 0) - (a._count?.products ?? 0));
     }
     return list;
   }, [isBrandsDirectory, enrichedBrands, q, ordem]);
@@ -159,6 +156,7 @@ export function CatalogView({
   const buildHref = (overrides: Record<string, string | number | undefined>) => {
     const params = new URLSearchParams();
     const merged = { ...searchParamsState, ...overrides };
+    if (!Object.hasOwn(overrides, 'pagina')) delete merged.pagina;
 
     Object.entries(merged).forEach(([key, val]) => {
       if (val !== undefined && val !== null && val !== "") {
@@ -180,8 +178,7 @@ export function CatalogView({
       avaliacao ||
       precoMin ||
       precoMax ||
-      isOferta ||
-      isMaisVendidos
+      isOferta
   );
 
   const isBrandActive = useCallback(
@@ -484,17 +481,6 @@ export function CatalogView({
                   href={buildHref({ ordem: undefined })}
                 >
                   Novidades
-                </Link>
-                <Link
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition shadow-2xs",
-                    currentSort === "mais_vendidos"
-                      ? "border-[#004CB1] bg-[#004CB1] text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-[#004CB1]"
-                  )}
-                  href={buildHref({ ordem: "mais_vendidos" })}
-                >
-                  Mais Vendidos
                 </Link>
                 <Link
                   className={cn(
@@ -810,16 +796,6 @@ export function CatalogView({
                   >
                     <Flame className="size-3 text-[#E2091E]" />
                     Ofertas do Dia <span className="font-bold text-red-400">×</span>
-                  </Link>
-                ) : null}
-                {isMaisVendidos ? (
-                  <Link
-                    className="inline-flex items-center gap-1.5 rounded-full border border-blue-300 bg-blue-50 px-2.5 py-1 font-medium text-[#004CB1] transition hover:border-[#004CB1] hover:text-[#004CB1]"
-                    href={buildHref({ ordem: undefined })}
-                    title="Remover ordenação por mais vendidos"
-                  >
-                    <ShoppingBag className="size-3 text-[#004CB1]" />
-                    Mais Vendidos <span className="font-bold text-blue-400">×</span>
                   </Link>
                 ) : null}
 

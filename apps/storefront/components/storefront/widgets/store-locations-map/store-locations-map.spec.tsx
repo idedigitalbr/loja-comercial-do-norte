@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { StoreLocationsMapWidget, isStoreOpenNow } from './store-locations-map';
 import type { StoreLocationItem } from '@/lib/storefront/widget-types';
@@ -135,7 +135,7 @@ describe('StoreLocationsMapWidget', () => {
     expect(html).not.toContain('yellow');
   });
 
-  it('exibe badge "Aberto" em verde e "Fechado" em vermelho dinamicamente', () => {
+  it('exibe "Aberto" em branco e "Fechado" em vermelho dinamicamente', () => {
     const dayDate = new Date('2026-10-27T10:00:00-03:00'); // Terça-feira 10h00
     const customLocations: StoreLocationItem[] = [
       {
@@ -160,10 +160,35 @@ describe('StoreLocationsMapWidget', () => {
     );
 
     const abertoElement = screen.getAllByText('Aberto')[0];
-    expect(abertoElement.className).toContain('text-emerald-400');
+    expect(abertoElement.className).toContain('text-white');
+    expect(abertoElement.parentElement?.querySelector('svg')?.getAttribute('class')).toContain('text-white');
 
     const fechadoElement = screen.getAllByText('Fechado')[0];
     expect(fechadoElement.className).toContain('text-rose-400');
+  });
+
+  it('apresenta o WhatsApp confirmado de Jurunas e mantém o mapa ao clicar', () => {
+    const { container } = render(
+      <StoreLocationsMapWidget
+        locations={mockLocations}
+        mapEmbedUrl="https://www.google.com/maps?q=Belem&output=embed"
+        searchPlaceholder="Buscar unidade"
+        subtitle="Lojas mais perto de você"
+        title="Encontre nossas unidades"
+      />,
+    );
+    const link = within(container).getByRole('link', { name: /WhatsApp Comercial do Norte — Jurunas/i });
+    expect(link.getAttribute('href')).toBe('https://wa.me/5591984847783');
+    expect(link.textContent).toContain('(91) 98484-7783');
+    expect(link.getAttribute('target')).toBe('_blank');
+    fireEvent.click(link);
+    expect(within(container).getByTitle(/Mapa da unidade/).getAttribute('src')).toBe(mockLocations[0].mapEmbedUrl);
+    expect(within(container).getByRole('link', { name: /Telefone São Brás/i }).getAttribute('href')).toBe('tel:+559132464908');
+    const atacado = within(container).getByRole('link', { name: /WhatsApp Comercial do Norte — Matriz São Brás/i });
+    expect(atacado.getAttribute('href')).toBe('https://wa.me/5591984965139');
+    expect(atacado.textContent).toContain('(91) 98496-5139');
+    expect(atacado.textContent).not.toContain('WhatsApp Atacado');
+    expect(atacado.nextElementSibling?.textContent).toBe('(WhatsApp Atacado)');
   });
 
   it('detecta corretamente loja fechada após as 18h00', () => {
