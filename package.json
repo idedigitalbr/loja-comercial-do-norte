@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/dev/postgres.mjs ensure",
     "dev": "turbo dev",
-    "build": "turbo build && node scripts/copy-web-builds.mjs",
+    "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "typecheck:seed": "tsc -p tsconfig.seed.json",

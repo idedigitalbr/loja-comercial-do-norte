@@ -9,7 +9,6 @@ import {
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { existsSync } from 'node:fs';
 import { createCsrfOriginMiddleware } from './common/security/csrf-origin.middleware';
 import { getRateLimitStore } from './common/security/rate-limit.store';
 import { join } from 'node:path';
@@ -36,18 +35,15 @@ export function configureApp(app: INestApplication): INestApplication {
   if (typeof httpServer.set === 'function') {
     httpServer.set('trust proxy', resolveTrustProxy(process.env.TRUST_PROXY));
   }
-  const storefrontAssets = join(resolveApiProjectRoot(), '../storefront/public/assets');
-  if (existsSync(storefrontAssets)) {
-    httpServer.use('/assets', serveStatic(storefrontAssets));
-  }
-  httpServer.use('/admin/assets', serveStatic(join(resolveApiProjectRoot(), 'public/admin/assets')));
-  httpServer.use('/storage/uploads', serveStatic(join(resolveApiStorageRoot(), 'uploads')));
-  httpServer.use('/storage/uploads', serveStatic(join(resolveApiProjectRoot(), 'public/storage/uploads')));
-  httpServer.use('/storage/uploads', serveStatic(join(resolveApiProjectRoot(), 'dist/public/storage/uploads')));
+  // O Storefront entrega os próprios assets públicos. A API só publica o
+  // storage de mídia (uploads persistentes + seeds versionados).
+  // Fonte oficial de uploads: STORAGE_ROOT (volume persistente em produção).
+  // Os assets de seed versionados em apps/api/public/storage são somente
+  // leitura e servidos como fallback quando o volume ainda não os contém.
+  httpServer.use('/storage/uploads', serveStatic(join(resolveApiStorageRoot(), 'uploads'), { maxAge: '7d', immutable: false }));
+  httpServer.use('/storage/uploads', serveStatic(join(resolveApiProjectRoot(), 'public/storage/uploads'), { maxAge: '7d', immutable: false }));
   app.setGlobalPrefix('api/v1', {
     exclude: [
-      { path: 'admin', method: RequestMethod.GET },
-      { path: 'admin/assets/(.*)', method: RequestMethod.GET },
       { path: 'webhooks/mercado-pago', method: RequestMethod.ALL },
       { path: 'internal/cron/process', method: RequestMethod.ALL },
     ],

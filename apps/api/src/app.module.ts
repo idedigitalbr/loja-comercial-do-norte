@@ -15,7 +15,6 @@ import { TrainingsModule } from './modules/trainings/trainings.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { ReportsModule } from './modules/reports/reports.module';
-import { PublicShellModule } from './public-shell/public-shell.module';
 import { SecurityModule } from './common/security/security.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { SettingsModule } from './modules/settings/settings.module';
@@ -45,7 +44,6 @@ import { CrmModule } from './modules/crm/crm.module';
     AccountModule,
     QuotesModule,
     CrmModule,
-    PublicShellModule,
     SecurityModule,
   ],
   controllers: [HealthController],

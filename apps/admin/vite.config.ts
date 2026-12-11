@@ -51,17 +51,16 @@ function serveStaticAssetsPlugin(): Plugin {
           try {
             const decoded = decodeURIComponent(urlWithoutQuery);
             const relPath = decoded.replace(/^\/storage\//, '');
+            // Fonte oficial: uploads em apps/api/storage; seeds versionados em
+            // apps/api/public/storage. Não há mais cópia em dist/storefront.
+            const apiStorage = resolve(__dirname, '../api/storage', relPath);
             const apiPublicStorage = resolve(__dirname, '../api/public/storage', relPath);
-            const apiDistStorage = resolve(__dirname, '../api/dist/public/storage', relPath);
-            const storefrontStorage = resolve(__dirname, '../storefront/public/storage', relPath);
 
-            const targetPath = existsSync(apiPublicStorage)
-              ? apiPublicStorage
-              : existsSync(apiDistStorage)
-                ? apiDistStorage
-                : existsSync(storefrontStorage)
-                  ? storefrontStorage
-                  : null;
+            const targetPath = existsSync(apiStorage)
+              ? apiStorage
+              : existsSync(apiPublicStorage)
+                ? apiPublicStorage
+                : null;
 
             if (targetPath && statSync(targetPath).isFile()) {
               const ext = targetPath.split('.').pop()?.toLowerCase() ?? '';
