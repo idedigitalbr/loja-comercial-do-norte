@@ -17,7 +17,7 @@
     "@nestjs/platform-express": "^11.1.6",
     "@prisma/client": "^6.16.0",
     "@types/multer": "^2.2.0",
-    "argon2": "^0.45.1",
+    "argon2": "^0.45.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
@@ -25,12 +25,12 @@
     "express": "^5.2.1",
     "helmet": "^8.3.0",
     "ioredis": "^6.1.1",
-    "multer": "2.3.0",
-    "nodemailer": "^10.0.10",
+    "multer": "2.5.0",
+    "nodemailer": "^10.6.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "sharp": "^0.35.4",
-    "zod": "^4.6.2"
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.3",
@@ -43,6 +43,6 @@
     "supertest": "^7.2.2",
     "tsx": "^4.19.2",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   }
 }

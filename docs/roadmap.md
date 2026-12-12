@@ -1,19 +1,27 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
-- **11/12/2026 — Checklist de retomada da missão Hostinger (executorId: `codex-will`):**
+- **11/12/2026 — ETAPA 1 OFFLINE (LOCALHOST) CONCLUÍDA — escopo redefinido pelo responsável (executorId: `deepseek-harness-will`):**
+  - **Decisão de escopo:** a Etapa 1 foi restrita a código, banco, storage, backups, testes e documentação validáveis em localhost. Docker, Compose, Caddy, NetBird, GitHub Actions, deploy e qualquer acesso online foram movidos para a Etapa 2. Nenhum push, PR ou acesso à VPS/Cloudflare/Neon/DNS.
+  - **Entregas:** handoff do Admin persistido no PostgreSQL com consumo atômico; refresh indexado (`Session.tokenLookup`) com fallback Argon2; rate limit Redis opcional com fallback em memória; IP real via `TRUST_PROXY`; cookies `SameSite=Lax` + `Secure`; storage único em `STORAGE_ROOT` com seed somente leitura em `apps/api/public/storage`; Admin estático standalone sem shell na API; migration `20261211120000_admin_handoff_and_session_lookup` aplicada no banco local (11 migrations em dia).
+  - **Dependências:** `pnpm audit` sem vulnerabilidades conhecidas após upgrades e overrides (detalhes em `docs/memory-ai.md`).
+  - **Evidências:** `pnpm typecheck`, `pnpm lint`, `pnpm typecheck:seed` e `prisma validate`; testes Admin 53, Storefront 327, API 212 e UI 34; build de API, Admin e Storefront; backup/restore PostgreSQL descartável 14/14; `pnpm test:e2e:safety` 4/4; `pnpm test:e2e:isolated` 10/10.
+  - **Commits locais:** `f6539fe` (segurança/auth), `a34ab60` (storage/Admin) e commit de dependências/E2E/documentação. Sem push.
+  - **Etapa 2:** Dockerfiles/Compose/Caddy/NetBird/GitHub Actions/deploy; validação do CI remoto após push; domínios/CORS/cookies/proxy definitivos; comparação e migração de dados local↔Neon; homologação Hostinger.
+
+- **11/12/2026 — Checklist de retomada da missão Hostinger (executorId: `codex-will`) — histórico; itens online redistribuídos na entrada acima:**
   - [x] Confirmar commit-base local/GitHub `aa7c654` na última consulta e identificar alterações locais não commitadas.
   - [x] Desconectar os três projetos Vercel da integração GitHub, preservando ambientes e dados antigos. Neon observado ocioso, sem migrar ou apagar dados.
   - [x] Iniciar adaptação para origem própria: imagens e cotação por caminhos públicos relativos, `STORAGE_ROOT` configurável, remoção de origens Vercel fixas na API e fallback antigo do Admin. Detalhes e limites em `docs/memory-ai.md`.
-  - [ ] Recuperar com segurança o endereço/usuário SSH da VPS e auditar seu estado atual; a missão cita acesso prévio, mas ele não foi identificado nesta sessão.
-  - [ ] Diagnosticar a falha do Playwright no CI da `main` (run 48305958975), corrigir a causa e validar CI completo. O histórico não foi apagado.
-  - [ ] Investigar avisos do `pnpm audit --prod` (2 críticos, 10 altos, 8 moderados), identificar aplicabilidade e corrigir com validação.
-  - [ ] Revisar autenticação, handoff, sessões, rate limiting, CORS/CSRF e proxy confiável. Handoff atual utiliza memória; preparar solução atômica e obter autorização para mudanças críticas de autenticação.
-  - [ ] Finalizar separação entre URLs internas e públicas, Admin, imagens, storage, CORS e crons, sem dependência operacional de Vercel/Neon.
-  - [ ] Criar e validar Dockerfiles, Compose, Caddy, rede privada, PostgreSQL, volumes persistentes, healthchecks, backups e monitoramento. Ainda não foram criados nesta sessão.
-  - [ ] Comparar dados e mídias reais local/Neon antes de definir origem, estratégia e janela; solicitar autorização para migração definitiva.
-  - [ ] Preparar CI/CD com validações e aprovação manual de produção; executar testes locais, de segurança, performance, persistência e recuperação em ambiente isolado.
-  - [ ] Configurar homologação na Hostinger e validar loja, API, Admin, banco, uploads e deploy. Publicação oficial e DNS exigem aprovação do responsável.
-  - [ ] Registrar decisões e evidências nos documentos canônicos e na Issue/Project conforme `AGENTS.md`; não atualizar Gestor IDE por preferência expressa do usuário.
+  - [ ] Recuperar com segurança o endereço/usuário SSH da VPS e auditar seu estado atual; a missão cita acesso prévio, mas ele não foi identificado nesta sessão. *(Etapa 2 — exige acesso à VPS.)*
+  - [x] Diagnosticar a falha do Playwright no CI da `main` (run 48305958975), corrigir a causa e validar CI completo. O histórico não foi apagado. *(Causa corrigida localmente via `NEXT_PUBLIC_ADMIN_URL` e espera do redirecionamento real do handoff; `test:e2e:isolated` 10/10. A validação do CI remoto fica na Etapa 2, após push.)*
+  - [x] Investigar avisos do `pnpm audit --prod` (2 críticos, 10 altos, 8 moderados), identificar aplicabilidade e corrigir com validação. *(`pnpm audit` agora sem vulnerabilidades conhecidas.)*
+  - [x] Revisar autenticação, handoff, sessões, rate limiting, CORS/CSRF e proxy confiável. Handoff atual utiliza memória; preparar solução atômica e obter autorização para mudanças críticas de autenticação. *(Handoff persistido com consumo atômico, refresh indexado, rate limit Redis opcional, IP real via `TRUST_PROXY` e cookies revistos.)*
+  - [x] Finalizar separação entre URLs internas e públicas, Admin, imagens, storage, CORS e crons, sem dependência operacional de Vercel/Neon. *(Parte local concluída; domínios/CORS/cookies/proxy definitivos ficam na Etapa 2.)*
+  - [ ] Criar e validar Dockerfiles, Compose, Caddy, rede privada, PostgreSQL, volumes persistentes, healthchecks, backups e monitoramento. Ainda não foram criados nesta sessão. *(Etapa 2 — Docker não faz parte do escopo localhost.)*
+  - [ ] Comparar dados e mídias reais local/Neon antes de definir origem, estratégia e janela; solicitar autorização para migração definitiva. *(Etapa 2 — exige acesso ao Neon/produção.)*
+  - [ ] Preparar CI/CD com validações e aprovação manual de produção; executar testes locais, de segurança, performance, persistência e recuperação em ambiente isolado. *(Testes locais, segurança, persistência e recuperação concluídos; workflows e CI/CD ficam na Etapa 2.)*
+  - [ ] Configurar homologação na Hostinger e validar loja, API, Admin, banco, uploads e deploy. Publicação oficial e DNS exigem aprovação do responsável. *(Etapa 2.)*
+  - [x] Registrar decisões e evidências nos documentos canônicos e na Issue/Project conforme `AGENTS.md`; não atualizar Gestor IDE por preferência expressa do usuário. *(Registrado em `docs/memory-ai.md` e `docs/roadmap.md`.)*
 
 - **11/12/2026 — Segurança Next.js (executorId: `codex-will`):** versão local 16.5.1 instalada; HTTP 200, lint e 326 testes aprovados. Corrigido o teste de mapa; typecheck e build aprovados. Auditoria também aponta alertas em outras dependências.
 
@@ -31,7 +39,7 @@
 
 - **11/11/2026 — Preparação Estrutural, Remoção WooCommerce, Kit Importador IA e Carga Local do Catálogo 2026 (executorId: `antigravity-gemini`):**
   - **Banco LOCAL (`127.0.0.1:55432`) Atualizado (Neon online intocado):** Aplicada migration aditiva `20261111150000_catalog_health_variants_and_nullable_price` com preços anuláveis (`QUOTE_ONLY`), semáforo `GREEN`/`YELLOW`/`RED` (`auditHealth`, `auditIssueCodes`, `auditIssues`), variantes estruturadas, embalagens e preparo para cálculo futuro de frete (`freightReady`).
-  - **Catálogo Real Importado no Local:** Limpos os 120 produtos/cotações demo preservando marcas originais, categorias, segmentos, tags, usuários, banners (`seed-banner-*`), blog e eventos. Importados **729 produtos pais** (`697 ACTIVE` com etiqueta `YELLOW` e `32 DRAFT` bloqueados em `RED` por GTIN/código/imagem divergente para revisão) e **827 variações** com imagens WebP (`480/960/1440`) geradas em `apps/api/storage/uploads/cn-cat/` e espelhadas para `apps/storefront/public/storage/`.
+  - **Catálogo Real Importado no Local:** Limpos os 120 produtos/cotações demo preservando marcas originais, categorias, segmentos, tags, usuários, banners (`seed-banner-*`), blog e eventos. Importados **729 produtos pais** (`697 ACTIVE` com etiqueta `YELLOW` e `32 DRAFT` bloqueados em `RED` por GTIN/código/imagem divergente para revisão) e **827 variações** com imagens WebP (`480/960/1440`) geradas em `apps/api/storage/uploads/cn-cat/` e, à época, espelhadas para `apps/storefront/public/storage/` *(mecanismo removido; ver entrada de 11/12/2026 — fonte única em `STORAGE_ROOT`)*.
   - **Importador IA & Storefront:** Removido legado WooCommerce, habilitadas fotos reais dos produtos na vitrine via `resolveProductImage`, tratado `"Sob cotação"` em listagens/PDP/favoritos/cotação, e estruturada a pasta `IMPORTADOR-PRODUTOS-IA/` (`ferramenta-ia-import/` + `produtos-catalogo-novembro-2026/` + `prompt/PROMPT-MESTRE-IMPORTACAO.md`).
 
 - **10/11/2026 — Conclusão e Encerramento Oficial da ETAPA 03 — DESENVOLVIMENTO COMPLEMENTAR (executorId: `antigravity-gemini`):**

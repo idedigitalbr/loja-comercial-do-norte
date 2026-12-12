@@ -101,7 +101,7 @@ test.describe('Comercial do Norte - Fluxo de Produto e Cotação (Issue #32)', (
 
     // 9. Confirma redirecionamento para página de sucesso com protocolo
     await page.waitForURL(/\/cotacao\/[A-Za-z0-9_-]+/, { timeout: 15000 });
-    await expect(page.getByRole('heading', { name: /cotação enviada com sucesso/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /cotação foi enviada com sucesso/i })).toBeVisible();
     await expect(page.getByText(/protocolo/i).first()).toBeVisible();
   });
 });

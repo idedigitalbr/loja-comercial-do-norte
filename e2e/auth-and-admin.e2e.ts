@@ -32,7 +32,7 @@ test('admin requires a session, persists login and logs out against an isolated 
     page.getByRole('button', { name: /^entrar$/i }).click(),
   ]);
 
-  await page.goto(ADMIN_URL);
+  await page.waitForURL(`${ADMIN_URL}/`, { timeout: 15000 });
   await expect(page.locator('.admin-user')).toContainText('admin@isolated.test', { timeout: 15000 });
 
   await page.reload();
@@ -40,7 +40,8 @@ test('admin requires a session, persists login and logs out against an isolated 
 
   const quotesNav = page.locator('a, button').filter({ hasText: /cotações/i }).first();
   await quotesNav.click();
-  await expect(page.getByText(/nenhuma cotação/i).first()).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('heading', { name: /CRM \(Leads & Cotações\)/i })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText(/nenhum lead neste estágio/i).first()).toBeVisible({ timeout: 10000 });
 
   await page.getByRole('button', { name: /sair/i }).click();
   await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 15000 });
