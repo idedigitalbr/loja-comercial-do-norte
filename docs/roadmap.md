@@ -1,14 +1,14 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
 - **11/12/2026 — Segunda rodada local: riscos residuais resolvidos antes da Etapa 2 (executorId: `deepseek-harness-will`):**
-  - **Redis real sem Docker:** Memurai 4.1.2 (API Redis 7.2.5) em `127.0.0.1:6389`; contador `1 → 2` com janela preservada. Teste de integração condicionado a `REDIS_TEST_URL`.
-  - **Configuração de produção:** 5 casos em `production.config.spec.ts` (env ausente, origem localhost/HTTP, `TRUST_PROXY=true`, `SameSite=None` sem `Secure`, configuração válida) — **6/6** junto ao teste Redis.
-  - **Chunk do Admin:** **514,61 kB → vendor 274,14 kB + index 238,49 kB**, sem aviso de tamanho.
-  - **Backup/restore real:** **67 tabelas / 7.808 linhas**, restore em banco descartável com schema, migrations, contagens e checksums exatos.
-  - **Drift de checksum local:** `20261026190000_add_home_composition` alinhado apenas em `127.0.0.1:55432`; Neon/produção intocados.
-  - **CI reproduzido localmente:** `scripts/dev/run-api-e2e.spec.mjs` **3/3** e `pnpm --filter api test:e2e` **7 arquivos / 27 testes**.
-  - **Validação final:** typecheck, lint, testes (Admin 53, Storefront 327, API 216 + 1 skip do Redis, UI 34), build, `test:e2e:safety` **4/4** e `test:e2e:isolated` **10/10** aprovados.
-  - **Limite:** push e validação do CI remoto continuam na Etapa 2, dependentes de autorização expressa.
+  - [x] **Redis real sem Docker:** Memurai 4.1.2 (API Redis 7.2.5) em `127.0.0.1:6389`; contador `1 → 2` com janela preservada. Teste de integração condicionado a `REDIS_TEST_URL`.
+  - [x] **Configuração de produção:** 5 casos em `production.config.spec.ts` (env ausente, origem localhost/HTTP, `TRUST_PROXY=true`, `SameSite=None` sem `Secure`, configuração válida) — **6/6** junto ao teste Redis.
+  - [x] **Chunk do Admin:** **514,61 kB → vendor 274,14 kB + index 238,49 kB**, sem aviso de tamanho.
+  - [x] **Backup/restore real:** **67 tabelas / 7.808 linhas**, restore em banco descartável com schema, migrations, contagens e checksums exatos.
+  - [x] **Drift de checksum local:** `20261026190000_add_home_composition` alinhado apenas em `127.0.0.1:55432`; Neon/produção intocados.
+  - [x] **CI reproduzido localmente:** `scripts/dev/run-api-e2e.spec.mjs` **3/3** e `pnpm --filter api test:e2e` **7 arquivos / 27 testes**.
+  - [x] **Validação final:** typecheck, lint, testes (Admin 53, Storefront 327, API 216 + 1 skip do Redis, UI 34), build, `test:e2e:safety` **4/4** e `test:e2e:isolated` **10/10** aprovados.
+  - [ ] **Push e CI remoto:** continuam na Etapa 2, dependentes de autorização expressa. Nenhum push foi feito.
 
 - **11/12/2026 — ETAPA 1 OFFLINE (LOCALHOST) CONCLUÍDA — escopo redefinido pelo responsável (executorId: `deepseek-harness-will`):**
   - **Decisão de escopo:** a Etapa 1 foi restrita a código, banco, storage, backups, testes e documentação validáveis em localhost. Docker, Compose, Caddy, NetBird, GitHub Actions, deploy e qualquer acesso online foram movidos para a Etapa 2. Nenhum push, PR ou acesso à VPS/Cloudflare/Neon/DNS.
@@ -31,7 +31,7 @@
   - [ ] Comparar dados e mídias reais local/Neon antes de definir origem, estratégia e janela; solicitar autorização para migração definitiva. *(Etapa 2 — exige acesso ao Neon/produção.)*
   - [ ] Preparar CI/CD com validações e aprovação manual de produção; executar testes locais, de segurança, performance, persistência e recuperação em ambiente isolado. *(Testes locais, segurança, persistência e recuperação concluídos; workflows e CI/CD ficam na Etapa 2.)*
   - [ ] Configurar homologação na Hostinger e validar loja, API, Admin, banco, uploads e deploy. Publicação oficial e DNS exigem aprovação do responsável. *(Etapa 2.)*
-  - [x] Registrar decisões e evidências nos documentos canônicos e na Issue/Project conforme `AGENTS.md`; não atualizar Gestor IDE por preferência expressa do usuário. *(Registrado em `docs/memory-ai.md` e `docs/roadmap.md`.)*
+  - [x] Registrar decisões e evidências nos documentos canônicos e na Issue/Project conforme `AGENTS.md`; não atualizar Gestor IDE por preferência expressa do usuário. *(Documentos canônicos atualizados. Issue e Project 3 não foram alterados porque a rodada foi offline, sem push e sem acesso remoto; pendente para a Etapa 2.)*
 
 - **11/12/2026 — Segurança Next.js (executorId: `codex-will`):** versão local 16.5.1 instalada; HTTP 200, lint e 326 testes aprovados. Corrigido o teste de mapa; typecheck e build aprovados. Auditoria também aponta alertas em outras dependências.
 

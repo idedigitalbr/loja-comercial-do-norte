@@ -16,6 +16,7 @@
   - **Passos do CI validados localmente:** `node --test scripts/dev/run-api-e2e.spec.mjs` **3/3**; `pnpm --filter api test:e2e` **7 arquivos / 27 testes** aprovados.
   - **Validação final da rodada:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (Admin **53**, Storefront **327**, API **216** + 1 skip do Redis, UI **34**), `pnpm build`, `pnpm test:e2e:safety` **4/4** e `pnpm test:e2e:isolated` **10/10** aprovados; build do Admin sem aviso de chunk.
   - **Commits locais desta rodada:** `8655ec9` (melhorias locais/origem própria), `f6539fe` (auth/segurança), `a34ab60` (storage/Admin) e `45bac98` (dependências/E2E/docs) já estavam à frente do remoto; esta rodada acrescentou um commit local, sem push.
+  - **Acompanhamento remoto:** Issue e Project 3 não foram alterados nesta rodada offline; a atualização fica para a Etapa 2, após autorização de push/acesso.
 
 - **11/12/2026 — ETAPA 1 OFFLINE (LOCALHOST) CONCLUÍDA — escopo redefinido pelo responsável (executorId: `deepseek-harness-will`):**
   - **Escopo:** por decisão expressa do responsável, a Etapa 1 foi restrita ao que roda e é validável em localhost. Docker, Compose, Caddy, NetBird, GitHub Actions, deploy e qualquer acesso a VPS/Cloudflare/Neon/DNS/produção foram transferidos para a Etapa 2 e **não** foram executados. Nenhum push, PR ou alteração remota.
