@@ -1,5 +1,15 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+- **11/12/2026 — Segunda rodada local: riscos residuais resolvidos antes da Etapa 2 (executorId: `deepseek-harness-will`):**
+  - **Redis real sem Docker:** Memurai 4.1.2 (API Redis 7.2.5) em `127.0.0.1:6389`; contador `1 → 2` com janela preservada. Teste de integração condicionado a `REDIS_TEST_URL`.
+  - **Configuração de produção:** 5 casos em `production.config.spec.ts` (env ausente, origem localhost/HTTP, `TRUST_PROXY=true`, `SameSite=None` sem `Secure`, configuração válida) — **6/6** junto ao teste Redis.
+  - **Chunk do Admin:** **514,61 kB → vendor 274,14 kB + index 238,49 kB**, sem aviso de tamanho.
+  - **Backup/restore real:** **67 tabelas / 7.808 linhas**, restore em banco descartável com schema, migrations, contagens e checksums exatos.
+  - **Drift de checksum local:** `20261026190000_add_home_composition` alinhado apenas em `127.0.0.1:55432`; Neon/produção intocados.
+  - **CI reproduzido localmente:** `scripts/dev/run-api-e2e.spec.mjs` **3/3** e `pnpm --filter api test:e2e` **7 arquivos / 27 testes**.
+  - **Validação final:** typecheck, lint, testes (Admin 53, Storefront 327, API 216 + 1 skip do Redis, UI 34), build, `test:e2e:safety` **4/4** e `test:e2e:isolated` **10/10** aprovados.
+  - **Limite:** push e validação do CI remoto continuam na Etapa 2, dependentes de autorização expressa.
+
 - **11/12/2026 — ETAPA 1 OFFLINE (LOCALHOST) CONCLUÍDA — escopo redefinido pelo responsável (executorId: `deepseek-harness-will`):**
   - **Decisão de escopo:** a Etapa 1 foi restrita a código, banco, storage, backups, testes e documentação validáveis em localhost. Docker, Compose, Caddy, NetBird, GitHub Actions, deploy e qualquer acesso online foram movidos para a Etapa 2. Nenhum push, PR ou acesso à VPS/Cloudflare/Neon/DNS.
   - **Entregas:** handoff do Admin persistido no PostgreSQL com consumo atômico; refresh indexado (`Session.tokenLookup`) com fallback Argon2; rate limit Redis opcional com fallback em memória; IP real via `TRUST_PROXY`; cookies `SameSite=Lax` + `Secure`; storage único em `STORAGE_ROOT` com seed somente leitura em `apps/api/public/storage`; Admin estático standalone sem shell na API; migration `20261211120000_admin_handoff_and_session_lookup` aplicada no banco local (11 migrations em dia).

@@ -7,6 +7,16 @@
 
 ## 0. Ordem de autoridade e regra de atualização
 
+- **11/12/2026 — Segunda rodada local: riscos residuais resolvidos antes da Etapa 2 (executorId: `deepseek-harness-will`):**
+  - **Redis real (sem Docker):** Memurai 4.1.2 portátil, compatível com Redis 7.2.5, em `127.0.0.1:6389`; `RedisRateLimitStore` incrementou `1 → 2` preservando a janela. Novo teste `rate-limit.store.redis.spec.ts` roda somente com `REDIS_TEST_URL`, mantendo o CI padrão determinístico.
+  - **Produção/cookies/proxy:** `production.config.spec.ts` passou a cobrir env obrigatório ausente, origem `localhost`/HTTP em produção, `TRUST_PROXY=true` recusado, `SameSite=None` sem `Secure` recusado e configuração válida — **5 casos**, todos aprovados.
+  - **Admin:** `manualChunks` separa `node_modules` (`vendor`) de `packages/ui`; o chunk principal caiu de **514,61 kB** para **vendor 274,14 kB + index 238,49 kB**, eliminando o aviso de chunk.
+  - **Backup/restore real:** backup do banco local `comercial_norte_dev` com **67 tabelas / 7.808 linhas**; restore validado em banco descartável com schema, migrations, contagens e checksums exatos.
+  - **Drift local corrigido:** a migration `20261026190000_add_home_composition` fora editada depois de aplicada; schema idêntico, mas checksum divergente (`509c4882…` → `d0ce8563…`). Apenas o histórico de `127.0.0.1:55432` foi alinhado; produção/Neon permanecem intocados e exigem inspeção na Etapa 2.
+  - **Passos do CI validados localmente:** `node --test scripts/dev/run-api-e2e.spec.mjs` **3/3**; `pnpm --filter api test:e2e` **7 arquivos / 27 testes** aprovados.
+  - **Validação final da rodada:** `pnpm typecheck`, `pnpm lint`, `pnpm test` (Admin **53**, Storefront **327**, API **216** + 1 skip do Redis, UI **34**), `pnpm build`, `pnpm test:e2e:safety` **4/4** e `pnpm test:e2e:isolated` **10/10** aprovados; build do Admin sem aviso de chunk.
+  - **Commits locais desta rodada:** `8655ec9` (melhorias locais/origem própria), `f6539fe` (auth/segurança), `a34ab60` (storage/Admin) e `45bac98` (dependências/E2E/docs) já estavam à frente do remoto; esta rodada acrescentou um commit local, sem push.
+
 - **11/12/2026 — ETAPA 1 OFFLINE (LOCALHOST) CONCLUÍDA — escopo redefinido pelo responsável (executorId: `deepseek-harness-will`):**
   - **Escopo:** por decisão expressa do responsável, a Etapa 1 foi restrita ao que roda e é validável em localhost. Docker, Compose, Caddy, NetBird, GitHub Actions, deploy e qualquer acesso a VPS/Cloudflare/Neon/DNS/produção foram transferidos para a Etapa 2 e **não** foram executados. Nenhum push, PR ou alteração remota.
   - **Autenticação/sessões:** handoff do Admin persistido no PostgreSQL (`AdminHandoff`) com código de uso único, curta duração e consumo atômico; refresh token com HMAC-SHA256 indexado (`Session.tokenLookup`) e fallback legado por Argon2; IP real via `request.ip`/`TRUST_PROXY`, sem ler `X-Forwarded-For` manualmente; cookies `SameSite=Lax` + `Secure` por padrão, `SameSite=None` apenas na transição Vercel. Migration `20261211120000_admin_handoff_and_session_lookup` aplicada no banco local (`127.0.0.1:55432`), 11 migrations em dia.

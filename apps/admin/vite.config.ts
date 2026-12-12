@@ -82,6 +82,17 @@ function serveStaticAssetsPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), serveStaticAssetsPlugin()],
   base: process.env.VITE_BASE ?? '/',
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) return 'vendor';
+          if (id.includes('packages/ui')) return 'ui';
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {
