@@ -80,3 +80,31 @@ Nunca armazene senhas ou chaves privadas no repositório. Para rotacionar a chav
      sudo journalctl -u caddy -n 50 --no-pager
      sudo ./ops/check-infra.sh
      ```
+
+## 8. Backup, monitoramento e recuperacao (estado confirmado em 14/12/2026)
+
+### O que ja roda
+
+- backup.sh executa diariamente as 03:30 e antes de deploy; exige mais de 10 GiB livres, cria pg_dump custom e arquivo de uploads, valida listagens e SHA-256, usa umask 077 e lock. Falhas ficam no systemd journal, sem notificacao automatica.
+- check-infra.sh e chamado a cada 5 min e valida Docker, Caddy, Fail2Ban, quatro containers, PostgreSQL sem portas publicadas, Portainer local, storefront/Admin/API e catalogo HTTPS.
+- Logs Docker usam rotacao (10 MB x 3); Caddy tem rotacao por tamanho/idade. Caddy renova certificados automaticamente.
+- Backup/restore de banco e midias foi previamente verificado; perda integral do host ainda nao foi ensaiada.
+
+### Lacunas e limites seguros
+
+- Nao ha retencao/expurgo automatico nem copia externa. Sugestao: 7 diarios, 4 semanais e 2 pre-deploy, desativada para preservar backups existentes e aguardar medicao de uso/folga. Nao remova copias sem aprovacao especifica.
+- O backup nao inclui /etc/caddy/Caddyfile, systemd units nem configuracoes operacionais nao secretas. Segredos nao devem ser copiados para arquivo comum; mantenha-os no Vault/armazenamento de secrets autorizado.
+- Nao ha monitoramento continuo de CPU/RAM/disco, limites Compose baseados em metricas, alarmes de backup, containers, disco ou expiracao SSL. SSH somente leitura retornou Permission denied (publickey,password). Nao estimar mem_limit/cpus sem free, df, nproc e docker stats atuais.
+- Nao ha provedor externo de alerta ou armazenamento contratado. A configuracao atual deixa evidencia local via journal e checagem periodica.
+
+### Proposta de recuperacao (nao ensaiada)
+
+- RPO proposto: ate 24 horas, supondo backup diario concluido e integro. Se o job falhar, o objetivo deixa de valer ate existir copia valida.
+- RTO estimado: 30-60 minutos para falha logica com VPS acessivel; 2-4 horas para perda do host e restauracao da infraestrutura, condicionadas a acesso e copia recuperavel. Estimativas, nao SLA nem tempos medidos.
+- Falha de aplicacao: conferir Actions; executar sudo -n /opt/comercial-do-norte/ops/deploy-release.sh --check; consultar journalctl e docker compose logs. O deploy tenta rollback automatico se health falhar.
+- Falha logica de banco/midia: localizar copia por timestamp, verificar SHA256SUMS, consultar pg_restore --list e restaurar primeiro em alvo isolado. Restauracao sobre producao requer backup previo e operador autorizado; nunca testar restore destrutivo em producao.
+- Perda total da VPS: recuperar configuracoes versionadas e acesso por procedimento aprovado; restaurar PostgreSQL e uploads de copia valida, depois reconstruir servicos pela release gravada. Sem copia off-host nem bundle completo do Caddy/units, recuperacao integral depende do provedor e nao esta validada.
+
+### Revisao de capacidade
+
+Nao aplicar limites de CPU/RAM ate medir recursos e consumo de pico. Recolher nproc, free -h, df -h, du -sh /opt/comercial-do-norte/backups, docker stats --no-stream e limites atuais por container, em janela representativa; entao definir limites com margem para PostgreSQL/build. SSH foi negado nesta revisao; nenhuma alteracao remota foi aplicada.

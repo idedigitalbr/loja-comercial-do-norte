@@ -1,5 +1,14 @@
 # MEMORY AI — COMERCIAL DO NORTE
 
+## Fechamento técnico e inventário — 14/12/2026
+
+- Recontagem dos mesmos 381 itens após concluir a documentação de Admin/operação: 294 concluídos, 60 parciais, 13 pendentes e 14 bloqueados. Progresso rigoroso 77,2%; ponderado 85,0%. RPO/RTO seguem parciais enquanto não houver simulado. Estes indicadores técnicos não são aceite comercial; homologação formal segue 0/381.
+- Lighthouse 13.8.0 mobile na produção: frio Performance 80/LCP 3,4 s; aquecido Performance 90/LCP 2,1 s. SEO 100 nos dois; CLS 0,003. PSI/CrUX retorna 429 quota zero; INP não medido. A meta de LCP não está estável em cache frio.
+- Logo do site corrigido via Admin para o asset oficial existente; upload WebP retorna 200. `/favicon.ico` e `/favicon.png` retornam 200; `faviconPath` administrativo segue nulo, pois os favicons públicos são arquivos estáticos.
+- Operação comprovada: backup diário às 03:30 e pré-deploy validam dump, mídia e SHA-256; monitor local executa a cada 5 min; rotação de logs Docker ativa. Não há retenção automática, alarmes, backup externo, cópia automática da configuração Caddy/units, métricas contínuas de CPU/RAM/disco ou alerta de expiração SSL. Acesso SSH read-only foi negado, portanto limites de recursos não foram estimados.
+- RPO proposto: até 24 h. RTO estimado: 30–60 min em falha lógica e 2–4 h em perda do host. São estimativas não ensaiadas. Retenção proposta (7 diários, 4 semanais, 2 pré-deploy) não foi ativada para não excluir backups existentes. Nenhuma cópia foi apagada.
+- Mantêm-se pendentes aprovação comercial dos 32 rascunhos, dados oficiais das seis unidades, conteúdos demonstrativos e dados legais, configuração real de SMTP, acessos/verificação Google e homologação. Anonimização de conta segue desativada até aprovação jurídica/retencional.
+
 ## Atualização de integração — 14/12/2026
 
 - Estado final desta rodada: `fa75af2` está em `main`, CI e deploy VPS passaram. Em produção, o Admin autenticado carregou os quatro posts; o endpoint deixou de receber `pageSize=100` (acima do limite da API) e agora usa 50.

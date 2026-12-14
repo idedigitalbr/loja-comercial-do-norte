@@ -6,20 +6,22 @@ Catálogo e solicitação de cotação da **Comercial do Norte** — distribuido
 
 ## Estado do repositório
 
-Este repositório nasceu de uma base de e-commerce de outro cliente e está **em migração** para a arquitetura aprovada em 24/10/2026. A branch de desenvolvimento já incorpora Next.js, PostgreSQL e cotação; a main continua no checkpoint anterior até revisão humana:
+**Estado atual (14/12/2026):** `main` contém o código Next.js/NestJS/Prisma, está sincronizada com `origin/main` e publicada na VPS. A tabela abaixo resume a arquitetura; frases históricas sobre migração não representam o estado atual. O escopo da Fase 1 é catálogo e cotação, sem checkout, cobrança ou cálculo comercial de frete.
+
+Este repositório nasceu de uma base de e-commerce de outro cliente. A migração de arquitetura para Next.js, PostgreSQL e cotação foi integrada à `main` e publicada; o histórico das decisões está em [`docs/roadmap.md`](docs/roadmap.md):
 
 | Camada | Arquitetura-alvo (decidida) | Estado atual no código |
 |---|---|---|
 | Storefront | Next.js + React + TypeScript | Next.js App Router em apps/storefront |
 | Admin | React + Vite | React 19 + Vite |
 | API | NestJS (mantido, fonte única da regra de negócio) | NestJS 11 + Express |
-| Banco | PostgreSQL | PostgreSQL e quatro migrations versionadas |
+| Banco | PostgreSQL | PostgreSQL 18 na VPS; migrations versionadas em `prisma/migrations/` |
 | ORM | Prisma | Prisma 6 |
 | UI | Tailwind CSS + shadcn/ui + `packages/ui` | CSS manual + `packages/ui` parcial |
 | Ícones | Lucide | Lucide |
 | Monorepo | Turborepo + pnpm | Turborepo + pnpm |
 
-A sequência da migração (banco, framework, design system e entrega da cotação) está em [`docs/roadmap.md`](docs/roadmap.md).
+Arquitetura e decisões estão em [`docs/memory-ai.md`](docs/memory-ai.md); evidências e marcos em [`docs/roadmap.md`](docs/roadmap.md). Pendências e aceite ficam no [Checklist Master](.MD/CHECKLIST.md).
 
 ## Estrutura
 
@@ -72,3 +74,15 @@ Antes de inicializar banco ou aplicar migrations, confira o ambiente e a memóri
 - Não manter MySQL nem React/Vite como arquitetura final.
 - Não usar a identidade visual preto/dourado do cliente anterior; a identidade oficial (azul `#264887` / vermelho `#E33C34`) está em `docs/memory-ai.md`.
 - Linguagem de cotação na interface: "Adicionar à Cotação", "Enviar Cotação" — nunca "Comprar".
+
+## Manual rápido do Admin
+
+1. Acesse `https://comercialdonorte.com.br/admin/` e entre com sua conta autorizada. Use **Sair da conta** em dispositivo compartilhado.
+2. Em **Produtos**, confira categoria, marca, variantes, estoque, imagens e status antes de salvar. Rascunhos não aparecem no catálogo público. Os 32 itens do Checklist aguardam confirmação comercial, não publique sem validar códigos, fotos e especificações.
+3. Use **Categorias**, **Marcas** e **Segmentos** para organizar a navegação. Evite apagar registros que possam estar referenciados; prefira arquivar quando disponível.
+4. Em **CRM (Leads & Cotações)**, acompanhe solicitações e faça o atendimento. O site registra cotações, não pedidos pagos; confirme valores e condições pelo processo comercial.
+5. Em **Posts** e **Eventos**, confira texto, autoria, datas, vídeos e imagens. Os conteúdos demonstrativos identificados no Checklist precisam de aprovação antes de publicar ou manter no ar.
+6. Em **Configurações**, logo e favicon são referências de mídia próprias. Enviar arquivo atualiza a referência administrativa. A falta de `faviconPath` não significa que o favicon público está ausente: o site também serve arquivos estáticos. Não publique razão social, CNPJ, DPO, Política ou Termos sem dados e aprovação oficiais.
+7. SMTP e recuperação de senha só funcionam depois da configuração real. Anonimização de conta continua desativada até aprovação da política de privacidade e retenção.
+
+Procedimentos de implantação, diagnóstico e recuperação técnica estão em [`ops/hostinger/README.md`](ops/hostinger/README.md), para manter um único manual operacional.

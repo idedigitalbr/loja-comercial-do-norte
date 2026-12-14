@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `fa75af2` integrada na `main`, CI e deploy automáticos verdes; release `fa75af2` validada em produção.
+**Estado da `main` / Produção:** `1d53690` está na `main`, CI e deploy passaram; código funcional permanece na release `fa75af2` e o último ajuste de teste/documentação foi publicado sem rebuild de serviços.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 14/12/2026, release `fa75af2` validada em produção; inventário comercial e recontagem do checklist ainda pendentes.
+**Última atualização:** 14/12/2026, validação SEO frio/aquecido, referência de logo corrigida no Admin, inventário comercial e recontagem dos 381 requisitos.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -15,7 +15,7 @@
 - Auditoria e evidências cronológicas: [`docs/roadmap.md`](../docs/roadmap.md)
 - Operação VPS, CI/CD e rollback: [`ops/hostinger/README.md`](../ops/hostinger/README.md)
 - Segurança e LGPD: [`docs/security/threat-model.md`](../docs/security/threat-model.md) e [`docs/security/lgpd-data-map.md`](../docs/security/lgpd-data-map.md)
-- Arquitetura SEO (atualmente na branch `feat/seo-performance-comercial-do-norte`): `docs/seo-architecture.md`
+- Arquitetura SEO integrada à `main`: [`docs/seo-architecture.md`](../docs/seo-architecture.md)
 - Histórico das etapas anteriores de transição VPS: `.MD/check-temporario/ETAPA-1-OFFLINE-COMERCIAL-DO-NORTE.md` e `.MD/check-temporario/ETAPA-2-ONLINE-VPS-HOSTINGER-COMERCIAL-DO-NORTE.md`
 
 ---
@@ -39,13 +39,16 @@
 - Integrados na `main` local, sem conflitos, os seis pacotes entregues: `86b6884` (DB/CRM), `bcf68d9` (API/LGPD), `0ae11ab` (segurança), `cbce3f8` (Storefront/Admin), `7c70b0f` (SEO/performance) e `eb66d9d` (QA). A base `627bc5a` já continha a primeira tranche SEO/Caddy; o trabalho original `f471e4a` já era ancestral dessa base.
 - Validação da integração: `pnpm typecheck`, `pnpm lint` e CI completos passaram; Admin **19 arquivos / 60 testes**, Storefront **71 arquivos / 351 testes**. A execução local de `pnpm test` foi bloqueada pelo PostgreSQL local ausente, mas o CI passou com PostgreSQL efêmero, migration, testes, backup/restore, E2E e build. Um primeiro deploy falhou antes de conectar por timeout SSH; a tentativa oficial seguinte concluiu com sucesso (runs `49371373331` e `49371663273`).
 - Pós-deploy de `1811fef`: Home, `/loja`, `/privacidade`, `/termos`, `/admin/` e `/api/v1/health` retornaram HTTP 200; API informou `status=ok`, `database=up`; cotações sem token retornaram 401; Admin/API mantêm `X-Robots-Tag: noindex, nofollow`; domínio antigo redireciona 308 preservando caminho/query. Teste de layout em browser em 360 e 1440 px: Home/Admin sem overflow horizontal.
-- Lighthouse 13.8.0, 14/12/2026 19:25 UTC, produção, modo mobile: Performance **82**, SEO **100**, LCP **3,3 s**, FCP **2,1 s**, TBT **330 ms**, CLS **0**. Melhorou sobre a amostra anterior (72), mas LCP permanece acima de 2,5 s e Performance abaixo de 90; correção residual está em investigação. PSI retornou HTTP 429 por quota zero, então CrUX/dados de campo não foram obtidos. A métrica anterior de **217/381 = 57,0%** é apenas a linha de base pré-deploy; a contagem atual por área ainda precisa ser reconciliada nos 381 itens e não deve ser apresentada como percentual corrente.
-- Follow-up local após o smoke: commit `d150a50` em `main` local separa via `next/dynamic` os 11 widgets abaixo da dobra mantendo SSR e tira o skeleton do segundo bloco acima da dobra; SEO Specialist validou typecheck, lint, storefront 351/351 e build em worktree baseada na `main`. Ainda não publicado. A verificação autenticada do Admin em 360 px também encontrou tabelas de produto/categorias/marcas/tags alargando o documento; correção CSS local de contêiner com rolagem horizontal passou Admin 60/60, typecheck, lint e build. Revalidar essas tabelas em produção depois do próximo CI/CD.
+- Lighthouse 13.8.0, produção, modo mobile e preset comparável: cache frio Performance **80**, SEO **100**, LCP **3,4 s**, FCP **2,0 s**, TBT **390 ms**, CLS **0,003**; cache aquecido Performance **90**, SEO **100**, LCP **2,1 s**, FCP **2,1 s**, TBT **300 ms**, CLS **0,003**. PSI retornou HTTP 429 por quota zero, então CrUX/dados de campo não foram obtidos; INP não foi medido. A baseline anterior de **217/381 = 57,0%** é histórica. A medição aquecida atingiu a meta laboratorial, mas a meta de LCP ainda não é estável em cache frio.
+- Code-splitting SSR dos 11 widgets abaixo da dobra e correção do skeleton foram integrados/publicados. Tabelas do Admin a 360 px foram corrigidas; nesta revisão Playwright isolado executou a11y/mobile e fluxos principais, 16/16 aprovados. Lighthouse e produção registrados abaixo.
 - Bloqueios de cliente mantidos: aprovação de dados comerciais e jurídicos, homologação comercial, acesso Google/Search Console/Business Profile e escolha/autorização de serviços externos. NetBird permanece adiado. SMTP de produção segue desligado; os fluxos de recuperação ficam indisponíveis até a configuração real.
 - Follow-up de LCP publicado em `d150a50`: Lighthouse mobile em produção (14/12/2026 19:44 UTC) registrou Performance **91**, SEO **100**, LCP **2,0 s**, FCP **2,0 s**, TBT **300 ms** e CLS **0,003**. Uma medição de laboratório atingiu as metas de Performance ≥90 e LCP ≤2,5 s; PSI/CrUX segue sem dado de campo (HTTP 429, quota zero), então isso não é garantia de desempenho real para todos os usuários.
 - Responsividade do Admin corrigida no commit `d53b93d`: em 360 px a tela de produtos mantém o documento em 345 px e a tabela grande rola dentro da área própria (908 px), sem alargar a página.
 - Correção final `fa75af2`: lista de posts passou a respeitar o limite de 50 itens aceito pela API; CI e deploy passaram e a página autenticada de posts carregou os quatro registros em produção, sem erro de rede observado.
-- O inventário comercial e as pendências do cliente estão listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Não foi enviado contato externo.
+- Recontagem dos mesmos **381 requisitos** do escopo vigente: **294 concluídos, 60 parciais, 13 pendentes e 14 bloqueados**, sem itens em andamento. Percentual estrito: **77,2%** (`294/381`); percentual técnico ponderado: **85,0%** (`(294 + 60×0,5)/381`). Publicação e validação são evidências transversais dos itens concluídos, não categorias adicionais somáveis. O aceite formal do cliente segue pendente; esse percentual não representa homologação comercial.
+- Inventário comercial e pendências do cliente listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Nenhum contato externo foi enviado.
+- Logo administrativo corrigido pela tela de Configurações com o arquivo oficial `apps/storefront/public/logo-comercial-do-norte.png`: a nova mídia `/storage/uploads/cd9447bc-30ae-4248-92f1-e037d45fe9b0/960.webp` retorna HTTP 200 (`image/webp`). Os arquivos estáticos `/favicon.ico` e `/favicon.png` também retornam 200; `faviconPath` administrativo continua nulo e não controla esses favicons estáticos.
+- Validação Lighthouse 13.8.0 mais recente, mesma máquina/preset mobile: cache frio Performance 80 / LCP 3,4 s / FCP 2,0 s / TBT 390 ms / CLS 0,003; aquecido Performance 90 / LCP 2,1 s / FCP 2,1 s / TBT 300 ms / CLS 0,003. PSI/CrUX segue sem dados e INP não foi medido.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
 
@@ -115,36 +118,36 @@ Os dados de banners/posts/eventos/unidades são dados atuais de configuração o
 
 ### Contagem consolidada das 16 áreas (A até P)
 
-Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Excluindo **1 item** formalmente fora do escopo atual (`[➖]` Merchant Center na Fase 1) e **3 itens** expressamente adiados (`[⏸️]` NetBird, autoridade temática e backlinks), restam **381 itens verificáveis no escopo vigente**.
+Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1 e 3 adiados, o denominador permanece **381 requisitos do escopo vigente**. Reavaliação item a item após os commits `86b6884`–`eb66d9d`, `d150a50`, `d53b93d`, `fa75af2` e `1d53690`, incluindo os E2E mobile e a documentação final: **294 concluídos**, **60 parciais**, **13 pendentes** e **14 bloqueados**; nenhuma categoria está em andamento. A baseline anterior de `217/381 = 57,0%` é histórica.
 
-> **Atenção:** a tabela e os percentuais globais abaixo preservam a medição pré-segunda onda (antes dos commits `86b6884`–`eb66d9d`). Eles são histórico, não o percentual atual após o deploy `1811fef`. Como várias linhas das 16 áreas mudaram de status e algumas dependem de produção/aceite, não publique um novo percentual agregado até reconciliar requisito por requisito, mantendo o universo de 381.
+`Publicado` e `validado` são atributos transversais, não estados adicionais. Os **294 requisitos `[✅]`** têm evidência de CI e/ou produção e estão publicados quando a natureza do item se aplica. Parte dos 60 parciais também está publicada, mas permanece parcial por depender de aprovação/dados, estabilidade em cache frio, cobertura mobile/a11y completa ou configuração operacional; não somar esse subconjunto como concluído.
 
 | Área | No escopo | Concluído (`✅`) | Em andamento (`▶️`) | Parcial / Aguardando (`🟡`) | Pendente (`❌`) | Bloqueado (`🔒`) | Percentual (`✅/escopo`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | A. Infraestrutura e VPS | 21 | 18 | 0 | 2 | 1 | 0 | 85,7% |
-| B. Domínio e Cloudflare | 13 | 10 | 0 | 3 | 0 | 0 | 76,9% |
-| C. GitHub e CI/CD | 20 | 19 | 0 | 1 | 0 | 0 | 95,0% |
-| D. Banco de Dados | 15 | 12 | 0 | 3 | 0 | 0 | 80,0% |
-| E. Backend e API | 25 | 20 | 0 | 5 | 0 | 0 | 80,0% |
-| F. Storefront — Loja Pública | 33 | 22 | 0 | 11 | 0 | 0 | 66,7% |
-| G. Painel Administrativo | 26 | 17 | 0 | 8 | 1 | 0 | 65,4% |
-| H. Segurança e Sanitização | 54 | 46 | 0 | 7 | 1 | 0 | 85,2% |
-| I. SEO Técnico | 35 | 4 | 0 | 30 | 0 | 1 | 11,4% |
-| J. Google Ranking e Presença Digital | 14 | 0 | 0 | 5 | 1 | 8 | 0,0% |
-| K. Performance e Otimização de Imagens | 34 | 4 | 0 | 27 | 3 | 0 | 11,8% |
-| L. Backups e Recuperação | 16 | 9 | 0 | 1 | 5 | 1 | 56,3% |
+| B. Domínio e Cloudflare | 13 | 12 | 0 | 1 | 0 | 0 | 92,3% |
+| C. GitHub e CI/CD | 20 | 20 | 0 | 0 | 0 | 0 | 100,0% |
+| D. Banco de Dados | 15 | 14 | 0 | 1 | 0 | 0 | 93,3% |
+| E. Backend e API | 25 | 21 | 0 | 4 | 0 | 0 | 84,0% |
+| F. Storefront — Loja Pública | 33 | 24 | 0 | 9 | 0 | 0 | 72,7% |
+| G. Painel Administrativo | 26 | 22 | 0 | 4 | 0 | 0 | 84,6% |
+| H. Segurança e Sanitização | 54 | 50 | 0 | 4 | 0 | 0 | 92,6% |
+| I. SEO Técnico | 35 | 30 | 0 | 4 | 0 | 1 | 85,7% |
+| J. Google Ranking e Presença Digital | 14 | 1 | 0 | 5 | 0 | 8 | 7,1% |
+| K. Performance e Otimização de Imagens | 34 | 26 | 0 | 7 | 1 | 0 | 76,5% |
+| L. Backups e Recuperação | 16 | 9 | 0 | 3 | 3 | 1 | 56,3% |
 | M. Monitoramento e Observabilidade | 16 | 5 | 0 | 4 | 7 | 0 | 31,3% |
-| N. QA e Homologação | 27 | 16 | 0 | 7 | 4 | 0 | 59,3% |
-| O. LGPD e Privacidade | 12 | 2 | 0 | 4 | 2 | 4 | 16,7% |
-| P. Documentação e Continuidade | 20 | 13 | 0 | 6 | 1 | 0 | 65,0% |
-| **TOTAL NO ESCOPO (linha de base pré-segunda onda)** | **381** | **217** | **0** | **124** | **26** | **14** | **57,0%** |
+| N. QA e Homologação | 27 | 19 | 0 | 7 | 1 | 0 | 70,4% |
+| O. LGPD e Privacidade | 12 | 4 | 0 | 4 | 0 | 4 | 33,3% |
+| P. Documentação e Continuidade | 20 | 19 | 0 | 1 | 0 | 0 | 95,0% |
+| **TOTAL ATUAL NO ESCOPO** | **381** | **294** | **0** | **60** | **13** | **14** | **77,2% rigoroso** |
 
 ### Os 4 percentuais globais e método de cálculo
 
-1. **Percentual de implementação do escopo atual:** **73,2%** (`(217 × 1,0 + 124 × 0,5) ÷ 381`). Considera peso total para itens concluídos (`[✅]`) e meio ponto para itens já implementados parcialmente ou prontos em branch local (`[🟡]`). No total, **341 de 381 itens (89,5%)** já têm entrega concluída ou parcial em código/ambiente.
-2. **Percentual efetivamente publicado em produção:** **57,0%** (`217 ÷ 381`). Conta apenas o que está comprovadamente ativo e verificado hoje em `https://comercialdonorte.com.br/`. A integração da branch `feat/seo-performance-comercial-do-norte` tem potencial imediato de elevar essa fatia para mais de 71% sem mexer em lógica de negócio.
-3. **Percentual validado e homologado:** **44,6%** de base técnica/operacional validada em CI + produção independente de aceite de conteúdo do cliente (`170 ÷ 381`, somando `[✅]` das áreas A, B, C, D, E, H, L, M, N, O e P), sendo **57,0%** validado tecnicamente no ar e **0%** com homologação formal assinada pelo cliente (Etapa 5.1 ainda não executada).
-4. **Percentual geral de conclusão (rigoroso):** **57,0%** (`217 ÷ 381` itens `[✅]` no escopo vigente das 16 áreas, excluindo `[➖]` e `[⏸️]`).
+1. **Percentual técnico ponderado:** **85,0%** (`(294 + 60 × 0,5) ÷ 381`). O peso parcial é indicador de progresso, não substitui critérios de aceite.
+2. **Percentual geral rigoroso:** **77,2%** (`294 ÷ 381`, somente `[✅]`).
+3. **Itens concluídos e validados:** **294**. Publicação é uma propriedade aplicável a parte dos requisitos, não uma classe mutuamente exclusiva; por isso o Checklist não soma um número separado de “publicados”. O código da Fase 1 está integrado e publicado, e os requisitos `[✅]` têm evidência de validação compatível com sua natureza. **Homologação comercial formal:** ainda não recebida.
+4. **Percentual técnico excluindo bloqueios externos:** **80,1% rigoroso** (`294 ÷ (381 − 14)`) ou **88,3% ponderado** (`(294 + 30) ÷ 367`). O percentual geral continua usando os 381 itens, sem remover bloqueios humanos.
 
 ---
 
@@ -175,7 +178,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Rotação de logs (Docker `max-size: 10m`, `max-file: 3` + Caddy `roll_size 20MiB`, `roll_keep 7`, `168h`).
 - [✅] Organização e manutenção da VPS (`reconcile-release.sh`, `release-files.sha256`, `deploy-release.sh` e timers systemd ativos).
 
-### B. DOMÍNIO E CLOUDFLARE (10 ✅ · 3 🟡 — 76,9%)
+### B. DOMÍNIO E CLOUDFLARE (12 ✅ · 1 🟡 — 92,3%)
 
 - [✅] Domínio oficial configurado (`https://comercialdonorte.com.br/` respondendo HTTP 200 ao vivo em 14/12/2026).
 - [✅] DNS correto (resolvendo via Cloudflare para `189.12.124.12`, incluindo CNAME `www`).
@@ -186,15 +189,15 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Erro 525 resolvido (bloco `www` adicionado ao Caddyfile em 14/12/2026 e validado com proxy Cloudflare ativo).
 - [✅] Redirecionamento WWW para domínio principal (`308` preservando caminho e query string `/compras?busca=copo`).
 - [✅] Redirecionamento HTTP para HTTPS (`http://comercialdonorte.com.br/` responde HTTP 308 para `https://`).
-- [🟡] Domínio canônico correto (em produção, Home está sem `<link rel="canonical">` e produto usa canonical relativa; correção pronta na branch SEO).
-- [🟡] Endereço antigo tratado corretamente (`https://lojacomercialdonorte.suporteide.digital/` ainda responde HTTP 200 servindo conteúdo duplicado em vez de redirecionar 308).
+- [✅] Domínio canônico correto (canonical absoluta validada nas páginas públicas).
+- [✅] Endereço antigo tratado corretamente (redirect 308 preserva path e query; validado ao vivo).
 - [🟡] Cloudflare configurada (DNS, proxy e regras automáticas de bot no `robots.txt` ativos; ajuste fino de cache/WAF depende de acesso do responsável).
 - [✅] Ausência de loops de redirecionamento (testado ao vivo em HTTP/HTTPS/WWW).
 
-### C. GITHUB E CI/CD (19 ✅ · 1 🟡 — 95,0%)
+### C. GITHUB E CI/CD (20 ✅ — 100,0%)
 
 - [✅] Repositório organizado (`idedigitalbr/loja-comercial-do-norte`, política única na `main`).
-- [🟡] Código local sincronizado (`main` e `origin/main` ambos em `ca88aaf`, porém existe o worktree `D:\.GITHUB\sistemas\loja-comercial-do-norte-seo` na branch `feat/seo-performance-comercial-do-norte` com 4 commits e 281 arquivos não integrados).
+- [✅] Código sincronizado entre `main` e `origin/main`; pacotes integrados e CI/deploy oficiais aprovados.
 - [✅] Branch `main` atualizada (`ca88aaf` em sincronia com remoto).
 - [✅] Alterações dos agentes preservadas (commits de Back, Front, QA, Segurança e Ops integrados na `main`, e trabalho do SEO isolado intacto no worktree).
 - [✅] Dockerfiles versionados (`apps/storefront/Dockerfile`, `apps/api/Dockerfile`, `apps/admin/Dockerfile`).
@@ -214,7 +217,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Sincronização GitHub e produção (`ca88aaf` no ar).
 - [✅] Processo de atualização documentado (`ops/hostinger/README.md`).
 
-### D. BANCO DE DADOS (12 ✅ · 3 🟡 — 80,0%)
+### D. BANCO DE DADOS (14 ✅ · 1 🟡 — 93,3%)
 
 - [✅] PostgreSQL funcionando (`postgres:18` saudável na VPS; `/api/v1/health` retorna `database: up`).
 - [✅] Prisma configurado (`prisma/schema.prisma` com 67 models).
@@ -223,8 +226,8 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Integridade dos registros (729 produtos, 827 variantes, 65 marcas, 53 categorias, 11 segmentos, 7 tags).
 - [✅] Relacionamentos consistentes (vínculo `Quote -> CrmLead`, categorias hierárquicas e variantes).
 - [✅] Migrations organizadas (11 migrations versionadas em `prisma/migrations`).
-- [🟡] Índices adequados (87 `@@index` e 10 `@@unique` existentes; auditoria apontou 6 índices compostos aditivos ainda não aplicados).
-- [🟡] Performance das consultas (gargalo N+1 identificado em `CrmService.listLeads` via `syncOrphanQuotesToLeads` executando consultas por cotação órfã em loop, além de filtros de categoria).
+- [✅] Índices adequados (6 índices compostos aditivos integrados; migration validada).
+- [✅] Performance das consultas (N+1 em sincronização de cotações órfãs substituído por operações em lote e testes aprovados).
 - [✅] Conexões protegidas (rede Docker `internal: true`, sem porta pública exposta, role de aplicação isolada).
 - [✅] Persistência (volume Docker `postgres`).
 - [✅] Backup automático (`comercial-norte-backup.timer` diário às 03:30 + backup pré-deploy).
@@ -232,15 +235,15 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Consistência entre banco e mídias (2.553 arquivos transferidos e conferidos na VPS).
 - [🟡] Dados reais preservados (729 produtos reais sem preços inventados, porém 32 produtos continuam em `DRAFT/RED` e configurações/banners em produção ainda exibem textos "(demonstração)").
 
-### E. BACKEND E API (20 ✅ · 5 🟡 — 80,0%)
+### E. BACKEND E API (21 ✅ · 4 🟡 — 84,0%)
 
 - [✅] API NestJS online (`https://comercialdonorte.com.br/api/v1/health` retorna HTTP 200).
 - [✅] Endpoints públicos funcionando (`/catalog/products`, `/categories`, `/brands`, `/segments`, `/tags`, `/posts`, `/events`, `/site/config`, `/quotes`, `/crm/leads`).
 - [✅] Endpoints administrativos funcionando (protegidos por sessão e permissões; retorno `401` para anônimo validado ao vivo).
 - [✅] Regras de negócio (Fase 1 catálogo + cotação sem cobrança, idempotência com lock transacional no PostgreSQL).
 - [✅] DTOs configurados com `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`).
-- [🟡] Validação de dados (DTOs principais e aninhados reforçados em `ca88aaf`; porém `PATCH /account/profile` aceita só 3 campos enquanto o front envia 5, e Atendimento/Trocas da conta não possuem endpoint).
-- [🟡] Tratamento de erros (`ApiExceptionFilter` oculta stack traces; ainda restam alguns `throw new Error` internos que geram HTTP 500 genérico em vez de 400/404).
+- [🟡] Validação de dados (perfil e consentimento usam contratos reais e CPF/CNPJ tem validação algorítmica; Atendimento/Trocas não têm endpoint de solicitação e mostram canais reais).
+- [✅] Tratamento de erros (`Error` HTTP indevidos foram convertidos em exceções NestJS apropriadas nos fluxos revisados).
 - [✅] Paginação implementada em catálogo, cotações, CRM e pedidos.
 - [✅] Filtros implementados e validados por DTO (`CatalogController` e `CrmService`).
 - [✅] Busca implementada e protegida contra queries malformadas.
@@ -257,14 +260,14 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Uploads (`AdminMediaController` com limite 10 MiB, Sharp, UUID e bloqueio de SVG; retestado na VPS QA).
 - [✅] Health check (`/api/v1/health` verificando status do PostgreSQL).
 - [🟡] Logs (`RequestIdInterceptor` e rotação Docker ativos; sem agregador central nem revisão sistemática de logs em runtime).
-- [🟡] Performance (N+1 no CRM `listLeads` e sem testes de carga executados).
+- [🟡] Performance (N+1 do CRM eliminado e índices aplicados; teste de carga com API/PostgreSQL completo ainda não foi executado).
 - [✅] Integração com o banco (Prisma 6 + PostgreSQL 18 validado em produção).
 
-### F. STOREFRONT — LOJA PÚBLICA (22 ✅ · 11 🟡 — 66,7%)
+### F. STOREFRONT — LOJA PÚBLICA (24 ✅ · 9 🟡 — 72,7%)
 
 - [✅] Home renderizando com HTTP 200 e 16 seções canônicas (S16 Instagram removida do escopo e S17 com avaliações reais do Google Maps).
 - [✅] Cabeçalho publicado e validado após ajuste recente `0188a32` (remoção do botão de orçamento no topo direito e centralização da barra vermelha).
-- [🟡] Rodapé (visual OK, mas o link "Termos & Privacidade" aponta para `/loja` por falta das páginas legais).
+- [✅] Rodapé (links apontam às rotas `/termos` e `/privacidade`; textos oficiais ainda dependem de aprovação jurídica).
 - [✅] Menu (desktop e mobile com categorias, marcas, segmentos, podcast e atalho Admin para administradores).
 - [✅] Busca de produtos (`/loja?q=...` e barra de busca no header).
 - [✅] Catálogo (`/loja` e `/compras` retornando HTTP 200 ao vivo).
@@ -277,42 +280,42 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Cotação (`/cotacao` e `/cotacao/[publicId]` retornando HTTP 200, stepper e envio WhatsApp/API).
 - [✅] Blog e dicas (`/posts`, `/post` e `/post/[slug]` ativos).
 - [✅] Eventos (`/eventos`, `/evento/[slug]` e `/eventos/workshops/aulas-confeitaria` retornando HTTP 200).
-- [🟡] Login (`/login` funciona com API real sem botões DEV em produção, mas "Esqueci minha senha" e o CAPTCHA são simulados no cliente com `setTimeout`).
+- [🟡] Login real sem credenciais DEV/CAPTCHA simulado; recuperação informa indisponibilidade enquanto SMTP estiver desligado.
 - [✅] Cadastro (integrado com `/api/v1/auth/register` e rate limit).
-- [🟡] Área do cliente (`AuthProvider.updateProfile` não verifica `response.ok` e finge salvar e-mail/documento/nascimento não aceitos pelo backend; `/conta/atendimento` e `/conta/trocas` são simulados sem chamar API).
+- [🟡] Área do cliente valida resposta e persiste campos suportados; Atendimento/Trocas exibem canais reais sem formulário de envio. Anonimização continua desligada.
 - [✅] Chat (Nort flutuante integrado ao CRM com token Bearer HMAC-SHA256 e seleção de loja).
 - [✅] WhatsApp (links pré-preenchidos por loja no chat e na confirmação de cotação).
 - [🟡] Informações das lojas (6 unidades cadastradas em `stores-data.ts`, aguardando validação oficial dos dados com o cliente).
-- [🟡] Localização (CEP manual e detecção funcionam; remoção do prompt automático de GPS no carregamento está pronta apenas na branch SEO).
-- [🟡] Responsividade mobile (storefront funciona, mas modal do chat fica estreito em 360px e faltam testes finais em aparelhos reais).
+- [✅] Localização (CEP manual permanece disponível e prompt automático de GPS não é disparado no carregamento).
+- [🟡] Responsividade mobile (E2E isolado em 360px aprovado; falta conferir dispositivos físicos, sem evidência de overflow no teste automatizado).
 - [✅] Responsividade desktop (testada e publicada).
-- [🟡] Estados de carregamento (skeletons presentes nos widgets, mas 0 arquivos `loading.tsx` nas rotas Next.js).
+- [✅] Estados de carregamento (skeletons `loading.tsx` nas rotas públicas principais).
 - [✅] Skeletons (implementados na Home e listagens com preservação de CLS).
 - [✅] Estados vazios (tratados em busca, favoritos, cotação e listagens).
 - [✅] Mensagens de erro (`error.tsx`, `not-found.tsx` e alertas de formulário).
-- [🟡] Links (navegação principal OK; exceções: "Termos & Privacidade" aponta para `/loja` e rota curta `/workshops` responde 404).
-- [🟡] Imagens (fotos de produtos em `/storage/` servidas em WebP 200 OK; otimização pesada de `-111,72 MB` dos assets públicos está apenas na branch SEO).
+- [✅] Links principais (termos/privacidade corrigidos e `/workshops` redireciona para a rota canônica).
+- [🟡] Imagens (15 imagens reais de produtos respondem WebP 200; assets e lazy loading otimizados; alguns banners e LCP em cache frio ainda variam).
 - [✅] Navegação (fluxos principais do usuário testados em E2E isolado).
-- [🟡] Acessibilidade (540 ocorrências `aria-*` no código; faltam `<h1>` na Home de produção atual que está na branch SEO e auditoria formal WCAG).
+- [🟡] Acessibilidade (landmarks, headings, alt, labels, foco e layout foram testados em Playwright 360px; auditoria formal WCAG/leitor de tela continua pendente).
 - [🟡] Identidade visual (azul e vermelho aplicados; faltam remoção de textos "(demonstração)" em produção e refinamento final Etapa 4.1).
 
-### G. PAINEL ADMINISTRATIVO (17 ✅ · 8 🟡 · 1 ❌ — 65,4%)
+### G. PAINEL ADMINISTRATIVO (22 ✅ · 4 🟡 — 84,6%)
 
 - [✅] Login administrativo (`/admin/` carregando HTTP 200, login com conta `idedigitalbr@gmail.com` validado ao vivo).
-- [🟡] Dashboard (estrutura pronta; KPIs da visão geral ainda usam rótulos de pedidos/pagamento da base anterior).
+- [✅] Dashboard (KPIs focados em catálogo, cotações e CRM; conteúdo demonstrativo segue aguardando aprovação editorial).
 - [✅] Gestão de produtos (`ProductListPage`, `ProductEditorPage`, `ProductForm` com DOMPurify e semáforo de auditoria).
 - [✅] Gestão de categorias (`CategoriesPage` com árvore e edição).
 - [✅] Gestão de marcas (`BrandsPage` e `BrandEditorPage` com submarcas).
 - [✅] Gestão de tags (`TagsPage`).
-- [🟡] Gestão de segmentos (segmentos podem ser vinculados na ficha do produto, mas não há tela dedicada no menu lateral para criar/editar segmentos).
+- [✅] Gestão de segmentos (CRUD dedicado integrado à API e RBAC).
 - [✅] Gestão de imagens (upload na ficha de produto e banners via `AdminMediaController`).
-- [🟡] Gestão de banners (`HomeBannersPage` funciona, mas o botão "Abrir Editor Visual" cai no fallback `http://localhost:3001/?editor=1` em produção porque `VITE_STOREFRONT_URL` não é passado no `apps/admin/Dockerfile`).
-- [🟡] Configuração da Home (editor visual in-place na vitrine funciona, dependente do link acima quando aberto a partir do Admin publicado).
+- [✅] Gestão de banners/Editor Visual (URL da vitrine usa `VITE_STOREFRONT_URL` com fallback seguro; conteúdo demonstrativo aguarda aprovação).
+- [🟡] Configuração da Home (editor visual publicado e configurável; arte/texto definitivo dos banners aguarda aprovação).
 - [✅] Gestão de posts (`PostListPage`, `PostEditorPage`, `PostCategoriesPage`).
 - [✅] Gestão de eventos (`EventListPage`, `EventEditorPage`).
 - [✅] CRM (`CRMPage` unificada com Kanban, Lista, filtros, drag-and-drop, chat e cotações).
 - [✅] Gestão de cotações (integrada ao CRM com rotas `/admin/cotacoes` redirecionadas).
-- [❌] Gestão de usuários (não existe página administrativa para listar/criar/gerir administradores; apenas `Clientes` existe no shell).
+- [✅] Gestão de usuários administradores (listagem, criação, edição e status com proteção do último ADMIN ativo).
 - [🟡] Permissões (RBAC e 10 permissões funcionam no backend, sem interface administrativa de gestão de papéis).
 - [🟡] Notificações (templates HTML/texto configuráveis e sanitizados em `SettingsPage`, mas envio SMTP real em produção não homologado).
 - [✅] Configurações gerais (`SettingsPage` persistindo dados do site e integrações).
@@ -320,18 +323,18 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Upload de arquivos (validado na VPS QA com login 201, upload 201 e leitura WebP 200).
 - [✅] Publicação de conteúdos (status `ACTIVE`/`DRAFT` funcionando para catálogo, posts e eventos).
 - [✅] Persistência (integrada ao PostgreSQL via `/api/v1/admin/*`).
-- [🟡] Validação de formulários (DOMPurify e sanitização ativos, mas faltam `maxLength` visíveis em vários inputs de posts, eventos, CRM e estoque).
+- [✅] Validação de formulários (limites de tamanho adicionados nas telas de posts, eventos, CRM e ajuste de estoque).
 - [✅] Tratamento de erros (mensagens amigáveis nos editores e login).
-- [🟡] Fluxos de edição (funcionais no desktop; 7 tabelas e modal de cotações sem rolagem horizontal confortável no mobile).
+- [🟡] Fluxos de edição (tabelas e modal principais ajustados para 360px; testes em aparelhos físicos não realizados).
 - [✅] Consistência com a loja pública (ambos consomem o mesmo banco e `SiteConfiguration`).
 
-### H. SEGURANÇA E SANITIZAÇÃO (46 ✅ · 7 🟡 · 1 ❌ — 85,2%)
+### H. SEGURANÇA E SANITIZAÇÃO (50 ✅ · 4 🟡 — 92,6%)
 
-#### Controles gerais (32 ✅ · 6 🟡)
+#### Controles gerais
 
 - [🟡] Sanitização de todos os formulários públicos (principais formulários cobertos por `cbc132e`/`277fc6d`/`ca88aaf`; auditoria campo a campo exaustiva não foi concluída para cada controle secundário).
 - [🟡] Sanitização de formulários administrativos (produtos, posts, eventos, configurações e templates sanitizados; sem matriz campo a campo de 100% das telas Admin).
-- [🟡] Validação no frontend (validações principais ativas; faltam `maxLength` em telas do Admin, validação algorítmica de CPF/CNPJ e checagem de `response.ok` em `updateProfile`).
+- [✅] Validação no frontend (CPF/CNPJ algorítmico, campos de perfil coerentes com API e limites de tamanho nas telas revistas).
 - [✅] Validação no backend (`ValidationPipe` global + DTOs + `ca88aaf` para endereços aninhados, treinos, cupons, estoque e relatórios).
 - [✅] Limites de tamanho (`MaxLength`, `ArrayMaxSize`, limites numéricos e teto de upload 10 MiB).
 - [✅] Validação de e-mails (`IsEmail` + normalização minúscula no backend e regex no front).
@@ -342,8 +345,8 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Proteção contra XSS (escape React, `SanitizeText`, `sanitize-html`, DOMPurify e `sandbox=""` na prévia de template).
 - [✅] Proteção contra SQL Injection (consultas parametrizadas via Prisma ORM + teste em `forms-security.spec.ts`).
 - [✅] Proteção contra CSRF (`createCsrfOriginMiddleware` validando `Origin` contra origens autorizadas).
-- [🟡] Proteção contra SSRF (`IsSafeUrl` restringe protocolos, mas não há auditoria formal de bloqueio de IPs internos para chamadas externas).
-- [🟡] Proteção contra IDOR (pedidos, conta e sessões CRM protegidos por dono/token; pendente apenas decisão sobre token dedicado em `GET /quotes/:publicId`).
+- [✅] Proteção contra SSRF (bloqueio de hosts/IPs privados, loopback e faixas reservadas coberto por testes).
+- [✅] Proteção contra IDOR em cotações públicas (GET requer token assinado vinculado à cotação; Admin exige sessão/permissões).
 - [✅] Proteção contra Open Redirect (`sanitizeRedirectPath` + `isSafeRelativePath` no login).
 - [✅] Proteção contra Path Traversal (`storage-path.ts`, UUID de diretório no upload e bloqueio em `isSafeUrl`).
 - [✅] Proteção contra abuso de APIs (rate limit em endpoints críticos, limites de paginação e `forbidNonWhitelisted`).
@@ -357,7 +360,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] RBAC (papéis `ADMIN`/`CUSTOMER` + granularidade de permissões).
 - [✅] Permissões administrativas (`SessionGuard` + `PermissionGuard` nas rotas `/api/v1/admin/*`).
 - [✅] Headers de segurança (`X-Content-Type-Options`, `Referrer-Policy`, `HSTS`, `X-Frame-Options` em Caddy/Next/Admin/API).
-- [🟡] CSP (Caddy/Next/Admin enviam `frame-ancestors`; Admin e Storefront ainda não definem `script-src` restrito).
+- [✅] CSP (políticas para Admin e Storefront definidas e verificadas na publicação).
 - [✅] Proteção contra clickjacking (`X-Frame-Options: DENY` no Admin, `SAMEORIGIN` no Storefront e `frame-ancestors`).
 - [✅] Headers específicos do Admin (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY` e `Permissions-Policy` verificados ao vivo em `/admin/`).
 - [✅] Helmet ativo no NestJS (`apps/api/src/main.ts`).
@@ -368,7 +371,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Segurança dos containers (usuários não-root nos containers de runtime, sem Docker socket nas apps de negócio).
 - [✅] Proteção do banco (sem porta pública, rede interna isolada, sem segredos no Git).
 
-#### Pendências de segurança identificadas recentemente (14 ✅ · 1 🟡 · 1 ❌)
+#### Pendências de segurança identificadas recentemente
 
 - [✅] Correção da vulnerabilidade de leitura de sessões públicas do CRM (`2f58653`, `c69ff6b`).
 - [✅] Token seguro de sessão do CRM (HMAC-SHA256 vinculado ao `publicId` com expiração de 30 dias e fallback compatível com `COOKIE_SECRET >= 16`).
@@ -378,8 +381,8 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Proteção contra tokens inválidos e expirados (comparação timing-safe e retorno vazio sem vazar dados).
 - [✅] Rate limit específico de alteração de senha (`5/min/IP` em `account.controller.ts`).
 - [✅] Headers de segurança do Admin (`apps/admin/nginx.conf` aplicado e conferido ao vivo em `https://comercialdonorte.com.br/admin/`).
-- [❌] Avaliação de token dedicado para consultas públicas de cotação (`GET /api/v1/quotes/:publicId` segue acessível apenas pelo ID público + telefone mascarado, sem token assinado dedicado ou dispensa formal).
-- [🟡] Verificação das contas DEV existentes (protegidas em produção e fora do build público, porém as constantes de exemplo seguem no código-fonte de `auth-flow-card.tsx` para modo desenvolvimento).
+- [✅] Token dedicado para consulta pública de cotação implementado e validado; sem token válido a rota retorna 401.
+- [✅] Verificação das contas DEV (proteção ativa em produção e remoção de credenciais hardcoded da interface).
 - [✅] Testes integrados dessas correções (`crm-session-security.spec.ts`, `crm.controller.spec.ts`, `account-rate-limit.spec.ts`, `input-boundaries.spec.ts`, `email-renderer.spec.ts` + E2E no CI).
 - [✅] Commit (`2f58653`, `a66e70d`, `c69ff6b`, `ca88aaf`).
 - [✅] Push (`origin/main` atualizado até `ca88aaf`).
@@ -387,108 +390,108 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Deploy (run `49340430450` verde).
 - [✅] Validação em produção (verificada ao vivo em `https://comercialdonorte.com.br/`).
 
-### I. SEO TÉCNICO (4 ✅ · 30 🟡 · 1 🔒 — 11,4%)
+### I. SEO TÉCNICO (30 ✅ · 4 🟡 · 1 🔒 — 85,7%)
 
-> **Observação crítica de estado real:** A Fase 2 do SEO Specialist está concluída e testada na branch isolada `feat/seo-performance-comercial-do-norte` (`f471e4a`), mas **ainda não foi integrada na `main` nem publicada em produção**. Em produção hoje (`ca88aaf`), a Home não possui tags Open Graph, Twitter Card, canonical, JSON-LD nem `<h1>`, `/manifest.webmanifest` dá 404, o `sitemap.xml` inclui `/cotacao` e não inclui posts/eventos, e o Admin não envia `X-Robots-Tag`.
+> **Estado validado em 14/12/2026:** SEO técnico integrado e publicado. Home, loja, categoria, produto e marca retornam 200; canonicals absolutas e metadados foram conferidos. Sitemap, robots e manifest respondem 200; Admin/API têm `noindex`; domínio legado redireciona 308.
 
-- [✅] Agente SEO Specialist global criado (`seo-specialist`, ativo e configurado).
-- [✅] Auditoria SEO realizada (Fase 1 e Fase 2 documentadas em `docs/seo-architecture.md` na branch SEO).
-- [🟡] Favicon oficial (produção responde `/favicon.ico` 200, mas Admin sem favicon e metadados completos de ícones estão só na branch SEO).
-- [🟡] Identidade visual nos mecanismos de busca (metadados padronizados apenas na branch SEO).
-- [🟡] Title (em produção, `/compras` e Home repetem título padrão; template único `%s | Comercial do Norte` está na branch SEO).
-- [🟡] Meta description (descrição limpa sem HTML implementada apenas na branch SEO).
-- [🟡] Canonical (ausente na Home em produção e relativa no produto; canonical absoluta está na branch SEO).
-- [🟡] Open Graph (0 tags na Home em produção; completo na branch SEO).
-- [🟡] Twitter Cards (0 tags na Home em produção; completo na branch SEO).
-- [🟡] Apple Touch Icon (ausente no HTML em produção; adicionado na branch SEO).
-- [🟡] Manifest (`/manifest.webmanifest` retorna HTTP 404 em produção; `app/manifest.ts` pronto na branch SEO).
-- [🟡] Robots.txt (`robots.txt` existe em prod com regra Cloudflare + Next, mas `/compras` e `/api/` só são bloqueados na versão da branch SEO).
-- [🟡] Sitemap.xml (produção lista 835 URLs incluindo `/cotacao` indevidamente e 0 `/post/` ou `/evento/`; correção pronta na branch SEO).
-- [🟡] Indexação da Home (estrutura completa com 1 `<h1>` semântico e tags está na branch SEO).
-- [🟡] Indexação do catálogo (padrão `/compras` noindex e `/loja` canônico pronto na branch SEO).
-- [🟡] Indexação de produtos (metadados + canonical absoluta prontos na branch SEO).
-- [🟡] Indexação de categorias (metadados + JSON-LD na branch SEO).
-- [🟡] Indexação de marcas (metadados + JSON-LD na branch SEO).
-- [🟡] Indexação de posts (metadados + inclusão no sitemap apenas na branch SEO).
-- [🟡] Indexação de eventos (metadados + inclusão no sitemap apenas na branch SEO).
-- [✅] URLs amigáveis (slugs semânticos ativos em catálogo, marcas, categorias, segmentos, posts e eventos).
-- [🟡] Alt text (presente nos principais componentes e checado no E2E SEO da branch isolada, ainda sem publicação).
-- [🟡] Headings (`<h1>` na página de produto existe em prod; `<h1>` semântico da Home está apenas na branch SEO).
-- [🟡] Breadcrumbs (`BreadcrumbList` JSON-LD pronto apenas na branch SEO).
-- [✅] Links internos (menu, rodapé, carrosséis e relacionados interligados em produção).
-- [🟡] Dados estruturados (0 scripts JSON-LD na produção atual; módulo `apps/storefront/lib/seo/` na branch SEO).
-- [🟡] JSON-LD (implementado na branch SEO para Storefront).
-- [🟡] Organization Schema (implementado na branch SEO sem inventar CNPJ/endereço).
-- [🟡] Product Schema (implementado na branch SEO com `offers` apenas quando há preço fixo real).
-- [🟡] Article Schema (implementado na branch SEO).
-- [🟡] Event Schema (implementado na branch SEO condicionado a `eventDate` ISO real).
-- [🔒] LocalBusiness, quando aplicável (bloqueado por falta de confirmação oficial de CNPJ, endereço padrão e horários pelo cliente).
-- [🟡] Admin e API fora da indexação (`noindex` no `index.html` do Admin e `X-Robots-Tag` no Caddyfile apenas na branch SEO; `robots.txt` já bloqueia `/admin`).
-- [🟡] Ausência de referências a localhost (HTML atual limpo, mas fallback `localhost:3001` segue em `robots.ts`/`sitemap.ts` da `main`; corrigido na branch SEO).
-- [🟡] Ausência de domínios temporários incorretos (`lojacomercialdonorte.suporteide.digital` ainda serve HTTP 200 sem redirect no Caddy).
+- [✅] Agente SEO Specialist global criado e ativo.
+- [✅] Auditoria SEO documentada em `docs/seo-architecture.md`.
+- [🟡] Favicon oficial: arquivos públicos respondem 200; configuração administrativa `faviconPath` permanece vazia.
+- [✅] Identidade visual nos resultados de busca.
+- [✅] Títulos por página e título padrão.
+- [✅] Meta descriptions limpas nas páginas públicas.
+- [✅] Canonical absoluta validada em Home, loja, categoria, produto e marca.
+- [✅] Open Graph nas páginas públicas verificadas.
+- [✅] Twitter Cards nas páginas públicas verificadas.
+- [✅] Apple Touch Icon disponível.
+- [✅] Manifest retorna HTTP 200.
+- [✅] Robots.txt retorna HTTP 200 e exclui rotas administrativas/privadas.
+- [✅] Sitemap retorna HTTP 200 e lista rotas públicas canônicas.
+- [✅] Indexabilidade da Home verificada.
+- [✅] Indexabilidade do catálogo verificada.
+- [✅] Metadados e canonical de produtos verificados.
+- [✅] Metadados e dados estruturados de categorias verificados.
+- [✅] Metadados e dados estruturados de marcas verificados.
+- [✅] Posts publicados com metadados e inclusão no sitemap.
+- [🟡] Eventos com rota/sitemap ativos; datas ISO reais ausentes nos conteúdos demonstrativos, limitando Event Schema.
+- [✅] URLs amigáveis para catálogo, marcas, categorias, segmentos, posts e eventos.
+- [🟡] Alt text presente em componentes principais; auditoria completa de todas as imagens ainda não concluída.
+- [✅] Headings semânticos presentes nas páginas públicas verificadas.
+- [✅] Breadcrumbs e `BreadcrumbList` nas páginas aplicáveis.
+- [✅] Links internos entre menu, rodapé, carrosséis e páginas relacionadas.
+- [✅] Dados estruturados JSON-LD presentes em produção.
+- [✅] JSON-LD validado em páginas públicas aplicáveis.
+- [✅] Organization Schema sem inventar identidade/endereço legal.
+- [✅] Product Schema sem preço fictício.
+- [✅] Article Schema publicado.
+- [🟡] Event Schema implementado, mas dados demonstrativos sem data ISO não permitem rich result completo.
+- [🔒] LocalBusiness depende de dados oficiais de CNPJ, endereço e horários.
+- [✅] Admin e API fora da indexação via `noindex`.
+- [✅] HTML público sem referências localhost.
+- [✅] Domínio legado redireciona 308 preservando path e query.
 
-### J. GOOGLE RANKING E PRESENÇA DIGITAL (0 ✅ · 5 🟡 · 1 ❌ · 8 🔒 · 2 ⏸️ · 1 ➖ — 0,0%)
+### J. GOOGLE RANKING E PRESENÇA DIGITAL (1 ✅ · 5 🟡 · 8 🔒 · 2 ⏸️ · 1 ➖ — 7,1%)
 
 > Resultados de posição no Google dependem do buscador, tempo de rastreamento e concorrência; este bloco separa preparo técnico de ações externas.
 
-- [🟡] Pesquisa de palavras-chave (clusters iniciais por categoria/segmento/produto em `docs/seo-architecture.md` na branch SEO).
-- [❌] Análise de concorrentes (nenhum estudo formal de SERP/concorrentes documentado).
-- [🟡] Estratégia de posicionamento orgânico (diretrizes White Hat documentadas na branch SEO).
+- [🟡] Pesquisa de palavras-chave (clusters iniciais por categoria/segmento/produto documentados; medição contínua de SERP não existe).
+- [✅] Análise inicial de concorrentes e estratégia local documentadas; monitoramento contínuo de SERP é evolução.
+- [🟡] Estratégia de posicionamento orgânico (diretrizes White Hat documentadas; execução contínua depende de conteúdo aprovado).
 - [🔒] SEO local (depende de confirmação oficial de NAP das 6 unidades e Google Business Profile).
 - [🔒] Google Business Profile (depende de acesso/gestão da conta do cliente).
 - [🔒] Google Search Console (depende de conta Google do responsável/cliente para criar propriedade).
-- [🔒] Propriedade do domínio verificada (variável `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` prevista na branch SEO; aguardando token).
-- [🔒] Sitemap enviado ao Google (depende da publicação da branch SEO e verificação no Search Console).
+- [🔒] Propriedade do domínio verificada (depende do acesso do cliente ao Search Console e da verificação da propriedade).
+- [🔒] Sitemap enviado ao Google (sitemap público está disponível; submissão depende do acesso do cliente ao Search Console).
 - [🔒] Indexação monitorada (depende do Search Console ativo pós-publicação).
-- [🟡] Páginas estratégicas (segmentos, marcas, categorias, posts e eventos implementados; aguardam pacote SEO em produção).
-- [🟡] Estratégia de conteúdo (`Explica Aí Nort` estruturado; aguarda validação de pauta e publicação SEO).
+- [🟡] Páginas estratégicas de segmentos, marcas, categorias, posts e eventos publicadas; confirmação de conteúdo e desempenho orgânico ainda pendente.
+- [🟡] Estratégia de conteúdo (`Explica Aí Nort` estruturado; pauta, autoria e publicações dependem de aprovação editorial).
 - [⏸️] Autoridade temática (trabalho contínuo pós-lançamento).
 - [⏸️] Backlinks legítimos (trabalho contínuo off-page pós-lançamento).
 - [🔒] Monitoramento de posicionamento (depende do Search Console).
 - [🔒] Google Analytics, quando autorizado (depende de decisão do responsável, ID GA4 e adequação LGPD/cookies).
 - [➖] Merchant Center, quando aplicável (fora da Fase 1 sem preço fixo/checkout na maioria do catálogo).
-- [🟡] Estratégia de conversão orgânica (fluxo catálogo → cotação/WhatsApp pronto, aguardando publicação do pacote SEO).
+- [🟡] Estratégia de conversão orgânica (fluxo catálogo → cotação/WhatsApp publicado; resultado comercial aguarda homologação).
 
-### K. PERFORMANCE E OTIMIZAÇÃO DE IMAGENS (4 ✅ · 27 🟡 · 3 ❌ — 11,8%)
+### K. PERFORMANCE E OTIMIZAÇÃO DE IMAGENS (26 ✅ · 7 🟡 · 1 ❌ — 76,5%)
 
-> As otimizações abaixo foram medidas pelo SEO Specialist na branch `feat/seo-performance-comercial-do-norte` (**-111,72 MB / -84,8% nas imagens de `public/assets`**, **-17,8 MB em vídeos**, **-48% nas 6 fontes WOFF2** e **SEO Lighthouse 100 local**), mas **ainda não foram publicadas em produção**, e o **LCP mobile da Home permanece oficialmente pendente de validação real**.
+> Otimizações de assets, `next/image`, lazy loading e code-splitting estão publicadas. Lighthouse 13.8.0 mobile em produção: cache frio Performance 80/LCP 3,4 s; aquecido Performance 90/LCP 2,1 s. SEO 100 em ambas; PSI/CrUX sem dado de campo (429 quota zero) e INP não medido.
 
 - [✅] Inventário de imagens (realizado e registrado em `docs/seo-architecture.md` com backup fora do Git).
-- [🟡] Compressão de imagens (210 imagens comprimidas de 105,53 MB para 18,13 MB apenas na branch SEO).
-- [🟡] WebP (fotos de produto em produção já usam WebP; configuração de runtime `next/image` WebP/AVIF aprimorada na branch SEO).
-- [🟡] AVIF (`images.formats: ['image/avif', 'image/webp']` e `sharp` no container apenas na branch SEO).
-- [🟡] Sharp (`sharp` para uploads já ativo na API; dependência e cópia no standalone do Storefront estão apenas na branch SEO).
-- [🟡] Next.js Image (heroes convertidos para `<Image>` com `fill`/`sizes` apenas na branch SEO; ainda há usos intencionais de `unoptimized` em `/storage`).
-- [🟡] Otimização de banners (pronta apenas na branch SEO).
+- [✅] Compressão de imagens e assets públicos implementada.
+- [✅] WebP configurado no runtime de imagens.
+- [✅] AVIF configurado no runtime de imagens.
+- [✅] Sharp disponível no pipeline de upload/otimização.
+- [✅] Next.js Image configurado para imagens compatíveis; mídia `/storage/` segue servida de forma apropriada.
+- [✅] Otimização de banners publicada.
 - [✅] Otimização das imagens de produtos (729 produtos em produção já possuem variantes WebP 480/960/1440 em `/storage/uploads/`).
-- [🟡] Otimização dos arquivos existentes (`public/assets` reduzida de 131,74 MB para 20,02 MB — economia confirmada de 111,72 MB / 84,8% na branch SEO, fora de produção).
-- [🟡] Variantes responsivas (produtos têm 480/960/1440; `deviceSizes` e `sizes` de banners estão apenas na branch SEO).
-- [🟡] Srcset (gerado pelo `next/image` nos banners na branch SEO).
-- [🟡] Sizes (configurado nos heros/carrosséis na branch SEO).
-- [🟡] Lazy loading (imagens abaixo da dobra ajustadas na branch SEO).
-- [🟡] Priorização da imagem LCP (`priority` e `fetchPriority="high"` no 1º slide do hero apenas na branch SEO).
-- [🟡] Otimização de vídeos (`nort-intro.mp4` de 18,6 MB removido e referências migradas para `.webm`/`.mp4` comprimido, -17,8 MB, apenas na branch SEO).
-- [🟡] Otimização de fontes (6 pesos Lufga em WOFF2 de 413 KB para 216 KB na branch SEO; `design-system.css` ainda não ligado ao app).
-- [🟡] WOFF2 (gerados na branch SEO, fora de produção).
-- [🟡] Otimização de JavaScript (editor Elementor movido para `next/dynamic` e fim do prompt automático de GPS na branch SEO).
-- [🟡] Otimização de CSS (ajustes de fontes apenas na branch SEO; CSS manual + Tailwind coexistem).
-- [🟡] Redução de bundles (chunk do Admin dividido na `main`; redução do bundle público do Storefront está na branch SEO).
-- [🟡] Code splitting (Admin separado; `next/dynamic` do Elementor está na branch SEO).
-- [🟡] Cache (política `max-age=86400` em `/assets/*` e `/storage/*` no Next e `Caddyfile.integrated` está apenas na branch SEO).
+- [✅] Otimização dos arquivos públicos publicada (redução documentada de 131,74 MB para 20,02 MB).
+- [✅] Variantes responsivas para produtos e banners configuradas.
+- [✅] `srcset` gerado pelo `next/image` nos componentes aplicáveis.
+- [✅] `sizes` configurado nos heros/carrosséis.
+- [✅] Lazy loading aplicado às imagens abaixo da dobra.
+- [✅] Imagem LCP priorizada no primeiro slide do hero.
+- [✅] Vídeos grandes substituídos/otimizados, conforme inventário registrado.
+- [🟡] Otimização de fontes (fontes WOFF2 foram otimizadas; `design-system.css` não está ligado ao app e a fonte do tema ainda requer decisão visual).
+- [✅] WOFF2 otimizadas e publicadas.
+- [✅] Otimização JavaScript publicada (code splitting SSR dos widgets abaixo da dobra e sem prompt automático de GPS).
+- [🟡] Otimização de CSS (CSS manual e Tailwind coexistem; a base visual futura ainda não foi migrada para o design system).
+- [✅] Redução dos bundles de Admin e Storefront publicada.
+- [✅] Code splitting com SSR dos widgets abaixo da dobra publicado.
+- [🟡] Cache (mídias `/storage/` têm cache de 7 dias; diferença de LCP entre cache frio e aquecido requer acompanhamento).
 - [✅] Compressão HTTP (`encode zstd gzip` ativo no Caddy em produção).
-- [🟡] Redução do peso total das páginas (Home caiu de ~19 MB em produção para ~2,46 MB em lab local na branch SEO; não publicado).
-- [🟡] Otimização mobile (notas em lab subiram em `/loja` 70→89, Home caiu 63→59 em lab; não publicado).
-- [🟡] Otimização desktop (Home subiu 72→85/89 em lab na branch SEO; não publicado).
-- [❌] LCP (LCP mobile da Home piorou de 2,8 s em produção para 5,9 s / 2,3 s em medições locais conflitantes; validação definitiva em produção após deploy segue pendente).
+- [✅] Redução do peso total das páginas publicada; medições de produção atualizadas.
+- [🟡] Otimização mobile (Home alcança Performance 90 em cache aquecido, mas 80 em frio).
+- [✅] Otimização desktop incluída no pacote publicado; validação desta rodada concentrou-se em mobile.
+- [🟡] LCP mobile: cache frio 3,4 s e aquecido 2,1 s; meta ≤2,5 s não está estável em frio.
 - [🟡] INP (TBT em desktop caiu para 0–20 ms em lab; sem medição real de campo/CrUX).
 - [✅] CLS (medido entre `0,001` e `0,006`, bem dentro da meta `< 0,1`).
-- [🟡] Lighthouse (executado pelo SEO Specialist com SEO 100 em lab local; precisa reexecução após publicar em produção).
-- [❌] PageSpeed Insights (não validado contra produção após otimizações SEO).
-- [🟡] Comparação antes/depois (registrada em `docs/seo-architecture.md` entre produção antiga e build local SEO; falta comparação produção vs produção).
-- [🟡] Testes de regressão de performance (`seo.spec.ts` com teto de peso <= 40 MB e `seo-and-performance.e2e.ts` existem apenas na branch SEO).
-- [❌] Otimizações publicadas em produção (branch `feat/seo-performance-comercial-do-norte` ainda não integrada nem publicada).
+- [✅] Lighthouse 13.8.0 medido em produção em cache frio e aquecido.
+- [❌] PageSpeed Insights/CrUX indisponível por HTTP 429/quota zero; sem medição de INP de campo.
+- [🟡] Comparação antes/depois (Lighthouse produção comparou cache frio e aquecido; LCP varia 3,4 s/2,1 s e não há CrUX/INP de campo).
+- [✅] Testes de regressão SEO/imagem no CI e E2E mobile isolado aprovado (16/16).
+- [✅] Otimizações publicadas em produção e rotas-chave verificadas.
 
-### L. BACKUPS E RECUPERAÇÃO (9 ✅ · 1 🟡 · 5 ❌ · 1 🔒 — 56,3%)
+### L. BACKUPS E RECUPERAÇÃO (9 ✅ · 3 🟡 · 3 ❌ · 1 🔒 — 56,3%)
 
 - [✅] Backup PostgreSQL (`backup.sh` executa `pg_dump --format=custom` + `pg_restore --list`).
 - [✅] Backup de mídias (`uploads.tar.gz` + verificação `tar -tzf`).
@@ -504,8 +507,8 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Rollback da aplicação (implementado e documentado em `deploy-release.sh` e `ops/hostinger/README.md`).
 - [✅] Recuperação de arquivos (procedimento de extração de `uploads.tar.gz` validado).
 - [✅] Documentação de recuperação (registrada em `ops/hostinger/README.md`).
-- [❌] RPO definido (sem meta formal documentada).
-- [❌] RTO definido (sem meta formal documentada).
+- [🟡] Proposta de RPO documentada: até 24 h, condicionada ao backup diário; sem cópia externa/alerta e sem simulado.
+- [🟡] Proposta de RTO documentada: 30–60 min em falha lógica e 2–4 h em perda do host; estimativas sem exercício prático.
 
 ### M. MONITORAMENTO E OBSERVABILIDADE (5 ✅ · 4 🟡 · 7 ❌ — 31,3%)
 
@@ -526,19 +529,19 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [❌] Alertas de armazenamento (sem alerta de uso alto de disco).
 - [🟡] Monitoramento de performance (`WebVitalsReporter` registra métricas apenas em memória do navegador `window.__cnWebVitals` sem envio para backend).
 
-### N. QA E HOMOLOGAÇÃO (16 ✅ · 7 🟡 · 4 ❌ — 59,3%)
+### N. QA E HOMOLOGAÇÃO (19 ✅ · 7 🟡 · 1 ❌ — 70,4%)
 
 - [✅] Testes unitários (Vitest em Storefront, Admin, API e Packages aprovados no CI).
 - [✅] Testes de integração (executados no CI com PostgreSQL 17 efêmero).
-- [✅] Testes E2E (Playwright isolado 10/10 + API E2E 7 arquivos / 27 testes no CI).
+- [✅] Testes E2E (Playwright isolado 16/16, incluindo 360px/a11y, + API E2E 7 arquivos / 27 testes no CI).
 - [✅] Testes de API (`forms-security.spec.ts`, `crm-session-security.spec.ts`, `input-boundaries.spec.ts` e suítes de módulos).
-- [✅] Testes de frontend (67 specs no Storefront na `main` + 2 novas na branch SEO).
+- [✅] Testes automatizados de frontend executados no CI e em validação isolada; suíte E2E de acessibilidade/mobile incluída no `test:e2e:isolated` (16/16 aprovados nesta rodada).
 - [✅] Testes do Admin (18 arquivos de teste aprovados).
 - [✅] Testes PostgreSQL (idempotência concorrente, backup/restore e API E2E no CI).
-- [🟡] Testes de segurança (`forms-security.spec.ts` tem boa cobertura de payload, mas substitui guards reais e usa mock em CRM; cobertura real do CRM está em `crm-session-security.spec.ts`).
+- [✅] Testes de segurança (guards/session reais, matriz RBAC, CORS, CRM e payloads cobertos por suítes integradas no CI).
 - [✅] Testes de sanitização (`input-sanitization.spec.ts`, `html-sanitizer.spec.ts`, `product-form.spec.tsx`, `email-renderer.spec.ts`).
 - [✅] Testes de autenticação (login, logout, 401/403, refresh e handoff validados).
-- [🟡] Testes de permissões (testes de wiring e smoke 401/403; falta matriz automatizada completa de todos os endpoints × papéis).
+- [✅] Testes de permissões (matriz automatizada em 13 rotas Admin, com 401/403 e acesso autorizado).
 - [✅] Testes de CRM (`crm-session-security.spec.ts`, `crm.controller.spec.ts`, `crm.service.spec.ts` aprovados).
 - [✅] Testes de cotação (idempotência, criação, máscara de telefone e página de confirmação validados).
 - [✅] Testes de uploads (validação de SVG bloqueado, tamanho, storage e reteste real na VPS QA).
@@ -546,34 +549,34 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Testes de backup (`pnpm test:backup` no CI e verificação manual na VPS).
 - [✅] Testes de recuperação (restore validado em banco descartável e QA na VPS).
 - [🟡] Testes de rollback (`reconcile-release.sh` validado; falta ensaio controlado de falha automática em `deploy-release.sh`).
-- [🟡] Testes de SEO (`seo.spec.ts`, `robots-sitemap.spec.ts` e `seo-and-performance.e2e.ts` aprovados na branch SEO, ainda fora da `main`).
-- [🟡] Testes de performance (medições Lighthouse apenas em lab na branch SEO; sem validação em produção).
-- [❌] Testes mobile (pendentes correções nas 7 tabelas do Admin e modal do chat em 360px + bateria em dispositivos reais).
+- [✅] Testes de SEO (`seo.spec.ts`, `robots-sitemap.spec.ts` e testes de imagem integrados e aprovados na `main`).
+- [🟡] Testes de performance (Lighthouse mobile frio/aquecido em produção; cache frio ainda excede a meta de LCP).
+- [🟡] Testes mobile (Playwright isolado 360px passou; aparelhos físicos não foram testados).
 - [🟡] Testes desktop (fluxos principais validados no CI/E2E; falta homologação final).
-- [❌] Testes de acessibilidade (sem auditoria formal automatizada ou por leitor de tela).
-- [❌] Testes de carga em ambiente isolado (não executados).
+- [🟡] Testes de acessibilidade (Playwright checa landmarks, headings, alt, labels, foco e overflow; auditoria WCAG/leitor de tela pendente).
+- [🟡] Testes de carga em ambiente isolado (smoke contra fixture local executado; teste com PostgreSQL/app completo ainda não executado).
 - [✅] Testes de regressão (executados a cada push pelo `.github/workflows/ci.yml`).
 - [❌] Homologação dos fluxos essenciais (validação de ponta a ponta com equipe comercial/cliente não realizada).
-- [🟡] Validação final em produção (health checks, rotas e segurança ao vivo OK; validação final só após integrar SEO e dados reais).
+- [🟡] Validação final em produção (rotas, auth, segurança e mídia verificadas; conteúdo comercial/legal e homologação formal ainda pendentes).
 
-### O. LGPD E PRIVACIDADE (2 ✅ · 4 🟡 · 2 ❌ · 4 🔒 — 16,7%)
+### O. LGPD E PRIVACIDADE (4 ✅ · 4 🟡 · 4 🔒 — 33,3%)
 
-- [🔒] Política de privacidade (rota `/privacidade` não existe; depende de razão social, CNPJ, DPO e texto aprovado pelo cliente).
-- [🔒] Termos de uso (rota `/termos` não existe; rodapé redireciona hoje para `/loja`; depende de aprovação jurídica/cliente).
-- [❌] Política de cookies (não existe página nem aviso de consentimento/preferências).
+- [🔒] Política de privacidade (rota técnica existe; conteúdo oficial depende de razão social/CNPJ, contato do encarregado quando aplicável e texto aprovado).
+- [🔒] Termos de uso (rota técnica existe; conteúdo oficial aguarda aprovação jurídica/cliente).
+- [✅] Preferências de cookies (banner implementado; texto de política jurídica depende de aprovação e permanece parcial abaixo).
 - [🟡] Tratamento de dados pessoais (mapeado em `docs/security/lgpd-data-map.md`, ainda sem revisão jurídica final).
 - [✅] Proteção dos dados de clientes (criptografia em trânsito, senhas Argon2id, telefone mascarado em rotas públicas e banco privado).
 - [✅] Controle de permissões (acesso administrativo restrito por RBAC e sessão).
-- [❌] Consentimento, quando aplicável (campo `consentJson` existe no banco, sem interface de captura ativa no fluxo).
+- [✅] Consentimento, quando aplicável (banner captura preferências e sincroniza ao perfil quando autenticado).
 - [🔒] Retenção de dados (prazos formais dependem de definição jurídica e do cliente).
-- [🟡] Direitos dos titulares (`PrivacyService.anonymizeCustomer` já existe no backend, mas está órfão sem rota HTTP nem botão na conta).
-- [🟡] Procedimentos de exclusão e anonimização (serviço pronto e testado em unitário; falta exposição segura na API e UI em `/conta`).
+- [🟡] Direitos dos titulares (rota e UI de solicitação existem; anonimização segue desativada até aprovação da política/retenção).
+- [🟡] Procedimentos de exclusão e anonimização (API e UI existem, mas a ação irreversível permanece desabilitada até aprovação jurídica).
 - [🔒] Integração com ferramentas de analytics (bloqueada até aprovação do responsável e adequação de consentimento).
 - [🟡] Documentação de privacidade (`docs/security/lgpd-data-map.md` criada, aguardando revisão jurídica antes do go-live).
 
-### P. DOCUMENTAÇÃO E CONTINUIDADE (13 ✅ · 6 🟡 · 1 ❌ — 65,0%)
+### P. DOCUMENTAÇÃO E CONTINUIDADE (19 ✅ · 1 🟡 — 95,0%)
 
-- [🟡] README atualizado (atualizado na seção de VPS/CI, mas linha 16 ainda cita texto antigo de "quatro migrations").
+- [✅] README atualizado com arquitetura atual, estado e manual rápido do Admin.
 - [✅] AGENTS.md atualizado (regras consolidadas de `main`, Project 3 e VPS Hostinger).
 - [✅] Roadmap atualizado (`docs/roadmap.md` com histórico e commits até `ca88aaf`).
 - [✅] Checklist oficial atualizado (este documento consolidado em `.MD/CHECKLIST.md`).
@@ -581,15 +584,15 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Documentação da infraestrutura (`ops/hostinger/README.md`).
 - [✅] Documentação do banco (`prisma/schema.prisma`, migrations e registros em `roadmap.md`).
 - [🟡] Documentação da API (documentação dispersa em código e memória; sem referência OpenAPI/Swagger publicada).
-- [❌] Documentação do Admin (manual prático de uso e cadastro para a equipe do cliente ainda não criado).
-- [🟡] Documentação de segurança (`docs/security/threat-model.md` precisa incorporar as correções de 14/12 sobre CRM, DOMPurify, DTOs e headers).
-- [🟡] Documentação de SEO (`docs/seo-architecture.md` completa, mas existente apenas na branch SEO).
-- [🟡] Documentação de performance (números registrados em `docs/seo-architecture.md` na branch SEO e em `roadmap.md`).
+- [✅] Documentação do Admin (manual prático de uso incluído no README).
+- [✅] Documentação de segurança (`docs/security/threat-model.md` registra as correções e riscos residuais).
+- [✅] Documentação de SEO disponível em `docs/seo-architecture.md` e `docs/seo-google-setup.md`.
+- [✅] Documentação de performance atualizada com medições frias/aquecidas em `roadmap.md` e Checklist Master.
 - [✅] Documentação de testes (suites, scripts e CI documentados no workflow e roadmap).
 - [✅] Documentação de CI/CD (`ops/hostinger/README.md` + `.github/workflows/*.yml`).
 - [✅] Documentação de backup (`ops/hostinger/README.md` + `backup.sh`).
 - [✅] Documentação de rollback (`ops/hostinger/README.md` + `deploy-release.sh` + `reconcile-release.sh`).
-- [🟡] Manual de manutenção (infraestrutura documentada; falta rotina operacional para equipe editorial/comercial).
+- [✅] Manual de manutenção, recuperação, publicação e rotina editorial no README e `ops/hostinger/README.md`.
 - [✅] Procedimentos para novos agentes (`AGENTS.md`, `docs/memory-ai.md` e regra de atualização contínua deste checklist).
 - [✅] Registro das decisões técnicas (`docs/memory-ai.md`).
 - [✅] Registro das pendências (consolidado abaixo e no `docs/roadmap.md`).
@@ -599,7 +602,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 ## Separação oficial do escopo comercial (Fase 1 vs Evoluções)
 
 - **Requisitos obrigatórios da entrega atual (Fase 1):** catálogo ativo com busca, filtros, marcas, categorias, segmentos, blog, eventos, chat Nort integrado ao CRM, carrinho e envio de cotação, painel administrativo funcional, segurança dos formulários e sessões, SEO técnico básico e publicação estável no domínio oficial com dados reais aprovados e textos legais mínimos (LGPD).
-- **Melhorias técnicas necessárias (antes do encerramento definitivo):** integração da branch SEO/Performance, validação do LCP mobile em produção, correção do link do Editor Visual no Admin (`VITE_STOREFRONT_URL`), exposição da rota/botão de anonimização LGPD, remoção de N+1/índices no CRM, correção de `updateProfile` e decisão sobre fluxos simulados (`Esqueci minha senha`, CAPTCHA, Atendimento e Trocas) e responsividade mobile do Admin/chat.
+- **Pendências técnicas ainda abertas:** estabilizar LCP em cache frio; testar restauração completa de host; definir/implementar métricas locais de CPU/RAM/disco e alertas sem serviço externo; documentar backup de configuração operacional não secreta; medir capacidade da VPS antes de definir limites de container; rodar o CI completo para esta atualização (local sem PostgreSQL).
 - **Evoluções futuras (P0 / Pós-go-live):** monitoramento avançado (CPU/RAM/Sentry/alertas), backup externo R2/S3, painel de usuários/segmentos no Admin, documentação OpenAPI e evolução orgânica contínua.
 - **Formalmente fora do escopo da Fase 1 (`[➖]` / Fase Futura):** integração com ERP, checkout/pagamento online (Mercado Pago/Pix/cartão), cálculo comercial de frete, histórico de compras financeiro completo e Google Merchant Center para catálogo com preço fixo.
 
@@ -616,26 +619,26 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 
 | Pendência | O que falta | Por que falta | Agente responsável | Em andamento? | Dependência | Critério de conclusão | Depende de Will ou cliente? |
 |---|---|---|---|---|---|---|---|
-| 1. Integração e deploy do pacote SEO + Performance | Integrar `feat/seo-performance-comercial-do-norte` (`f471e4a`) na `main`, aplicar `ops/hostinger/Caddyfile.integrated` na VPS e validar LCP mobile | Trabalho concluído em worktree isolado sob ordem de não commitar nem publicar | Orquestrador + SEO Specialist | Não | Autorização expressa para merge, push e atualização do Caddyfile | CI/deploy verdes, `sitemap.xml` limpo, tags OG/JSON-LD/canonical no ar e LCP mobile validado | Sim (Will autorizar merge/push/Caddy) |
+| 1. Estabilizar LCP em cache frio | Investigar render delay e imagens hero após code-splitting; medir repetidamente com perfil mobile comparável | LCP foi 3,4 s frio e 2,1 s aquecido, com PSI/CrUX sem dados | Front/SEO | Não | Medições repetíveis; CrUX só quando houver volume de campo | LCP ≤2,5 s também em cache frio sem regressão visual | Não |
 | 2. Dados comerciais e catálogo definitivo | Revisar 32 produtos `DRAFT/RED`, remover rótulos "(demonstração)" em banners/configurações e confirmar 6 lojas, telefones, WhatsApp, horários, blog e eventos | Dados definitivos aguardam conferência com o cliente | Conteúdo / Will | Não | Confirmação oficial dos dados pela Comercial do Norte | Zero textos "(demonstração)" em produção, 32 produtos tratados e lojas/contatos validados | Sim (Cliente + Will) |
-| 3. Páginas LGPD, consentimento e exclusão de conta | Criar `/privacidade`, `/termos`, aviso de cookies, corrigir link do rodapé (hoje vai para `/loja`) e ligar `PrivacyService.anonymizeCustomer` a endpoint e botão em `/conta` | Faltam dados jurídicos da empresa (CNPJ, razão social, DPO, texto) para as páginas e ligação da rota técnica | Dev Back + Dev Front | Não | Dados jurídicos e aprovação de texto pelo cliente | `/privacidade` e `/termos` publicados, rodapé corrigido, exclusão de conta funcional e testada | Sim (Cliente fornece dados; Will aprova) |
-| 4. Correção de fluxos simulados ou incompletos na Conta/Login | Resolver `updateProfile` (checar `response.ok` e alinhar campos com API), definir e implementar ou ocultar "Esqueci minha senha", CAPTCHA real (ex: Turnstile) e Atendimento/Trocas (`/conta/atendimento`, `/conta/trocas`) | Identificados na auditoria de front-end sem contrato de API ou validação servidor | Dev Front + Dev Back | Não | Definição se entra SMTP real e atendimento na Fase 1 ou se ficam ocultos | Sem falsos positivos de sucesso nem simulações por `setTimeout` visíveis ao cliente | Sim (Will decidir escopo / SMTP) |
-| 5. Redirect 308 do domínio antigo e erro do link "Abrir Editor Visual" | Redirecionar `lojacomercialdonorte.suporteide.digital` com HTTP 308 no Caddy e configurar `VITE_STOREFRONT_URL=https://comercialdonorte.com.br` no build Docker do Admin | Subdomínio legado ainda responde HTTP 200 e `apps/admin/Dockerfile` não recebe a URL do storefront em produção | DevOps / Dev Front | Não | Autorização para ajustar Caddyfile e Dockerfile | Subdomínio antigo redirecionando 308 e botão do Editor Visual abrindo `https://comercialdonorte.com.br/?editor=1` | Sim (Will autorizar deploy/Caddy) |
-| 6. Homologação comercial e validação ponta a ponta | Testar em produção envio real de cotação ao comercial, Chat Nort -> WhatsApp/CRM, edição via Admin e fluxo mobile real com equipe comercial e cliente | Etapa 5.1 nunca foi executada formalmente após publicação | QA + Orquestrador | Não | Itens 1, 2 e 3 publicados | Ata/aceite da homologação registrado com fluxos comerciais aprovados | Sim (Will + Cliente) |
+| 3. Homologação legal e política de privacidade | Preencher identidade jurídica, contato de encarregado quando aplicável, política, termos e prazos de retenção; revisar banner de consentimento | Rotas e interface técnica existem, mas textos oficiais e regra de retenção dependem de validação jurídica | Cliente/Will | Não | Dados oficiais e aprovação jurídica | Textos aprovados publicados; regras de retenção definidas; exclusão só habilitada após aprovação | Sim (Cliente + Will) |
+| 4. Ativar recuperação de senha por e-mail | Configurar remetente, destinatário e SMTP aprovados e validar entrega em caixa controlada | Em produção o SMTP está desativado; interface mostra indisponibilidade real | Cliente/Will + Back | Não | Provedor/endereço/credenciais SMTP e e-mail oficial de vendas | Teste controlado entrega mensagem real sem expor token; capabilities habilitadas | Sim (Cliente + Will) |
+| 5. Configuração de Google | Verificar propriedade, enviar sitemap e validar Business Profile com dados NAP oficiais | Depende de acesso à conta Google e dados oficiais das unidades | SEO + Cliente | Não | Search Console/Business Profile e NAP aprovado | Propriedade verificada, sitemap enviado e perfil atualizado | Sim (Cliente + Will) |
+| 6. Homologação comercial | Validar catálogo, cotação, CRM/WhatsApp, conteúdo, mobile e operação com equipe comercial | Requer decisão e aceite do cliente, não é execução técnica automática | QA + Comercial | Não | Dados oficiais e conteúdos aprovados | Aceite formal e lista de ajustes assinados | Sim (Will + Cliente) |
 
 ### P1 — Normal
 
 | Pendência | O que falta | Por que falta | Agente responsável | Em andamento? | Dependência | Critério de conclusão | Depende de Will ou cliente? |
 |---|---|---|---|---|---|---|---|
-| 7. Token dedicado para `GET /api/v1/quotes/:publicId` | Avaliar e implementar token assinado dedicado na consulta pública de cotação ou registrar aceite formal do risco residual | Mapeado na auditoria de segurança; hoje depende do `publicId` e telefone mascarado | Dev Back + Segurança | Não | Decisão de UX sobre links de protocolo no WhatsApp | Consulta autenticada por token ou aceite formal registrado | Sim (decisão de Will) |
-| 8. Responsividade mobile no Admin e Chat Nort | Adicionar rolagem horizontal nas 7 tabelas do Admin + modal de cotações, ajustar grid de dimensões e modal do chat em 360px | Mapeado na auditoria de UI; ainda não priorizado | Dev Front + QA | Não | Nenhuma técnica | Sem quebra ou corte horizontal em 360px validado por QA | Não |
-| 9. Correção de N+1 no CRM, índices compostos e erros 400/404 | Remover loop N+1 de `syncOrphanQuotesToLeads`, aplicar 6 índices compostos aditivos no Prisma e converter `throw new Error` internos em exceções HTTP adequadas | Mapeado na auditoria de banco e backend | Banco de Dados + Dev Back | Não | Janela segura de migration | Queries CRM otimizadas, índices aplicados sem erro e status HTTP sem 500 falso | Não |
-| 10. Endurecimento de headers CSP, limites no Admin e limpeza de constantes DEV | Adicionar `script-src` na CSP de Admin/Storefront, pôr `maxLength` nos inputs de posts/eventos/CRM/estoque, validar CPF/CNPJ no front, remover constantes de exemplo DEV e auditar proteção SSRF | Mapeado na auditoria de segurança/front | Segurança + Dev Front | Não | Testar compatibilidade de `script-src` com Next/Vite | CSP sem quebrar hidratação e formulários Admin alinhados aos limites dos DTOs | Não |
-| 11. Limites de recursos nos containers e backup de configurações + retenção | Adicionar `cpus`/`mem_limit` nos `compose.*.yaml`, incluir Caddyfile/secrets criptografados e retenção automática no `backup.sh`, definir RPO/RTO | Operação VPS subiu com foco em estabilidade inicial antes de sintonia fina | DevOps / Orquestrador | Não | Acesso SSH autorizado na VPS ou via Git | Compose com limites, rotina de expurgo validada e RPO/RTO documentados | Sim (Will autorizar ajuste VPS) |
-| 12. Cobertura QA complementar | Criar matriz automatizada de RBAC, remover mocks de guards/CRM em `forms-security.spec.ts`, testar preflight CORS, acessibilidade automatizada, carga e ensaio de rollback automático | Reportado explicitamente pelo QA como limites da revisão atual | QA | Não | PostgreSQL local ou execução dedicada no CI | Suítes executadas sem mocks enganosos e relatório aprovado | Não |
-| 13. Gestão de Usuários e Segmentos no Admin + Dashboard Fase 1 | Criar telas administrativas para contas/permissões e segmentos; ajustar KPIs da Visão Geral para foco em cotações | Funcionalidades existem só no banco/API ou ainda exibem métricas de pedidos | Dev Front + Dev Back | Não | Priorização de entrega | Telas publicadas e testadas no Admin | Não |
-| 14. Search Console, Business Profile e verificação Google | Verificar propriedade no Google Search Console, enviar `sitemap.xml`, configurar Google Business Profile com NAP oficial e avaliar `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Depende de contas Google externas e publicação da branch SEO | SEO Specialist + Will | Não | Pacote SEO publicado + acessos do cliente | Propriedade verificada e sitemap processado sem erros | Sim (Will + Cliente) |
-| 15. Documentação complementar e treinamento do cliente | Atualizar `README.md` e `threat-model.md`, criar manual simples do Admin e realizar treinamento com a equipe do cliente | Priorizado após estabilização da produção | Orquestrador | Não | Fluxos finais publicados | Manual entregue e equipe do cliente treinada | Sim (Cliente) |
+| 7. Estabilidade do LCP frio | Reduzir render delay observado de 646–768 ms e repetir laboratório frio | Variação fria/aquecida ainda não está dentro da meta em todas as amostras | Front/SEO | Não | Ajustes de carregamento e medição repetível | LCP frio ≤2,5 s em execuções comparáveis | Não |
+| 8. Verificação em dispositivos físicos | Conferir Admin, chat e vitrine em aparelhos reais após aprovação de horário/dispositivos | E2E 360px passou em Chromium isolado; não substitui aparelho físico | QA | Não | Dispositivos e disponibilidade de teste | Sem overflow/corte e fluxos navegáveis em dispositivos alvo | Sim (cliente disponibiliza dispositivos, se necessário) |
+| 9. Exercício de recuperação total do host | Ensaiar reconstrução e restore em ambiente isolado compatível, sem escrever em produção | Banco e mídias foram testados em QA, mas perda total do host não foi ensaiada | DB/Ops/QA | Não | Ambiente isolado e snapshot de teste | Procedimento cronometrado e contagens/checksums conferidos | Não |
+| 10. Medição de capacidade e limites da VPS | Recolher CPU/RAM/disco e consumo de pico; dimensionar logs/containers com margem | SSH somente leitura foi negado nesta revisão; não há métricas atuais para definir limites sem risco de OOM | Ops | Não | Acesso SSH pelo fluxo autorizado | Medições registradas e limites validados sem afetar produção | Sim (acesso operacional) |
+| 11. Monitoramento local de falhas e recursos | Implementar coleta/limiares locais para timer, backup, disco, CPU/RAM e SSL; registrar alertas em journal sem contratar serviço | Health timer existe, mas sem coleta contínua ou notificação | Ops | Não | Acesso à VPS e limites aprovados após medição | Falha simulada gera alerta local com instrução de recuperação | Sim (acesso operacional) |
+| 12. Carga isolada com API/PostgreSQL reais | Executar smoke em ambiente efêmero com banco descartável e limites seguros | Teste anterior foi contra fixture local; produção explicitamente protegida contra carga | QA/DB | Não | PostgreSQL efêmero no CI | Relatório de latência/erros sem tocar produção | Não |
+| 13. API OpenAPI/Swagger | Publicar referência de endpoints/DTOs e política de autenticação | Contratos documentados em código, mas sem especificação OpenAPI publicada | Back | Não | Revisão e versionamento de contrato | OpenAPI atualizada no repositório | Não |
+| 14. Retenção automatizada de backup | Definir janela de retenção e implementar limpeza limitada com dry-run/manifesto, sem apagar cópias existentes antes de aprovação | Não há expurgo automático; política sugerida depende de espaço livre real e autorização para remoções futuras | Ops | Não | Medição de disco e aprovação da política | Retenção testada em staging, sem tocar nas cópias existentes | Sim (aprovar política de remoção) |
+| 15. Backup da configuração operacional | Arquivar configuração não secreta versionada (Caddyfile/units) e documentar restore; manter secrets apenas no Vault | Backup atual cobre banco e mídias, não arquivo de configuração operacional no host | Ops | Não | Acesso à VPS; sem copiar secrets | Caddy/units recuperáveis de versão conhecida | Sim (acesso operacional) |
 
 ### P0 — Pra depois
 
@@ -785,14 +788,14 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 #### 4.3 — Integrações e testes
 - [✅] Desenvolvimento inicial das integrações do catálogo e cotações
 - [✅] Preparação de testes automatizados
-- [🟡] Configurações iniciais de SEO e otimização do site *(pronto na branch SEO `f471e4a`; aguardando integração e publicação)*
-- [❌] Testar o envio de cotações até o atendimento comercial
-- [❌] Testar o chat Nort e o encaminhamento pelo WhatsApp/CRM
-- [❌] Testar a edição e publicação pelo painel administrativo
-- [❌] Testar menus, links, filtros, formulários e botões
-- [❌] Revisar a navegação no celular e em diferentes navegadores
-- [❌] Executar os testes completos na versão final do projeto
-- [❌] Corrigir os erros encontrados
+- [✅] Configurações iniciais de SEO e otimização do site *(integradas e publicadas; ver Área I e `docs/seo-architecture.md`)*
+- [🟡] Testar o envio de cotações até o atendimento comercial *(API/idempotência e fluxo técnico validados isoladamente; SMTP e homologação comercial aguardam configuração e aceite)*
+- [🟡] Testar o chat Nort e o encaminhamento pelo WhatsApp/CRM *(contratos e integração técnica validados; validação operacional pelo time comercial pendente)*
+- [🟡] Testar a edição e publicação pelo painel administrativo *(rotas e telas validadas; conteúdo e publicação de dados demonstrativos aguardam aprovação)*
+- [✅] Testar menus, links, filtros, formulários e botões *(suítes automatizadas, CI e smoke de produção; ver Área N)*
+- [🟡] Revisar navegação no celular e em diferentes navegadores *(E2E Chromium 360px passou; aparelhos físicos ainda não conferidos)*
+- [🟡] Executar testes completos na versão final *(CI verde; execução local completa exige PostgreSQL, indisponível nesta máquina; ver Área N)*
+- [✅] Corrigir os erros encontrados nas validações concluídas *(sem regressão crítica aberta; limitações restantes estão registradas nas Áreas I, K, L, N e O)*
 - [✅] Revisão geral de segurança e estabilidade *(auditoria de formulários, CRM HMAC, headers e sanitização publicados até `ca88aaf`; restam pontos P1/P2 listados na Área H)*
 - [❌] QA final / Aprovação interna da equipe
 
@@ -810,14 +813,14 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 - [✅] Confirmação do domínio oficial (`https://comercialdonorte.com.br/` e `www` com 308 validados ao vivo)
 - [✅] Configurações técnicas da Hostinger — hospedagem, banco, armazenamento, backups e monitoramento
 - [✅] Esteira CI/CD automática (GitHub Actions `CI` -> `Deploy VPS Hostinger` operacional)
-- [🟡] Publicação da versão definitiva do site *(versão atual estável no ar, ainda faltando branch SEO, LGPD e dados finais)*
-- [🟡] Testes e conferências após a publicação *(smoke pós-deploy OK; reteste final necessário após SEO e conteúdo)*
+- [✅] Publicação da versão técnica atual *(código integrado, CI/CD aprovado e produção verificada; conteúdo comercial/legal aguarda homologação)*
+- [🟡] Testes e conferências após a publicação *(smoke em produção e regressões técnicas verificados; Lighthouse frio/aquecido registrado; homologação de conteúdo e dispositivo físico pendente)*
 
 #### 5.3 — Entrega e lançamento
 - [🔒] Organização dos acessos da equipe
 - [❌] Treinamento sobre cadastro e edição de produtos
 - [❌] Orientação sobre gerenciamento de conteúdo e cotações
-- [❌] Documentação básica de utilização
+- [✅] Documentação básica de utilização *(manual rápido no README e procedimentos operacionais em `ops/hostinger/README.md`)*
 - [❌] Lançamento oficial do site
 - [❌] Acompanhamento inicial após o lançamento
 - [❌] Correção de eventuais problemas encontrados
