@@ -11,7 +11,6 @@ import {
   Flame,
   Heart,
   MapPin,
-  MessageCircle,
   Menu,
   PanelLeft,
   Phone,
@@ -240,7 +239,6 @@ export function SiteHeader({
   const rootCategories = categories.filter((c) => !c.parentId);
   const activeWhatsapp = whatsapp || "5591983440880";
   const whatsappDigits = activeWhatsapp.replace(/\D+/g, "");
-  const whatsappDisplay = phone || "(91) 98344-0880";
   const headerWhatsappText = encodeURIComponent(
     "Olá, equipe Comercial do Norte! Vim através do site e gostaria de atendimento sobre produtos, cotações e preços."
   );
@@ -254,14 +252,14 @@ export function SiteHeader({
       >
         {/* BARRA 01: FAIXA SUPERIOR VERMELHA DE BENEFÍCIOS (FIGMA OFICIAL) */}
         <div className="bg-[#E2091E] py-1 sm:py-1.5 text-white w-full">
-          <div className="w-full px-3 sm:px-4 md:px-6 flex items-center justify-between text-[11px] sm:text-xs">
-            {/* Benefícios (Esquerda) com recuo para não sobrepor o Mascote NORT em desktop */}
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5 pl-0 font-medium sm:gap-4 md:pl-[70px] lg:gap-5 lg:pl-[74px]">
+          <div className="w-full px-3 sm:px-4 md:px-6 flex items-center justify-center text-[11px] sm:text-xs">
+            {/* Benefícios centralizados */}
+            <div className="no-scrollbar flex items-center justify-center gap-2 overflow-x-auto py-0.5 font-medium sm:gap-4 lg:gap-5">
               <div className="flex items-center gap-1.5 whitespace-nowrap text-white">
                 <Truck aria-hidden className="size-3.5 flex-shrink-0" />
                 <span>Entrega em Belém e Região Metropolitana</span>
               </div>
-              <span className="inline-block h-3.5 w-px bg-white/30 sm:mx-1" />
+              <span className="hidden h-3.5 w-px bg-white/30 sm:mx-1 sm:inline-block" />
               <div className="hidden items-center gap-1.5 whitespace-nowrap text-white sm:flex">
                 <Store aria-hidden className="size-3.5 flex-shrink-0" />
                 <span>Retire nas Lojas: Bernardo Sayão &amp; Jurunas</span>
@@ -271,22 +269,6 @@ export function SiteHeader({
                 <Tag aria-hidden className="size-3.5 flex-shrink-0" />
                 <span>Preço Especial de Atacado &amp; Varejo</span>
               </div>
-            </div>
-
-            {/* WhatsApp para orçamento do Atacado (Direita) */}
-            <div className="flex items-center gap-2 whitespace-nowrap pl-2">
-              <a
-                id="tour-header-whatsapp"
-                aria-label="Solicite um orçamento pelo WhatsApp do Atacado Norte"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#B80617] hover:bg-[#9E0514] px-3 py-0.5 font-bold text-white transition text-[11px]"
-                href={`https://wa.me/${whatsappDigits}?text=${headerWhatsappText}`}
-                rel="noreferrer"
-                target="_blank"
-              >
-                <MessageCircle aria-hidden className="size-3 flex-shrink-0" />
-                <span>Solicite orçamento</span>
-                <span className="hidden sm:inline">• {whatsappDisplay}</span>
-              </a>
             </div>
           </div>
         </div>

@@ -445,3 +445,36 @@ describe('SiteHeader product search suggestions', () => {
     expect(screen.getByRole('option')).toBeDefined();
   });
 });
+
+describe("SiteHeader - Barra superior vermelha", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("remove o botão 'Solicite orçamento' e centraliza os avisos restantes", () => {
+    render(
+      <SiteHeader
+        brands={mockBrands}
+        categories={mockCategories}
+        logoUrl="/logo.png"
+        phone="(91) 98344-0880"
+        segments={mockSegments}
+        siteName="Comercial do Norte"
+        tags={mockTags}
+        whatsapp="5591983440880"
+      />
+    );
+
+    expect(
+      screen.queryByRole("link", { name: /solicite um orçamento pelo whatsapp/i })
+    ).toBeNull();
+    expect(screen.queryByText(/solicite orçamento/i)).toBeNull();
+
+    const deliveryItem = screen.getByText("Entrega em Belém e Região Metropolitana");
+    const benefitsList = deliveryItem.closest("div.no-scrollbar");
+    expect(benefitsList?.className).toContain("justify-center");
+    expect(benefitsList?.parentElement?.className).toContain("justify-center");
+    expect(screen.getByText(/Retire nas Lojas: Bernardo Sayão & Jurunas/i)).toBeDefined();
+    expect(screen.getByText(/Preço Especial de Atacado & Varejo/i)).toBeDefined();
+  });
+});
