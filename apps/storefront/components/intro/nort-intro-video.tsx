@@ -468,6 +468,7 @@ export function NortIntroVideo({ forceOpen = false, onFinish }: NortIntroVideoPr
       {/* VÍDEO FULLSCREEN TOTAL: Preenche 100% da viewport, sem molduras nem headers */}
       <video
         ref={videoRef}
+        preload="none"
         playsInline
         autoPlay
         muted={isMuted}
@@ -510,9 +511,9 @@ export function NortIntroVideo({ forceOpen = false, onFinish }: NortIntroVideoPr
         data-testid="nort-intro-video-element"
         className="absolute inset-0 w-full h-full object-cover object-center cursor-pointer"
       >
-        {/* Vídeo original de alta qualidade (18.6 MB) ativo durante o desenvolvimento. Ao lançar oficialmente, alternar para a versão otimizada (/videos/nort-intro-compressed.webm / .mp4) */}
+        {/* Versões comprimidas: webm (4,2 MB) primeiro, mp4 (10,9 MB) como fallback */}
         <source src="/videos/nort-intro-compressed.webm" type="video/webm" />
-        <source src="/videos/nort-intro.mp4" type="video/mp4" />
+        <source src="/videos/nort-intro-compressed.mp4" type="video/mp4" />
       </video>
 
       {/* AVISO FLUTUANTE SEGUINDO O MOUSE (Aparece SEMPRE que o vídeo estiver mutado!) */}

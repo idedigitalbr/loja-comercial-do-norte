@@ -1,19 +1,40 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { ElementorEditorProvider, useElementor } from './editor/elementor-editor-context';
-import { ElementorTopBar } from './editor/elementor-top-bar';
-import { ElementorDraftBanner } from './editor/elementor-draft-banner';
 import { ElementorCanvas } from './editor/elementor-canvas';
-import { ElementorTogglePill } from './editor/elementor-toggle-pill';
-import { ElementorMediaModal } from './editor/elementor-media-modal';
-import { ElementorLinkModal } from './editor/elementor-link-modal';
-import { ElementorRevisionsModal } from './editor/elementor-revisions-modal';
 import type { PageComposition } from '@/lib/storefront/widget-types';
+
+const ElementorTopBar = dynamic(
+  () => import('./editor/elementor-top-bar').then((m) => m.ElementorTopBar),
+  { ssr: false },
+);
+const ElementorDraftBanner = dynamic(
+  () => import('./editor/elementor-draft-banner').then((m) => m.ElementorDraftBanner),
+  { ssr: false },
+);
+const ElementorTogglePill = dynamic(
+  () => import('./editor/elementor-toggle-pill').then((m) => m.ElementorTogglePill),
+  { ssr: false },
+);
+const ElementorMediaModal = dynamic(
+  () => import('./editor/elementor-media-modal').then((m) => m.ElementorMediaModal),
+  { ssr: false },
+);
+const ElementorLinkModal = dynamic(
+  () => import('./editor/elementor-link-modal').then((m) => m.ElementorLinkModal),
+  { ssr: false },
+);
+const ElementorRevisionsModal = dynamic(
+  () => import('./editor/elementor-revisions-modal').then((m) => m.ElementorRevisionsModal),
+  { ssr: false },
+);
 
 function ElementorGlobalMediaModal() {
   const { mediaModalState, closeMediaModal, updateSlideInWidget, updateWidgetNestedField } = useElementor();
+  if (!mediaModalState.isOpen) return null;
 
   return (
     <ElementorMediaModal
@@ -39,6 +60,7 @@ function ElementorGlobalMediaModal() {
 
 function ElementorGlobalLinkModal() {
   const { linkModalState, closeLinkModal, updateSlideInWidget, updateWidgetNestedField } = useElementor();
+  if (!linkModalState.isOpen) return null;
 
   return (
     <ElementorLinkModal
@@ -59,6 +81,27 @@ function ElementorGlobalLinkModal() {
       slideTitle={linkModalState.slideTitle}
     />
   );
+}
+
+function StorefrontEditorChrome() {
+  const { canEdit } = useElementor();
+  if (!canEdit) return null;
+
+  return (
+    <>
+      <ElementorDraftBanner />
+      <ElementorTopBar />
+      <ElementorGlobalMediaModal />
+      <ElementorGlobalLinkModal />
+      <ElementorRevisionsModal />
+    </>
+  );
+}
+
+function StorefrontEditorToggle() {
+  const { canEdit } = useElementor();
+  if (!canEdit) return null;
+  return <ElementorTogglePill />;
 }
 
 export function StorefrontShell({
@@ -97,11 +140,7 @@ export function StorefrontShell({
 
   return (
     <ElementorEditorProvider initialComposition={initialComposition}>
-      <ElementorDraftBanner />
-      <ElementorTopBar />
-      <ElementorGlobalMediaModal />
-      <ElementorGlobalLinkModal />
-      <ElementorRevisionsModal />
+      <StorefrontEditorChrome />
 
       <ElementorCanvas>
         {header}
@@ -109,7 +148,7 @@ export function StorefrontShell({
         {footer}
       </ElementorCanvas>
 
-      <ElementorTogglePill />
+      <StorefrontEditorToggle />
     </ElementorEditorProvider>
   );
 }

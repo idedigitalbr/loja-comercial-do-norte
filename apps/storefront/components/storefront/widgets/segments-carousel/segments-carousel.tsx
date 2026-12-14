@@ -111,7 +111,7 @@ export function SegmentsCarouselWidget({
   ctaLabel = 'Ver todos os segmentos',
   ctaUrl = '/segmentos',
   videoButtonLabel = 'Assista nosso vídeo',
-  videoUrl = '/videos/nort-intro.mp4',
+  videoUrl = '/videos/nort-intro-compressed.mp4',
   mascotImageUrl = '/assets/nort-segmentos.png',
   items = [],
   autoplayIntervalMs = 5000,
