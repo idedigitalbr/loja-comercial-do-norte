@@ -1,11 +1,15 @@
 # MEMORY AI — COMERCIAL DO NORTE
 
-> **Documento canônico de contexto e decisões do projeto** — atualizado em **11/12/2026**.
+> **Documento canônico de contexto e decisões do projeto** — atualizado em **14/12/2026**.
 > Leitura obrigatória para qualquer agente de IA ou desenvolvedor antes de planejar, implementar ou revisar alterações.
 > Repositório: `https://github.com/idedigitalbr/loja-comercial-do-norte`.
 > Complemento operacional: [`roadmap.md`](./roadmap.md). **Nesta pasta existem somente estes dois arquivos `.md`** (os únicos complementos ficam em `security/`).
 
 ## 0. Ordem de autoridade e regra de atualização
+
+- **14/12/2026 — Consolidação GitHub, acesso Admin e continuidade operacional:** conta administrativa `idedigitalbr@gmail.com` configurada em produção com papel `ADMIN` (Argon2id, 10 permissões) e validada ao vivo em `/admin/` (login, sessão, catálogo admin e logout). Todos os artefatos de implantação (`Dockerfile`s, `nginx.conf`, `next.config.ts` standalone, remoção do botão DEV em `auth-flow-card.tsx`, e arquivos operacionais da VPS sem segredos em `ops/hostinger/`) foram consolidados na `main` com CI ativo no GitHub Actions (`.github/workflows/ci.yml`). Produção preservada na VPS Hostinger (`189.12.124.12`, `/opt/comercial-do-norte`) com os 4 containers saudáveis, Caddy HTTPS, backups diários (`03:30`) e checagem a cada 5 min.
+
+- **14/12/2026 — Origem de produção na Hostinger (executorId: `codex-will`):** o Caddy publica vitrine Next.js, API NestJS e Admin Vite no mesmo hostname. O código-base é `1fdb57b`, com ajustes locais de implantação aplicados na VPS e sem push. PostgreSQL e Portainer permanecem privados. A base local e o storage persistente foram migrados e verificados. O login de produção exclui os atalhos de desenvolvimento e as duas contas afetadas receberam novas credenciais. Backups de banco e mídias ficam na VPS com acesso restrito. A etapa de publicação usa Compose e verificação da versão instalada. GitHub Actions continua desligado. Os testes e a localização dos arquivos de operação estão no [roadmap](./roadmap.md).
 
 - **11/12/2026 — Segunda rodada local: riscos residuais resolvidos antes da Etapa 2 (executorId: `deepseek-harness-will`):**
   - **Redis real (sem Docker):** Memurai 4.1.2 portátil, compatível com Redis 7.2.5, em `127.0.0.1:6389`; `RedisRateLimitStore` incrementou `1 → 2` preservando a janela. Novo teste `rate-limit.store.redis.spec.ts` roda somente com `REDIS_TEST_URL`, mantendo o CI padrão determinístico.

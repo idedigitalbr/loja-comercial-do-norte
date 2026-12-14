@@ -74,7 +74,7 @@
 - [x] Página de login
 - [x] Estrutura de autenticação e permissões
 - [x] Integração inicial entre o acesso da vitrine e do painel
-- [ ] Validação final dos acessos e permissões
+- [x] Validação final dos acessos e permissões (conta `idedigitalbr@gmail.com` configurada com papel `ADMIN` e validada em produção com login, sessão, consulta admin e logout)
 
 ### 2.3 — Painel administrativo
 
@@ -279,7 +279,8 @@
 - [x] Preparação inicial dos ambientes online
 - [x] Configuração inicial de acesso seguro por HTTPS
 - [ ] Confirmação do domínio oficial
-- [ ] Configurações técnicas finais — hospedagem, banco de dados, armazenamento, backups e monitoramento
+- [x] Configurações técnicas da Hostinger — hospedagem, banco, armazenamento, backups e monitoramento
+  - Publicados em 14/12/2026 no hostname autorizado: vitrine, API e Admin. Banco e mídia migrados e verificados. Testados catálogo, login, permissões e cotação em base isolada. [Evidências técnicas](../docs/roadmap.md)
 - [ ] Publicação da versão definitiva do site
 - [ ] Testes e conferências após a publicação
 

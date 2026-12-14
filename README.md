@@ -31,7 +31,17 @@ A sequência da migração (banco, framework, design system e entrega da cotaç�
 - `packages/api-client` — cliente HTTP tipado.
 - `prisma/` — schema, migrations e seed.
 - `site-comercial-do-norte-html-referencia/` — site HTML aprovado; **fonte visual oficial**.
+- `ops/hostinger/` — arquivos versionáveis da stack Docker (`compose.*.yaml`), `Caddyfile.integrated`, scripts de backup/checagem/reconciliação e manifesto SHA-256 da VPS Hostinger (sem segredos).
 - `docs/` — documentação oficial do projeto (memória, roadmap e complementos de segurança).
+
+## Produção (VPS Hostinger)
+
+- **URLs públicas:** `https://lojacomercialdonorte.suporteide.digital/` (Storefront), `/admin/` (Admin), `/api/v1/` (API) e `/storage/` (mídias).
+- **Stack Docker (`comercial-do-norte`):** 4 containers principais (`comercial-norte-storefront`, `comercial-norte-api`, `comercial-norte-admin`, `comercial-norte-postgres`) + Portainer local (`127.0.0.1:9443`), servidos via Caddy com HTTPS.
+- **Operação na VPS (`/opt/comercial-do-norte`):**
+  - Código-fonte em `/opt/comercial-do-norte/source`, mídias em `/opt/comercial-do-norte/storage`, segredos em `/opt/comercial-do-norte/secrets/` e backups em `/opt/comercial-do-norte/backups/`.
+  - Backup automático diário às 03:30 (`comercial-norte-backup.timer` / `ops/hostinger/backup.sh`) e checagem de saúde a cada 5 minutos (`comercial-norte-check-infra.timer` / `ops/hostinger/check-infra.sh`).
+  - Atualização: validar CI no GitHub Actions, atualizar `source` na VPS, reconstruir/subir via Compose com backup prévio. Rollback: voltar à tag/imagem anterior e, se necessário, restaurar o dump de `/opt/comercial-do-norte/backups/`.
 
 ## Documentação — leia nesta ordem
 

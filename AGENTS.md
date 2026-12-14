@@ -28,5 +28,14 @@ Quadro único: [Project 3](https://github.com/orgs/idedigitalbr/projects/3), rep
 1. Consulte a Issue e dependências Blocked by no GitHub Issues / Project 3 antes de iniciar.
 2. Identifique ferramenta/operador/modelo confirmado em `scripts/agents/executors.json`. Use `executorId`, não nome genérico.
 3. O progresso e encerramento de tarefas são registrados diretamente na Issue correspondente através de comentários estruturados e na atualização de status no Project 3.
-4. Não altere infraestrutura, não execute migrations destrutivas (`migrate reset`) e nunca execute restaurações no banco Neon de produção sem autorização explícita.
+4. Não altere infraestrutura, não execute migrations destrutivas (`migrate reset`) e nunca execute restaurações no banco de produção sem autorização explícita.
 5. Ao concluir uma entrega: registre commits na `main`, testes executados e status final na Issue, mantendo o histórico limpo e auditável no GitHub.
+
+## Ambiente de produção e continuidade (VPS Hostinger)
+
+- **Projeto local:** `D:\.GITHUB\sistemas\loja-comercial-do-norte` (branch `main`).
+- **Repositório GitHub:** `https://github.com/idedigitalbr/loja-comercial-do-norte` (CI ativo em `.github/workflows/ci.yml`, sem auto-deploy destrutivo).
+- **Produção:** `https://lojacomercialdonorte.suporteide.digital/` (Vitrine), `/admin/` (Admin React/Vite), `/api/v1/` (API NestJS) e `/storage/` (mídias persistentes).
+- **VPS Hostinger (`189.12.124.12`):** arquivos operacionais em `/opt/comercial-do-norte` (espelhados sem segredos em `ops/hostinger/`). Stack Docker `comercial-do-norte` (`storefront`, `api`, `admin`, `postgres`) + `comercial-norte-portainer` (local em `127.0.0.1:9443`), proxy reverso Caddy (`ops/hostinger/Caddyfile.integrated`).
+- **Volumes persistentes e segredos na VPS:** banco PostgreSQL no volume Docker `postgres`, mídias em `/opt/comercial-do-norte/storage`, segredos apenas em `/opt/comercial-do-norte/secrets/` (nunca versionados) e backups em `/opt/comercial-do-norte/backups/` (`comercial-norte-backup.timer` diário às 03:30 e `comercial-norte-check-infra.timer` a cada 5 min).
+- **Atualização e rollback na VPS:** atualizar `/opt/comercial-do-norte/source` via `git pull` na `main`, validar manifesto/config e subir com `docker compose -f compose.infra.yaml -f compose.storefront.yaml -f compose.app.yaml up -d --build --wait` (ou `ops/reconcile-release.sh` para reconciliar a release marcada). Para rollback, retornar ao commit/imagem anterior e restaurar backup em `/opt/comercial-do-norte/backups/<stamp>/` apenas se houver alteração de dados/schema.
