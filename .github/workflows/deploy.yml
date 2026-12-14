@@ -1,0 +1,146 @@
+name: Deploy VPS Hostinger
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force_services:
+        description: "Serviços para rebuild (auto, all, none ou lista separada por vírgula)"
+        required: false
+        default: "auto"
+        type: string
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy automático para VPS Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main') ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main')
+
+    steps:
+      - name: Validar parâmetros e segredos de deploy
+        id: meta
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_SHA: ${{ github.sha }}
+          INPUT_SERVICES: ${{ github.event.inputs.force_services || 'auto' }}
+        run: |
+          set -euo pipefail
+          for req in VPS_HOST VPS_USER VPS_PORT VPS_SSH_KNOWN_HOSTS VPS_SSH_PRIVATE_KEY; do
+            if [ -z "${!req:-}" ]; then
+              echo "Missing required secret: $req" >&2
+              exit 1
+            fi
+          done
+
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            TARGET_SHA="$WORKFLOW_RUN_SHA"
+            FORCE_SERVICES="auto"
+          else
+            TARGET_SHA="$DISPATCH_SHA"
+            FORCE_SERVICES="$INPUT_SERVICES"
+          fi
+
+          if ! [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid TARGET_SHA: $TARGET_SHA" >&2
+            exit 1
+          fi
+
+          if ! [[ "$FORCE_SERVICES" =~ ^(auto|all|none|(storefront|api|admin)(,(storefront|api|admin))*)$ ]]; then
+            echo "Invalid FORCE_SERVICES: $FORCE_SERVICES" >&2
+            exit 1
+          fi
+
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          echo "force_services=$FORCE_SERVICES" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar SSH dedicado com verificação estrita de host
+        env:
+          VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$VPS_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+          ssh-keygen -lf "$HOME/.ssh/known_hosts"
+
+      - name: Executar deploy versionado na VPS (backup, build seletivo e rollback automático)
+        id: remote_deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          TARGET_SHA: ${{ steps.meta.outputs.target_sha }}
+          FORCE_SERVICES: ${{ steps.meta.outputs.force_services }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -p "$VPS_PORT" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o ConnectTimeout=15 \
+            "${VPS_USER}@${VPS_HOST}" \
+            "sudo -n /opt/comercial-do-norte/ops/deploy-release.sh ${TARGET_SHA} ${FORCE_SERVICES}"
+
+      - name: Validar produção via HTTPS (Vitrine, Admin, API e Catálogo)
+        run: |
+          set -euo pipefail
+          domain="https://comercialdonorte.com.br"
+          ua="Mozilla/5.0 (compatible; GitHubActionsDeployCheck/1.0)"
+          for route in "/" "/compras" "/marcas" "/cotacao" "/admin/"; do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' -A "$ua" --max-time 15 "${domain}${route}")"
+            echo "GET ${route} -> HTTP ${code}"
+            test "$code" = "200"
+          done
+          curl -fsS -A "$ua" --max-time 15 "${domain}/api/v1/health" | jq -e '.status == "ok" and .database == "up"' >/dev/null
+          curl -fsS -A "$ua" --max-time 15 "${domain}/api/v1/catalog/products?limit=1" | jq -e '(if type == "array" then length else (.items | length) end) > 0' >/dev/null
+          echo "All external HTTPS validations passed."
+
+      - name: Limpar chave SSH temporária
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key"
+
+      - name: Registrar resumo do deploy
+        if: always()
+        env:
+          TARGET_SHA: ${{ steps.meta.outputs.target_sha }}
+          FORCE_SERVICES: ${{ steps.meta.outputs.force_services }}
+          DEPLOY_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Deploy VPS Hostinger"
+            echo ""
+            echo "- **Status:** \`${DEPLOY_STATUS}\`"
+            echo "- **Commit SHA:** \`${TARGET_SHA}\`"
+            echo "- **Estratégia:** \`${FORCE_SERVICES}\`"
+            echo "- **Domínio principal:** https://comercialdonorte.com.br/"
+            echo "- **Admin:** https://comercialdonorte.com.br/admin/"
+          } >> "$GITHUB_STEP_SUMMARY"

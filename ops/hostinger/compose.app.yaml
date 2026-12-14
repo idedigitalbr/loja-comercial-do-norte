@@ -1,16 +1,16 @@
 name: comercial-do-norte
 services:
   storefront:
-    image: comercial-norte-storefront:1fdb57b-integrated
+    image: comercial-norte-storefront:${STOREFRONT_TAG:-1fdb57b-integrated}
     build:
       args:
         NEXT_PUBLIC_ADMIN_URL: https://comercialdonorte.com.br/admin/
         NEXT_PUBLIC_SITE_URL: https://comercialdonorte.com.br
-        NEXT_PUBLIC_DEPLOY_VERSION: "1fdb57b"
+        NEXT_PUBLIC_DEPLOY_VERSION: "${STOREFRONT_TAG:-1fdb57b}"
     environment:
       API_URL: http://api:3000
   api:
-    image: comercial-norte-api:1fdb57b
+    image: comercial-norte-api:${API_TAG:-1fdb57b}
     container_name: comercial-norte-api
     build:
       context: ./source
@@ -40,7 +40,7 @@ services:
         max-size: 10m
         max-file: "3"
   admin:
-    image: comercial-norte-admin:1fdb57b
+    image: comercial-norte-admin:${ADMIN_TAG:-1fdb57b}
     container_name: comercial-norte-admin
     build:
       context: ./source

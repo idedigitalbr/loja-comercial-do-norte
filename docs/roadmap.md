@@ -1,5 +1,10 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+- **14/12/2026 — CI/CD automático para VPS Hostinger implementado:**
+  - [x] **Fluxo automático (`CI` → `Deploy VPS Hostinger`):** `.github/workflows/deploy.yml` dispara somente após conclusão `success` do `CI` em pushes na `main` (PRs nunca publicam em produção). Concorrência exclusiva (`production-deploy`) e `flock` na VPS impedem publicações simultâneas.
+  - [x] **Autenticação dedicada:** chave Ed25519 exclusiva para o GitHub Actions adicionada em `/home/dev/.ssh/authorized_keys` (preservando senha e chaves existentes), com verificação estrita do host (`VPS_SSH_KNOWN_HOSTS`) e regra sudo restrita apenas a `/opt/comercial-do-norte/ops/deploy-release.sh *`.
+  - [x] **Deploy seletivo e rollback (`ops/hostinger/deploy-release.sh`):** executa `./ops/backup.sh` antes da mudança, detecta quais serviços mudaram (`storefront`, `api`, `admin`), roda `prisma migrate deploy` apenas se `prisma/migrations/` mudou, reconstrói/recria só o necessário versionado pelo commit SHA (`ops/current-release.env`), valida health checks locais e HTTPS em `https://comercialdonorte.com.br/` e realiza rollback automático (`ops/previous-release.env`) se falhar. Guia completo em [`ops/hostinger/README.md`](../ops/hostinger/README.md).
+
 - **14/12/2026 — Domínio oficial `comercialdonorte.com.br` ativado como principal:**
   - [x] **DNS e TLS:** `comercialdonorte.com.br` resolve via Cloudflare para a VPS (`189.12.124.12`); `www.comercialdonorte.com.br` não existe no DNS atual (`NXDOMAIN`). Caddy configurado em `ops/hostinger/Caddyfile.integrated` para `comercialdonorte.com.br` e `lojacomercialdonorte.suporteide.digital` (alternativo), com certificado HTTPS emitido e validado.
   - [x] **Origens e Storefront:** `APP_ORIGIN` e `ADMIN_ORIGIN` atualizados para `https://comercialdonorte.com.br`; Storefront reconstruído com `NEXT_PUBLIC_ADMIN_URL=https://comercialdonorte.com.br/admin/` e `NEXT_PUBLIC_SITE_URL=https://comercialdonorte.com.br`.

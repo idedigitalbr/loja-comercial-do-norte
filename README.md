@@ -41,7 +41,7 @@ A sequência da migração (banco, framework, design system e entrega da cotaç�
 - **Operação na VPS (`/opt/comercial-do-norte`):**
   - Código-fonte em `/opt/comercial-do-norte/source`, mídias em `/opt/comercial-do-norte/storage`, segredos em `/opt/comercial-do-norte/secrets/` e backups em `/opt/comercial-do-norte/backups/`.
   - Backup automático diário às 03:30 (`comercial-norte-backup.timer` / `ops/hostinger/backup.sh`) e checagem de saúde a cada 5 minutos (`comercial-norte-check-infra.timer` / `ops/hostinger/check-infra.sh`).
-  - Atualização: validar CI no GitHub Actions, atualizar `source` na VPS, reconstruir/subir via Compose com backup prévio. Rollback: voltar à tag/imagem anterior e, se necessário, restaurar o dump de `/opt/comercial-do-norte/backups/`.
+  - **CI/CD automático:** todo push na `main` passa pelo `CI` (`.github/workflows/ci.yml`) e, se aprovado, dispara automaticamente o deploy seletivo para a VPS via `.github/workflows/deploy.yml` (backup prévio, build apenas dos serviços alterados com tag do commit SHA, healthcheck e rollback automático). Guia completo em [`ops/hostinger/README.md`](ops/hostinger/README.md).
 
 ## Documentação — leia nesta ordem
 

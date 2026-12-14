@@ -281,6 +281,7 @@
 - [x] Confirmação do domínio oficial (`https://comercialdonorte.com.br/` configurado com HTTPS, `APP_ORIGIN`/`ADMIN_ORIGIN` ajustados e validado ao vivo; `lojacomercialdonorte.suporteide.digital` mantido como alternativa)
 - [x] Configurações técnicas da Hostinger — hospedagem, banco, armazenamento, backups e monitoramento
   - Publicados em 14/12/2026 no hostname autorizado: vitrine, API e Admin. Banco e mídia migrados e verificados. Testados catálogo, login, permissões e cotação em base isolada. [Evidências técnicas](../docs/roadmap.md)
+- [x] Esteira CI/CD automática (GitHub Actions `CI` -> `Deploy VPS Hostinger` com chave SSH dedicada, backup prévio, build seletivo por SHA e rollback automático)
 - [ ] Publicação da versão definitiva do site
 - [ ] Testes e conferências após a publicação
 
