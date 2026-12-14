@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module';
 import { configureApp, loadEnvironment } from '../../main';
 import { PrismaService } from '../database/prisma.service';
+import { resetPublicRateLimit } from '../../common/security/public-rate-limit.guard';
 
 describe('Customer account API', () => {
   let app: INestApplication;
@@ -98,5 +99,20 @@ describe('Customer account API', () => {
       .get('/api/v1/account/orders/order-that-does-not-belong')
       .set('Cookie', cookies);
     expect(response.status).toBe(404);
+  });
+
+  it('rate limits password changes to five attempts per minute per IP', async () => {
+    resetPublicRateLimit();
+    const attempts = [];
+    for (let i = 0; i < 6; i += 1) {
+      attempts.push(await request(app.getHttpServer())
+        .patch('/api/v1/account/password')
+        .set('Cookie', cookies)
+        .send({ currentPassword: 'wrong-current-password', newPassword: 'NovaSenha123!' }));
+    }
+
+    expect(attempts.slice(0, 5).every((response) => response.status !== 429)).toBe(true);
+    expect(attempts[5].status).toBe(429);
+    resetPublicRateLimit();
   });
 });

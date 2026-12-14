@@ -91,6 +91,12 @@ export class CreateCrmLeadDto {
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(1024)
+  sessionToken?: string;
+
+  @SanitizeText({ emptyToUndefined: true })
+  @IsOptional()
+  @IsString()
   @MaxLength(80)
   publicId?: string;
 

@@ -99,6 +99,7 @@ export const NORT_VISITOR_COOKIE_KEY = 'cn_nort_visitor_id';
 
 export type StoredNortSession = {
   publicId: string;
+  sessionToken?: string;
   step: BotStep;
   customerName: string;
   customerPhone: string;
@@ -107,6 +108,26 @@ export type StoredNortSession = {
   messages: ChatMessage[];
   updatedAt: number;
 };
+
+type StoredVisitorIdentity = { publicId: string; sessionToken?: string };
+
+function loadStoredVisitorIdentity(): StoredVisitorIdentity | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(NORT_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.publicId !== 'string' || !parsed.publicId) return null;
+    return {
+      publicId: parsed.publicId,
+      ...(typeof parsed.sessionToken === 'string' && parsed.sessionToken
+        ? { sessionToken: parsed.sessionToken }
+        : {}),
+    };
+  } catch {
+    return null;
+  }
+}
 
 function getOrCreateVisitorPublicId(): string {
   if (typeof window === 'undefined') return 'lead-ssr';
@@ -118,22 +139,13 @@ function getOrCreateVisitorPublicId(): string {
     const existingRaw = window.localStorage.getItem(NORT_SESSION_STORAGE_KEY);
     if (existingRaw) {
       const parsed = JSON.parse(existingRaw);
-      if (parsed && typeof parsed.publicId === 'string' && parsed.publicId) {
-        return parsed.publicId;
-      }
+      if (parsed && typeof parsed.publicId === 'string' && parsed.publicId) return parsed.publicId;
     }
   } catch {
     // Ignora erro de leitura
   }
 
-  const generated = `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  try {
-    const maxAge = 60 * 60 * 24 * 365;
-    document.cookie = `${NORT_VISITOR_COOKIE_KEY}=${encodeURIComponent(generated)}; path=/; max-age=${maxAge}; SameSite=Lax`;
-  } catch {
-    // Ignora erro de cookie
-  }
-  return generated;
+  return `lead-${window.crypto.randomUUID()}`;
 }
 
 function loadStoredNortSession(): StoredNortSession | null {
@@ -163,14 +175,6 @@ function saveStoredNortSession(session: StoredNortSession): void {
     window.localStorage.setItem(NORT_SESSION_STORAGE_KEY, JSON.stringify(session));
   } catch {
     // Ignora erro de quota
-  }
-  if (session.publicId) {
-    try {
-      const maxAge = 60 * 60 * 24 * 365;
-      document.cookie = `${NORT_VISITOR_COOKIE_KEY}=${encodeURIComponent(session.publicId)}; path=/; max-age=${maxAge}; SameSite=Lax`;
-    } catch {
-      // Ignora erro de cookie
-    }
   }
 }
 
@@ -491,6 +495,7 @@ export function NortChatFloating({
 
   // Etapas e estado do atendimento
   const [visitorPublicId, setVisitorPublicId] = useState<string>('lead-init');
+  const [crmSessionToken, setCrmSessionToken] = useState<string | undefined>();
   const [step, setStep] = useState<BotStep>('IDENTIFY');
   const [isTyping, setIsTyping] = useState(false);
   const [interactiveReady, setInteractiveReady] = useState(false);
@@ -825,8 +830,10 @@ export function NortChatFloating({
 
   // Inicialização e recuperação de sessão e tickets
   useEffect(() => {
-    const pubId = getOrCreateVisitorPublicId();
+    const storedIdentity = loadStoredVisitorIdentity();
+    const pubId = storedIdentity?.publicId || getOrCreateVisitorPublicId();
     setVisitorPublicId(pubId);
+    setCrmSessionToken(storedIdentity?.sessionToken);
 
     const storedTickets = loadStoredTickets();
     const storedActiveId = getActiveTicketId();
@@ -912,8 +919,10 @@ export function NortChatFloating({
     }
 
     // Backend CRM restore fallback
-    if (typeof window !== 'undefined' && document.cookie.includes(NORT_VISITOR_COOKIE_KEY)) {
-      void fetch(`/api/v1/crm/leads/session?publicId=${encodeURIComponent(pubId)}`)
+    if (storedIdentity?.sessionToken) {
+      void fetch(`/api/v1/crm/leads/session?publicId=${encodeURIComponent(pubId)}`, {
+        headers: { Authorization: `Bearer ${storedIdentity.sessionToken}` },
+      })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.found && data.lead && data.lead.customerName) {
@@ -984,6 +993,7 @@ export function NortChatFloating({
 
     saveStoredNortSession({
       publicId: visitorPublicId || getOrCreateVisitorPublicId(),
+      ...(crmSessionToken ? { sessionToken: crmSessionToken } : {}),
       step,
       customerName: customerName.trim(),
       customerPhone,
@@ -992,7 +1002,7 @@ export function NortChatFloating({
       messages,
       updatedAt: Date.now(),
     });
-  }, [visitorPublicId, step, customerName, customerPhone, selectedStore, chosenSubject, messages]);
+  }, [visitorPublicId, crmSessionToken, step, customerName, customerPhone, selectedStore, chosenSubject, messages]);
 
   // Ao abrir o chat pela primeira vez:
   useEffect(() => {
@@ -1056,11 +1066,12 @@ export function NortChatFloating({
     const activePublicId = visitorPublicId || getOrCreateVisitorPublicId();
     try {
       const curTicket = tickets.find((t) => t.id === activeTicketId);
-      await fetch('/api/v1/crm/leads', {
+      const response = await fetch('/api/v1/crm/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           publicId: activePublicId,
+          ...(crmSessionToken ? { sessionToken: crmSessionToken } : {}),
           customerName: leadData.name,
           customerPhone: leadData.phone,
           customerEmail: customerEmail.trim() || undefined,
@@ -1082,6 +1093,22 @@ export function NortChatFloating({
           },
         }),
       });
+      if (response.ok) {
+        const data = await response.json();
+        if (typeof data?.publicId === 'string' && typeof data?.sessionToken === 'string') {
+          setVisitorPublicId(data.publicId);
+          setCrmSessionToken(data.sessionToken);
+          const current = loadStoredNortSession();
+          try {
+            window.localStorage.setItem(
+              NORT_SESSION_STORAGE_KEY,
+              JSON.stringify({ ...current, publicId: data.publicId, sessionToken: data.sessionToken }),
+            );
+          } catch {
+            // Ignora erro de quota
+          }
+        }
+      }
     } catch {
       // Ignora falha de rede
     }

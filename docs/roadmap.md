@@ -895,3 +895,10 @@ Execução encerrada para conservar a franquia. Código e scripts recuperados pr
   - **Gestão de Tickets & Determinismo sem IA:** Módulo em `apps/storefront/lib/nort-tickets.ts` com numeração sequencial (`Ticket #000101`), títulos autogerados por heurísticas e regras estritas sem uso de LLM, e Trilha de Eventos (Audit Trail) gravada estruturadamente e sincronizada com o endpoint de leads do MiniCRM (`/api/v1/crm/leads`).
   - **Simulação de Digitação Humana:** Calibragem lenta proporcional ao tamanho da mensagem (0.8s a 4.0s com jitter e pausas de respiração) e indicador animado de 3 pontinhos ondulantes.
   - **Validação Local:** 13/13 testes unitários de ponta a ponta aprovados no storefront (`nort-chat-floating.spec.tsx`), 11/11 testes do serviço CRM aprovados (`crm.service.spec.ts`) e typecheck limpo em `storefront` e `api`.
+
+
+## Retomada de seguran?a CRM/Admin ? 14/12/2026
+
+- Corrigido acesso p?blico ao hist?rico CRM com token HMAC-SHA256 expir?vel vinculado ao UUID. GET usa Authorization Bearer; atualiza??es POST levam o token no corpo. Resposta p?blica seleciona campos e mascara telefone. PATCH de senha limitado a 5 tentativas/minuto/IP. Admin adiciona CSP frame-ancestors, X-Frame-Options DENY, Permissions-Policy e executa nginx -t na imagem.
+- Testes no checkout main: API 20/20, chat 23/23, Admin 58/58, E2E safety 4/4 e E2E isolado 10/10. Lint, typecheck, typecheck:seed, pnpm audit --prod e build passaram. O build Docker/nginx requer valida??o no CI remoto.
+- A revis?o ampla anterior j? registra DTOs, sanitiza??o HTML contextual, autentica??o/RBAC, uploads e controles operacionais; esta retomada n?o repetiu uma auditoria campo a campo de todos os formul?rios. CI, push/deploy e valida??o ao vivo desta corre??o permanecem pendentes. Nenhum dado de produ??o foi alterado.

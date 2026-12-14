@@ -1,9 +1,11 @@
-import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { LeadStage, Prisma } from '@prisma/client';
-import { normalizePhoneDigits, sanitizePlainText } from '../../common/security/input-sanitization';
+import { sanitizePlainText } from '../../common/security/input-sanitization';
 import { PrismaService } from '../database/prisma.service';
 import { AddLeadNoteDto, CreateCrmLeadDto, ListCrmLeadsQueryDto } from './crm.types';
 import { formatQuoteLeadSubject, mapQuoteStatusToLeadStage, resolveStoreFromQuote } from './quote-lead-sync';
+import { verifyCrmSessionToken } from './crm-session-token';
 
 const leadInclude = {
   leadNotes: {
@@ -50,10 +52,10 @@ export class CrmService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async createLead(input: CreateCrmLeadDto) {
-    const cleanPublicId = input.publicId ? sanitizePlainText(input.publicId) : '';
-    const publicId =
-      cleanPublicId ||
-      `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const suppliedPublicId = input.publicId ? sanitizePlainText(input.publicId) : '';
+    const validPublicId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suppliedPublicId);
+    const hasAuthorizedSession = validPublicId && verifyCrmSessionToken(input.sessionToken, suppliedPublicId);
+    const publicId = hasAuthorizedSession ? suppliedPublicId : randomUUID();
     const customerName = sanitizePlainText(input.customerName);
     const customerPhone = sanitizePlainText(input.customerPhone);
     const customerEmail = input.customerEmail ? sanitizePlainText(input.customerEmail).toLowerCase() : null;
@@ -62,28 +64,21 @@ export class CrmService {
     const subject = sanitizePlainText(input.subject);
     const notes = input.notes ? sanitizePlainText(input.notes, { multiline: true }) : null;
     const conversationLog = input.conversationLog ?? [];
-    const incomingPhoneDigits = normalizePhoneDigits(customerPhone);
 
     try {
-      // Se já existe um lead para esta sessão (publicId), só atualiza se o telefone normalizado coincidir (previne IDOR)
-      if (cleanPublicId && typeof this.prisma.crmLead.findUnique === 'function') {
+      // Só consulta um lead existente depois de validar o token vinculado ao publicId.
+      if (hasAuthorizedSession && typeof this.prisma.crmLead.findUnique === 'function') {
         const existing = await this.prisma.crmLead.findUnique({
           where: { publicId },
         });
         if (existing) {
-          if (normalizePhoneDigits(existing.customerPhone) !== incomingPhoneDigits) {
-            throw new ForbiddenException('LEAD_SESSION_MISMATCH');
-          }
           return await this.prisma.crmLead.update({
             where: { publicId },
             data: {
-              customerName,
-              customerPhone,
+              customerName, customerPhone,
               customerEmail: customerEmail || existing.customerEmail,
-              preferredStore,
-              storeId: storeId || existing.storeId,
-              subject,
-              notes: notes || existing.notes,
+              preferredStore, storeId: storeId || existing.storeId,
+              subject, notes: notes || existing.notes,
               conversationLog: (conversationLog ?? []) as unknown as Prisma.InputJsonValue,
             },
             include: leadInclude,
@@ -110,15 +105,11 @@ export class CrmService {
 
       return created;
     } catch (error) {
-      if (error instanceof ForbiddenException) throw error;
       this.logger.warn(`Prisma lead save failed, falling back to in-memory store: ${(error as Error).message}`);
-      const existingMem = Array.from(this.memoryLeads.values()).find(
-        (l) => l.publicId === publicId
-      );
+      const existingMem = hasAuthorizedSession
+        ? Array.from(this.memoryLeads.values()).find((l) => l.publicId === publicId)
+        : undefined;
       if (existingMem) {
-        if (normalizePhoneDigits(existingMem.customerPhone) !== incomingPhoneDigits) {
-          throw new ForbiddenException('LEAD_SESSION_MISMATCH');
-        }
         existingMem.customerName = customerName;
         existingMem.customerPhone = customerPhone;
         existingMem.preferredStore = preferredStore;
@@ -129,7 +120,7 @@ export class CrmService {
         return existingMem;
       }
       const fallback: InMemoryLead = {
-        id: `local-${Date.now()}`,
+        id: randomUUID(),
         publicId,
         customerName,
         customerPhone,
@@ -150,9 +141,9 @@ export class CrmService {
     }
   }
 
-  async getLeadSession(params: { publicId?: string; phone?: string }) {
+  async getLeadSession(params: { publicId?: string; sessionToken?: string }) {
     const cleanPublicId = params.publicId?.trim();
-    const cleanPhone = params.phone?.replace(/\D/g, '');
+    if (!cleanPublicId || !verifyCrmSessionToken(params.sessionToken, cleanPublicId)) return null;
 
     try {
       if (cleanPublicId && typeof this.prisma.crmLead.findUnique === 'function') {
@@ -162,28 +153,12 @@ export class CrmService {
         if (byPublicId) return byPublicId;
       }
 
-      if (cleanPhone && cleanPhone.length >= 8 && typeof this.prisma.crmLead.findMany === 'function') {
-        const matches = await this.prisma.crmLead.findMany({
-          where: {
-            customerPhone: { contains: cleanPhone.slice(-8) },
-          },
-          orderBy: { updatedAt: 'desc' },
-          take: 1,
-        });
-        if (matches.length > 0) return matches[0];
-      }
     } catch {
       // Fallback para memória
     }
 
     if (cleanPublicId) {
       const mem = Array.from(this.memoryLeads.values()).find((l) => l.publicId === cleanPublicId);
-      if (mem) return mem;
-    }
-    if (cleanPhone && cleanPhone.length >= 8) {
-      const mem = Array.from(this.memoryLeads.values()).find((l) =>
-        l.customerPhone.replace(/\D/g, '').endsWith(cleanPhone.slice(-8))
-      );
       if (mem) return mem;
     }
     return null;

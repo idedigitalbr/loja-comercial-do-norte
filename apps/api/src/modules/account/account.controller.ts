@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, 
 import type { Request } from 'express';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { SessionGuard } from '../auth/guards/session.guard';
+import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AccountService } from './account.service';
 import { AddFavoriteDto, AccountOrdersQueryDto, ChangePasswordDto, CreateAddressDto, UpdateAddressDto, UpdateProfileDto } from './account.dto';
 
@@ -73,6 +74,8 @@ export class AccountController {
   }
 
   @Patch('password')
+  @UseGuards(PublicRateLimitGuard)
+  @PublicRateLimit({ limit: 5, windowMs: 60_000 })
   password(@Req() request: AuthenticatedRequest, @Body() body: ChangePasswordDto) {
     return this.accountService.changePassword(request.user.id, body.currentPassword, body.newPassword);
   }

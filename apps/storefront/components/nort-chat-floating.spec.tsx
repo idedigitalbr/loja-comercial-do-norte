@@ -46,6 +46,24 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     document.documentElement.style.overflow = '';
   });
 
+  it('recupera CRM somente com token salvo e envia o token no header de autorização', async () => {
+    window.localStorage.setItem(
+      'cn_nort_chat_session_v1',
+      JSON.stringify({ publicId: 'lead-known', sessionToken: 'signed-token' }),
+    );
+    render(<NortChatFloating />);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/v1/crm/leads/session?publicId=lead-known',
+      { headers: { Authorization: 'Bearer signed-token' } },
+    );
+  });
+
   it('inicia com o botão flutuante sólido e o balão de prévia oculto até o timer de 15s', () => {
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
@@ -205,7 +223,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     expect(screen.getByPlaceholderText('(91) 99999-9999')).toBeDefined();
   });
 
-  it('conduz o fluxo completo passo a passo com pausas humanas de digitação e só exibe as opções de serviço após escolher a unidade', () => {
+  it('conduz o fluxo completo passo a passo com pausas humanas de digitação e só exibe as opções de serviço após escolher a unidade', async () => {
     vi.useFakeTimers();
     render(<NortChatFloating whatsapp="5591983440880" />);
 
@@ -289,11 +307,22 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     expect(screen.getByText(/preciso tirar dúvidas de faturamento e pagamento/i)).toBeDefined();
 
     // Seleciona "Quero solicitar uma cotação de produtos" -> registra lead no CRM e abre WhatsApp
+    vi.mocked(global.fetch).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ publicId: 'lead-server-id', sessionToken: 'signed-session-token' }),
+    } as Response);
     fireEvent.click(screen.getByText(/quero solicitar uma cotação de produtos/i));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/v1/crm/leads',
       expect.objectContaining({ method: 'POST' })
     );
+    const storedSession = JSON.parse(window.localStorage.getItem('cn_nort_chat_session_v1') || '{}');
+    expect(storedSession).toMatchObject({ publicId: 'lead-server-id', sessionToken: 'signed-session-token' });
+    expect(document.cookie).not.toContain('signed-session-token');
     expect(window.open).toHaveBeenCalledWith(
       expect.stringContaining('https://wa.me/5591983440880?text='),
       '_blank',

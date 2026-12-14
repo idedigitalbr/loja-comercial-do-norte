@@ -18,5 +18,6 @@ RUN pnpm --filter admin build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 COPY apps/admin/nginx.conf /etc/nginx/conf.d/default.conf
+RUN nginx -t
 COPY --from=build /workspace/apps/admin/dist /usr/share/nginx/html/admin
 EXPOSE 8080
