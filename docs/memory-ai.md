@@ -1,5 +1,12 @@
 # MEMORY AI — COMERCIAL DO NORTE
 
+## Atualização de integração — 14/12/2026
+
+- Seis pacotes especializados foram integrados sem conflitos à `main` local: DB/CRM `86b6884`, Backend/LGPD `bcf68d9`, Segurança `0ae11ab`, Storefront/Admin `cbce3f8`, SEO/performance `7c70b0f` e QA `eb66d9d`. A base `627bc5a` já continha a primeira tranche SEO/infra e o commit `f471e4a` é ancestral dela.
+- Typecheck e lint do monorepo passaram; Admin 60/60 e Storefront 351/351 passaram. O build produziu com sucesso API, Admin e Storefront, embora o processo Turbo não tenha encerrado naturalmente no ambiente local. A suíte monorepo parou ao tentar conectar ao PostgreSQL local ausente em `127.0.0.1:55432`; aguardar CI com PostgreSQL efêmero antes do deploy.
+- Ainda não houve push ou publicação nesta integração. A linha de produção continua na release anterior até CI/CD e smoke pós-deploy. A migração nova é aditiva (seis índices), mas sua execução deve ser comprovada no banco efêmero do CI antes do deploy; CD já exige CI verde e cria backup prévio.
+- SMTP de produção permanece desligado; recuperação de senha não deve ser apresentada como disponível até configurar SMTP real. Anonimização de conta segue desligada até validação jurídica/retencional. Dados comerciais oficiais, aprovação legal, acessos Google e homologação comercial dependem do responsável/cliente.
+
 > **Documento canônico de contexto e decisões do projeto** — atualizado em **14/12/2026**.
 > Leitura obrigatória para qualquer agente de IA ou desenvolvedor antes de planejar, implementar ou revisar alterações.
 > Repositório: `https://github.com/idedigitalbr/loja-comercial-do-norte`.

@@ -1,5 +1,12 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+## 14/12/2026 — Integração da segunda onda (local; publicação pendente)
+
+- Integrados sem conflitos à `main` local seis commits: DB/CRM `86b6884`, API/LGPD `bcf68d9`, segurança/cotações `0ae11ab`, Storefront/Admin `cbce3f8`, SEO/performance `7c70b0f` e QA `eb66d9d`. A primeira tranche SEO, Caddy 308 e URL do editor já estava em `627bc5a`; `f471e4a` faz parte da ancestralidade dessa base.
+- `pnpm typecheck` e `pnpm lint` passaram. Admin: 19 arquivos/60 testes; Storefront: 71 arquivos/351 testes. Build API/Admin/Storefront alcançou todas as tarefas com sucesso; o runner Turbo ficou sem encerrar naturalmente após listar os resultados.
+- `pnpm test` global foi bloqueado pela ausência de PostgreSQL local em `127.0.0.1:55432`; Docker CLI também não está disponível. O workflow CI usa PostgreSQL efêmero, executa `prisma migrate deploy`, testes, backup/restore, E2E e build; somente após CI verde dispara CD com backup prévio e rollback automático. Não marcar os itens como publicados antes dessa execução e do smoke pós-deploy.
+- Produção não foi alterada nesta etapa. Itens jurídicos/comerciais, SMTP real, acessos Google e aprovação de dados oficiais continuam dependências externas; NetBird segue adiado. Para a medição SEO já disponível na produção anterior: Home mobile Lighthouse 72, LCP 3,1 s, TBT 880 ms e CLS 0,006; dados de campo CrUX não estavam disponíveis. Repetir em produção após deploy e manter laboratório separado de campo.
+
 - **14/12/2026 — SSL e redirecionamento 308 de `www.comercialdonorte.com.br` configurados (erro 525 resolvido):**
   - [x] **Diagnóstico e correção no Caddy (`189.12.124.12`):** CNAME `www` ativo na Cloudflare apontava para a origem, mas `/etc/caddy/Caddyfile` atendia apenas `comercialdonorte.com.br` e `lojacomercialdonorte.suporteide.digital` (falha TLS/SNI causando erro 525). Backup salvo em `/etc/caddy/Caddyfile.pre-www-redirect`, bloco `www.comercialdonorte.com.br` com `redir https://comercialdonorte.com.br{uri} 308` adicionado, validado com `caddy validate` e aplicado com `systemctl reload caddy` sem reiniciar containers (`ops/hostinger/Caddyfile.integrated` atualizado).
   - [x] **Certificado SSL automático:** emitido pela Let's Encrypt (`CN=www.comercialdonorte.com.br`, `O=Let's Encrypt, CN=YE1`, SAN `DNS:www.comercialdonorte.com.br`, válido `2026-12-14` a `2027-03-14`) via desafio ACME HTTP-01 com proxy Cloudflare ativo.

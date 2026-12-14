@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `ca88aaf` publicada na VPS Hostinger (`189.12.124.12`), site principal em `https://comercialdonorte.com.br/`
-**Worktree paralelo pendente:** `D:\.GITHUB\sistemas\loja-comercial-do-norte-seo` (branch `feat/seo-performance-comercial-do-norte`, commit `f471e4a`, pronto e sem conflitos de merge, mas ainda fora da `main` e da produção)
-**Última auditoria consolidada:** 14/12/2026 (coordenada pelo Orquestrador, somente leitura no código e em produção)
+**Estado da `main` / Produção:** `main` local contém a integração técnica até `eb66d9d`, ainda sem push; produção segue na release anterior até CI/CD concluir.
+**Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
+**Última atualização:** 14/12/2026, integração local validada parcialmente; publicação e verificação pós-deploy pendentes.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -33,6 +33,15 @@
 ---
 
 ## Resumo executivo e percentual real de conclusão
+
+### Atualização de execução — 14/12/2026
+
+- Integrados na `main` local, sem conflitos, os seis pacotes entregues: `86b6884` (DB/CRM), `bcf68d9` (API/LGPD), `0ae11ab` (segurança), `cbce3f8` (Storefront/Admin), `7c70b0f` (SEO/performance) e `eb66d9d` (QA). A base `627bc5a` já continha a primeira tranche SEO/Caddy; o trabalho original `f471e4a` já era ancestral dessa base.
+- Validação da integração: `pnpm typecheck` e `pnpm lint` aprovados; Admin **19 arquivos / 60 testes** e Storefront **71 arquivos / 351 testes** aprovados. `pnpm build` completou as seis tarefas de build com sucesso, mas o processo do runner não encerrou naturalmente neste ambiente. `pnpm test` global não completou porque o PostgreSQL local `127.0.0.1:55432` estava indisponível; a API e as migrations ainda precisam passar no CI com PostgreSQL efêmero antes de qualquer deploy. O CI do repositório aplica migrations em banco efêmero antes dos testes e só aciona CD após sucesso.
+- A versão publicada não mudou nesta etapa. Portanto, os percentuais de produção abaixo continuam sendo a linha de base anterior (**217/381 = 57,0%**); não representam o estado integrado local. O total de requisitos permanece **381** e só será recalculado após o CI/deploy e a revisão dos itens afetados, sem contar código local como publicado.
+- Bloqueios de cliente mantidos: aprovação de dados comerciais e jurídicos, homologação comercial, acesso Google/Search Console/Business Profile e escolha/autorização de serviços externos. NetBird permanece adiado. SMTP de produção segue desligado; os fluxos de recuperação ficam indisponíveis até a configuração real.
+
+---
 
 ### Contagem consolidada das 16 áreas (A até P)
 
