@@ -53,7 +53,8 @@ function sanitizeRedirectPath(raw: string | null): string {
   return trimmed;
 }
 
-const DEV_ACCOUNTS: DevAccount[] = [
+const showDevTools = process.env.NODE_ENV === 'development';
+const DEV_ACCOUNTS: DevAccount[] = showDevTools ? [
   {
     role: 'Administrador Geral',
     badge: 'ADMIN',
@@ -72,7 +73,7 @@ const DEV_ACCOUNTS: DevAccount[] = [
     password: 'cliente123456',
     type: 'cliente',
   },
-];
+] : [];
 
 export function AuthFlowCard() {
   const router = useRouter();
@@ -926,24 +927,26 @@ export function AuthFlowCard() {
             </button>
           )}
 
-          {step !== 'forgot_password' && (
+          {showDevTools && step !== 'forgot_password' && (
             <span aria-hidden="true" className="text-slate-400 select-none">
               |
             </span>
           )}
 
-          <button
-            className="inline-flex items-center gap-1.5 font-bold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-1 rounded-full transition shadow-xs cursor-pointer active:scale-95"
-            onClick={() => setShowDevModal(true)}
-            title="Abrir senhas e contas de teste (DEV)"
-            type="button"
-          >
-            <KeyRound className="size-3.5 text-amber-600" />
-            <span>Ver Senhas</span>
-            <span className="text-[9px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded-full bg-amber-200/90 text-amber-900">
-              DEV
-            </span>
-          </button>
+          {showDevTools && (
+            <button
+              className="inline-flex items-center gap-1.5 font-bold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-1 rounded-full transition shadow-xs cursor-pointer active:scale-95"
+              onClick={() => setShowDevModal(true)}
+              title="Abrir senhas e contas de teste (DEV)"
+              type="button"
+            >
+              <KeyRound className="size-3.5 text-amber-600" />
+              <span>Ver Senhas</span>
+              <span className="text-[9px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded-full bg-amber-200/90 text-amber-900">
+                DEV
+              </span>
+            </button>
+          )}
         </div>
 
         {/* SELOS DE SEGURANÇA E CONFIABILIDADE */}
@@ -968,7 +971,7 @@ export function AuthFlowCard() {
       {/* ========================================================== */}
       {/* MODAL DEV: VER SENHAS E ACESSO RÁPIDO                      */}
       {/* ========================================================== */}
-      {showDevModal && (
+      {showDevTools && showDevModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in"
           onClick={(e) => {

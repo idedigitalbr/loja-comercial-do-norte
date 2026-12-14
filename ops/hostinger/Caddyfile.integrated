@@ -1,0 +1,38 @@
+lojacomercialdonorte.suporteide.digital {
+	encode zstd gzip
+	log {
+		output file /var/log/comercial-do-norte/access.log {
+			roll_size 20MiB
+			roll_keep 7
+			roll_keep_for 168h
+		}
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
+	@apiRoot path /api /api/
+	redir @apiRoot /api/v1/health 308
+	@serverApi path /api/v1 /api/v1/* /storage /storage/*
+	handle @serverApi {
+		reverse_proxy 127.0.0.1:3101 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 45s
+			}
+		}
+	}
+	@adminRedirect path /admin
+	redir @adminRedirect /admin/ 308
+	handle /admin/* {
+		reverse_proxy 127.0.0.1:3102
+	}
+	reverse_proxy 127.0.0.1:3100 {
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 45s
+		}
+	}
+}

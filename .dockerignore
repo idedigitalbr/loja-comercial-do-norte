@@ -1,0 +1,39 @@
+# Secrets and machine-local configuration must never enter the build context.
+.env*
+**/.env*
+!.env.example
+**/.env.example
+
+# Source control, dependencies and generated outputs.
+.git
+**/.git
+**/node_modules
+**/.next
+**/dist
+**/build
+**/.turbo
+**/.vercel
+**/coverage
+**/test-results
+**/playwright-report
+
+# Local databases, backups, logs and developer tooling.
+.postgres-data
+backups
+*.sql
+*.dump
+*.bak
+*.backup
+*.log
+.codex
+.agents
+.tools
+.npm-cache
+.pnpm-local
+
+# User generated files are deployed separately from the storefront image.
+apps/api/storage
+apps/api/public/storage
+apps/storefront/public/storage
+storage
+uploads

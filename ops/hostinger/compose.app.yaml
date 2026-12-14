@@ -1,0 +1,61 @@
+name: comercial-do-norte
+services:
+  storefront:
+    image: comercial-norte-storefront:1fdb57b-integrated
+    build:
+      args:
+        NEXT_PUBLIC_ADMIN_URL: https://lojacomercialdonorte.suporteide.digital/admin/
+        NEXT_PUBLIC_DEPLOY_VERSION: "1fdb57b"
+    environment:
+      API_URL: http://api:3000
+  api:
+    image: comercial-norte-api:1fdb57b
+    container_name: comercial-norte-api
+    build:
+      context: ./source
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./secrets/api.env
+    ports:
+      - "127.0.0.1:3101:3000"
+    volumes:
+      - ./storage:/app/apps/api/storage
+    networks:
+      - web
+      - database
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(async r=>process.exit(r.ok&&(await r.json()).database==='up'?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 20s
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+  admin:
+    image: comercial-norte-admin:1fdb57b
+    container_name: comercial-norte-admin
+    build:
+      context: ./source
+      dockerfile: apps/admin/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3102:8080"
+    networks:
+      - web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/admin/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"

@@ -1,0 +1,20 @@
+name: comercial-norte-infra
+services:
+  portainer:
+    image: portainer/portainer-ce:lts
+    container_name: comercial-norte-portainer
+    restart: unless-stopped
+    command: ["--admin-password-file", "/run/secrets/portainer-admin"]
+    ports:
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - portainer:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./secrets/portainer-admin:/run/secrets/portainer-admin:ro
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  portainer:

@@ -1,0 +1,29 @@
+name: comercial-do-norte
+services:
+  postgres:
+    image: postgres:18
+    container_name: comercial-norte-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: comercial_norte
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-root
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./secrets/postgres-root:/run/secrets/postgres-root:ro
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "comercial_norte"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+networks:
+  database:
+    internal: true
+volumes:
+  postgres:

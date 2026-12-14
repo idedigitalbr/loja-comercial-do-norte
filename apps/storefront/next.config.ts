@@ -1,4 +1,7 @@
 import type { NextConfig } from 'next';
+import path from 'node:path';
+
+const monorepoRoot = path.resolve(process.cwd(), '../..');
 
 const apiUrl = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:3000';
 const api = new URL(apiUrl);
@@ -39,6 +42,8 @@ function getDeployVersion(): string {
 const deployVersion = getDeployVersion();
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: monorepoRoot,
   env: {
     NEXT_PUBLIC_DEPLOY_VERSION: deployVersion,
   },
