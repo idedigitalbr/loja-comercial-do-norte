@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { sanitizeEmailTemplateHtml } from '../../common/security/input-sanitization';
 
 export type EmailTemplateSource = {
   subject: string;
@@ -67,7 +68,7 @@ export class EmailRenderer {
 
     return {
       subject: interpolate(template.subject, false),
-      html: interpolate(template.html, true),
+      html: sanitizeEmailTemplateHtml(interpolate(template.html, true)),
       text: interpolate(template.text, false),
     };
   }

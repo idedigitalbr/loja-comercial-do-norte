@@ -4,6 +4,18 @@ import { PrismaService } from '../database/prisma.service';
 import { OrdersService } from '../orders/orders.service';
 import { CouponService } from '../promotions/coupon.service';
 
+export type CheckoutAddressInput = {
+  recipientName?: string;
+  street?: string;
+  number?: string;
+  complement?: string;
+  district?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  phone?: string;
+};
+
 type CheckoutInput = {
   cartId: string;
   contactEmail: string;
@@ -12,8 +24,8 @@ type CheckoutInput = {
   shippingMethodCode?: string;
   shippingDays?: number;
   couponCode?: string;
-  shippingAddress?: Record<string, unknown>;
-  billingAddress?: Record<string, unknown>;
+  shippingAddress?: CheckoutAddressInput;
+  billingAddress?: CheckoutAddressInput;
 };
 
 @Injectable()

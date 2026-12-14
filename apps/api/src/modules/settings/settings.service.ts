@@ -9,6 +9,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { featureFlagsSnapshot } from '../../common/features/feature-flags';
 import { SettingsCryptoService } from '../../common/crypto/settings-crypto.service';
 import { PrismaService } from '../database/prisma.service';
+import { sanitizeEmailTemplateHtml } from '../../common/security/input-sanitization';
 import { normalizeStoredMediaPath, publicStoragePath } from '../files/storage-path';
 import {
   AdminSettingsSnapshot,
@@ -159,7 +160,7 @@ export class SettingsService {
         key: template.key,
         locale: template.locale,
         subject: template.subject,
-        htmlBody: template.htmlBody,
+        htmlBody: sanitizeEmailTemplateHtml(template.htmlBody),
         textBody: template.textBody,
         enabled: template.enabled,
       })),
@@ -312,7 +313,8 @@ export class SettingsService {
   }
 
   updateEmailTemplate(key: EmailEventKey, locale: string, input: EmailTemplateInput) {
-    return this.prisma.emailTemplate.upsert({ where: { key_locale: { key, locale } }, create: { key, locale, ...input }, update: input });
+    const sanitizedInput = { ...input, htmlBody: sanitizeEmailTemplateHtml(input.htmlBody) };
+    return this.prisma.emailTemplate.upsert({ where: { key_locale: { key, locale } }, create: { key, locale, ...sanitizedInput }, update: sanitizedInput });
   }
 
   updateNotificationPreference(eventKey: EmailEventKey, input: NotificationPreferenceInput) {

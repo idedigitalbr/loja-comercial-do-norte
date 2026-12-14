@@ -1,27 +1,41 @@
 import { Body, Controller, Get, Headers, Inject, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { IsEmail, IsInt, IsObject, IsOptional, IsString, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsEmail, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import type { Request, Response } from 'express';
+import { IsValidPhone, SanitizeText } from '../../common/security/input-sanitization';
 import { guestCookieOptions } from '../../common/security/cookie-options';
 import { FeatureGuard, RequireFeature } from '../../common/features/feature-flags';
 import { AuthenticatedUser } from '../auth/auth.service';
-import { CheckoutService } from './checkout.service';
+import { CheckoutService, CheckoutAddressInput } from './checkout.service';
 
-class PrepareCheckoutDto {
-  @IsString() cartId!: string;
-  @IsEmail() contactEmail!: string;
-  @IsOptional() @IsInt() @Min(0) shippingCents?: number;
-  @IsOptional() @IsString() shippingMethodCode?: string;
-  @IsOptional() @IsInt() @Min(0) shippingDays?: number;
-  @IsOptional() @IsString() couponCode?: string;
-  @IsOptional() @IsObject() shippingAddress?: Record<string, unknown>;
-  @IsOptional() @IsObject() billingAddress?: Record<string, unknown>;
+export class CheckoutAddressDto implements CheckoutAddressInput {
+  @IsOptional() @SanitizeText() @IsString() @Length(2, 160) recipientName?: string;
+  @IsOptional() @SanitizeText() @IsString() @Length(2, 180) street?: string;
+  @IsOptional() @SanitizeText() @IsString() @Length(1, 20) number?: string;
+  @IsOptional() @SanitizeText() @IsString() @MaxLength(120) complement?: string;
+  @IsOptional() @SanitizeText() @IsString() @Length(2, 120) district?: string;
+  @IsOptional() @SanitizeText() @IsString() @Length(2, 120) city?: string;
+  @IsOptional() @SanitizeText() @IsString() @Matches(/^[A-Za-z]{2}$/) state?: string;
+  @IsOptional() @SanitizeText() @IsString() @Matches(/^\d{5}-?\d{3}$/) postalCode?: string;
+  @IsOptional() @SanitizeText() @IsString() @MaxLength(30) @IsValidPhone() phone?: string;
 }
 
-class QuoteCheckoutDto {
-  @IsString() cartId!: string;
-  @IsOptional() @IsEmail() contactEmail?: string;
-  @IsOptional() @IsString() couponCode?: string;
-  @IsOptional() @IsInt() @Min(0) shippingCents?: number;
+export class PrepareCheckoutDto {
+  @IsString() @Length(1, 191) cartId!: string;
+  @IsEmail() @MaxLength(191) contactEmail!: string;
+  @IsOptional() @IsInt() @Min(0) @Max(2_147_483_647) shippingCents?: number;
+  @IsOptional() @IsString() @MaxLength(100) shippingMethodCode?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(2_147_483_647) shippingDays?: number;
+  @IsOptional() @IsString() @MaxLength(80) couponCode?: string;
+  @IsOptional() @ValidateNested() @Type(() => CheckoutAddressDto) shippingAddress?: CheckoutAddressDto;
+  @IsOptional() @ValidateNested() @Type(() => CheckoutAddressDto) billingAddress?: CheckoutAddressDto;
+}
+
+export class QuoteCheckoutDto {
+  @IsString() @Length(1, 191) cartId!: string;
+  @IsOptional() @IsEmail() @MaxLength(191) contactEmail?: string;
+  @IsOptional() @IsString() @MaxLength(80) couponCode?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(2_147_483_647) shippingCents?: number;
 }
 
 @UseGuards(FeatureGuard)

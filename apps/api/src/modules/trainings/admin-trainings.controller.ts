@@ -1,22 +1,23 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { IsDateString, IsInt, IsString, Min } from 'class-validator';
+import { IsDateString, IsInt, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { SanitizeText } from '../../common/security/input-sanitization';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
 import { FeatureGuard, RequireFeature } from '../../common/features/feature-flags';
 import { TrainingsService } from './trainings.service';
 
-class TrainingDto {
-  @IsString() name!: string;
-  @IsString() slug!: string;
-  @IsString() description!: string;
+export class TrainingDto {
+  @SanitizeText() @IsString() @Length(1, 220) name!: string;
+  @SanitizeText() @IsString() @Length(1, 191) slug!: string;
+  @SanitizeText({ multiline: true }) @IsString() @MaxLength(100000) description!: string;
 }
 
-class SessionDto {
-  @IsString() trainingId!: string;
+export class SessionDto {
+  @IsString() @Length(1, 191) trainingId!: string;
   @IsDateString() startsAt!: string;
   @IsDateString() endsAt!: string;
-  @IsString() location!: string;
-  @IsInt() @Min(1) capacity!: number;
+  @SanitizeText() @IsString() @Length(1, 255) location!: string;
+  @IsInt() @Min(1) @Max(2_147_483_647) capacity!: number;
 }
 
 @UseGuards(FeatureGuard, SessionGuard, PermissionGuard)

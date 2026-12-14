@@ -28,4 +28,31 @@ describe('EmailRenderer', () => {
   it('rejects an undeclared variable instead of sending it literally', () => {
     expect(() => renderer.render({ subject: '{{secret}}', html: '', text: '' }, {})).toThrow('EMAIL_VARIABLE_NOT_ALLOWED');
   });
+
+  it('keeps email layout markup while removing executable tags, event handlers, and unsafe URLs', () => {
+    const result = renderer.render(
+      {
+        subject: 'Pedido',
+        html: '<table><tr><td style="padding:12px;color:#123456"><a href="javascript:alert(1)" onclick="alert(2)">Abrir</a><script>alert(3)</script></td></tr></table>',
+        text: 'Pedido',
+      },
+      {},
+    );
+
+    expect(result.html).toContain('<table>');
+    expect(result.html).toContain('padding:12px');
+    expect(result.html).toContain('Abrir');
+    expect(result.html).not.toMatch(/<script|onclick=|javascript:/i);
+  });
+
+  it('strips active HTML introduced by an existing persisted template before sending', () => {
+    const result = renderer.render(
+      { subject: 'Teste', html: '<img src="https://example.com/logo.png" onerror="alert(1)"><iframe src="https://evil.example"></iframe>', text: 'Teste' },
+      {},
+    );
+
+    expect(result.html).toContain('<img');
+    expect(result.html).toContain('https://example.com/logo.png');
+    expect(result.html).not.toMatch(/onerror=|<iframe/i);
+  });
 });

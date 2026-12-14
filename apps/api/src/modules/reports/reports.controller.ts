@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { IsDateString, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsObject, IsOptional, IsString, Length } from 'class-validator';
 import type { Request } from 'express';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AuthenticatedUser } from '../auth/auth.service';
@@ -13,8 +13,8 @@ class PeriodQuery {
   @IsDateString() to!: string;
 }
 
-class ExportDto {
-  @IsString() type!: string;
+export class ExportDto {
+  @IsString() @Length(1, 80) type!: string;
   @IsOptional() @IsObject() filters?: Record<string, unknown>;
 }
 

@@ -139,6 +139,48 @@ export function sanitizeRichHtml(raw: string): string {
   }).trim();
 }
 
+export function sanitizeEmailTemplateHtml(raw: string): string {
+  const withoutControl = raw.replace(CONTROL_CHARS_RE, '');
+  return sanitizeHtml(withoutControl, {
+    allowedTags: [
+      'a', 'b', 'blockquote', 'br', 'caption', 'code', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'hr', 'i', 'img', 'li', 'ol', 'p', 'span', 'strong', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'u', 'ul',
+    ],
+    allowedAttributes: {
+      '*': ['style'],
+      a: ['href', 'title'],
+      img: ['src', 'alt', 'width', 'height'],
+      table: ['width', 'cellpadding', 'cellspacing', 'border', 'role'],
+      td: ['colspan', 'rowspan', 'align', 'valign'],
+      th: ['colspan', 'rowspan', 'align', 'valign'],
+    },
+    allowedStyles: {
+      '*': {
+        color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i],
+        'background-color': [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i],
+        'font-size': [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        'font-family': [/^[a-z\s,'"-]{1,80}$/i],
+        'font-weight': [/^(normal|bold|[1-9]00)$/i],
+        'line-height': [/^\d{1,3}(px|pt|em|rem|%)$/i, /^\d(\.\d{1,2})?$/],
+        'text-align': [/^(left|right|center|justify)$/i],
+        'text-decoration': [/^(none|underline|line-through)$/i],
+        padding: [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        'padding-left': [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        'padding-right': [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        'padding-top': [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        'padding-bottom': [/^\d{1,3}(px|pt|em|rem|%)$/i],
+        border: [/^\d{1,2}px\s+(solid|dashed|dotted)\s+(#[0-9a-f]{3,8}|[a-z]+)$/i],
+        'border-radius': [/^\d{1,3}px$/i],
+        width: [/^\d{1,3}(px|%)$/i],
+        'max-width': [/^\d{1,3}(px|%)$/i],
+      },
+    },
+    allowedSchemes: ['https', 'http', 'mailto', 'tel'],
+    allowProtocolRelative: false,
+    disallowedTagsMode: 'discard',
+  }).trim();
+}
+
 export function SanitizeText(options: { multiline?: boolean; emptyToUndefined?: boolean } = {}) {
   return Transform(({ value }) => normalizeOptionalPlainText(value, options));
 }
