@@ -73,7 +73,10 @@ export function ElementorSectionWrapper({
         : undefined;
 
     return (
-      <section id={`section-${widget.id}`}>
+      <section
+        className={index >= 2 ? 'cn-below-fold-section' : undefined}
+        id={`section-${widget.id}`}
+      >
         <ScrollSkeletonSection
           disabled={isEditing}
           index={index}

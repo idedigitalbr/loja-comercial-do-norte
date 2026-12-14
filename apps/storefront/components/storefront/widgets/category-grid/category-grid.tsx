@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ArrowRight, Edit2, ImageUp, Layers } from 'lucide-react';
 import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
@@ -95,8 +96,10 @@ export function CategoryGridWidget({
                     alt={item.label}
                     className="size-full object-contain"
                     height={140}
+                    loading="lazy"
+                    sizes="(max-width: 640px) 64px, 74px"
                     src={item.imageUrl}
-                    unoptimized
+                    unoptimized={isUnoptimizedImageSrc(item.imageUrl)}
                     width={140}
                   />
                 </Link>

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, Edit2, Tag } from 'lucide-react';
 import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
@@ -177,8 +178,10 @@ export function BrandsCarouselWidget({
                     alt={brand.name}
                     className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
                     height={100}
+                    loading="lazy"
+                    sizes="90px"
                     src={brand.imageUrl}
-                    unoptimized
+                    unoptimized={isUnoptimizedImageSrc(brand.imageUrl)}
                     width={100}
                   />
                 </div>
@@ -203,8 +206,10 @@ export function BrandsCarouselWidget({
                     alt={brand.name}
                     className="max-h-full max-w-full object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-108"
                     height={120}
+                    loading="lazy"
+                    sizes="120px"
                     src={brand.imageUrl}
-                    unoptimized
+                    unoptimized={isUnoptimizedImageSrc(brand.imageUrl)}
                     width={120}
                   />
                 </div>

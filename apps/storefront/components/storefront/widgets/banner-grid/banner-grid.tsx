@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
@@ -79,8 +80,10 @@ export function BannerGridWidget({
               : ''
         }`}
         height={450}
+        loading="lazy"
+        sizes="(max-width: 768px) 100vw, 33vw"
         src={banner.imageUrl}
-        unoptimized
+        unoptimized={isUnoptimizedImageSrc(banner.imageUrl)}
         width={800}
       />
     );

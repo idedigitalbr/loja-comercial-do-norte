@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { VideoArticleCard } from './video-article-card';
 import { mapEventsToConfeitariaCarouselItems } from '@/lib/events-data';
@@ -162,7 +163,9 @@ export function VideoArticlesCarouselWidget({
         src={resolvedBgImage}
         alt=""
         fill
-        priority
+        loading="lazy"
+        sizes="(max-width: 1280px) 100vw, 1280px"
+        unoptimized={isUnoptimizedImageSrc(resolvedBgImage)}
         className={`pointer-events-none select-none object-cover object-center -z-10 ${
           isConfeitaria ? 'hidden lg:block' : ''
         }`}
@@ -174,7 +177,9 @@ export function VideoArticlesCarouselWidget({
           src="/assets/confeitaria/bg-confeitaria-banner-mobile.svg"
           alt=""
           fill
-          priority
+          loading="lazy"
+          sizes="100vw"
+          unoptimized
           className="pointer-events-none select-none object-cover object-center -z-10 block lg:hidden"
         />
       )}
@@ -259,7 +264,9 @@ export function VideoArticlesCarouselWidget({
               src={resolvedMascotImage}
               alt="Workshop de Confeitaria"
               fill
-              priority
+              loading="lazy"
+              sizes="(max-width: 640px) 54vw, 270px"
+              unoptimized={isUnoptimizedImageSrc(resolvedMascotImage)}
               className="object-contain object-top xs:object-right-top"
             />
           </div>
@@ -273,7 +280,9 @@ export function VideoArticlesCarouselWidget({
               src={resolvedMascotImage}
               alt="Workshop de Confeitaria"
               fill
-              priority
+              loading="lazy"
+              sizes="230px"
+              unoptimized={isUnoptimizedImageSrc(resolvedMascotImage)}
               className="object-contain object-bottom"
             />
           </div>
@@ -308,7 +317,9 @@ export function VideoArticlesCarouselWidget({
                 src={resolvedMascotImage}
                 alt="Mascote Explica Aí Nort"
                 fill
-                priority
+                loading="lazy"
+                sizes="(max-width: 1024px) 46vw, 265px"
+                unoptimized={isUnoptimizedImageSrc(resolvedMascotImage)}
                 className="object-contain object-bottom"
               />
             </div>

@@ -54,6 +54,11 @@ body {
   overflow-x: clip;
 }
 
+.cn-below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
 body {
   background-color: var(--cn-bg);
   color: var(--cn-text);

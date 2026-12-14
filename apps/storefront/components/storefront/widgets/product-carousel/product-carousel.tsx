@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Edit2 } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
@@ -685,9 +686,10 @@ export function ProductCarouselWidget({
                         : 'group-hover/img:scale-[1.01]'
                     }`}
                     fill
+                    loading="lazy"
                     sizes="(max-width: 1024px) 100vw, 33vw"
                     src={banner.imageUrl}
-                    unoptimized
+                    unoptimized={isUnoptimizedImageSrc(banner.imageUrl)}
                   />
                 </Link>
               ) : (
@@ -695,9 +697,10 @@ export function ProductCarouselWidget({
                   alt={banner.altText ?? banner.title}
                   className="object-contain"
                   fill
+                  loading="lazy"
                   sizes="(max-width: 1024px) 100vw, 33vw"
                   src={banner.imageUrl}
-                  unoptimized
+                  unoptimized={isUnoptimizedImageSrc(banner.imageUrl)}
                 />
               )}
 

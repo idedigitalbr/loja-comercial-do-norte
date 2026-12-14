@@ -263,3 +263,44 @@ home mobile). Não comparar como se fosse a mesma infraestrutura.
   341/341 (69 arquivos, incluindo `lib/seo/seo.spec.ts` e
   `app/robots-sitemap.spec.ts`), `pnpm build` concluído (rotas dinâmicas
   + `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml` gerados).
+
+## 13. Validação ao vivo em produção e otimizações LCP (Onda 2 — 14/12/2026)
+
+### 13.1 Checklist técnico ao vivo (`https://comercialdonorte.com.br/`)
+
+- **Redirects 308:** `https://www.comercialdonorte.com.br/loja?a=1` e `https://lojacomercialdonorte.suporteide.digital/loja?a=1` redirecionam com HTTP `308` para `https://comercialdonorte.com.br/loja?a=1` (preservando caminho e query string).
+- **Segurança de indexação:** `/admin/` e `/api/v1/health` retornam `X-Robots-Tag: noindex, nofollow`.
+- **Arquivos de rastreamento:** `robots.txt` (HTTP 200, `br`), `sitemap.xml` (HTTP 200, `gzip`, 847 URLs absolutas em `https://comercialdonorte.com.br`) e `manifest.webmanifest` (HTTP 200, `gzip`) ativos.
+- **Metadados & JSON-LD verificados em produção:**
+  - `/` (Home): canonical `https://comercialdonorte.com.br`, ícones (`/favicon.ico`, `/favicon.png`, `/favicon-192.png`, `/apple-touch-icon.png`), `og:title`, `og:image`, `twitter:card=summary_large_image`, JSON-LD `Organization` + `WebSite`.
+  - `/loja`: canonical `https://comercialdonorte.com.br/loja`, JSON-LD `CollectionPage` + `BreadcrumbList`.
+  - `/produto/colher-ref-strawplast-branca`: canonical absoluta, `og:image` no `/storage/uploads/...`, JSON-LD `Product` (sem preço fictício) + `BreadcrumbList`.
+  - `/categoria/artigos-para-festa`: canonical absoluta, JSON-LD `CollectionPage` + `BreadcrumbList`.
+  - *Observação:* `/eventos/workshops/aulas-confeitaria` retornou HTTP 200 com canonical absoluta, porém sem JSON-LD `Event` específico (landing institucional sem data de evento ISO estruturada no CMS).
+- **Compressão HTTP & Fontes:** `br` (Brotli) ativo nas páginas HTML e API; `gzip` em `sitemap.xml` e `manifest.webmanifest`. Nenhuma fonte `.woff2` foi requisitada na Home em produção porque `design-system.css` não é importado no layout atual (usa fallback `system-ui`, mantendo CLS 0,006).
+
+### 13.2 Auditoria de imagens `/storage/uploads/` em produção
+
+- Amostra de 15 imagens reais retornadas por `GET /api/v1/catalog/products?limit=48`:
+  - **15/15** retornaram HTTP `200`, `Content-Type: image/webp`, `Cache-Control: public, max-age=604800`.
+  - Peso médio: **49,3 KB** (mínimo 33,6 KB; máximo **72,0 KB**); dimensões majoritariamente `700x700` (também `1000x1000`, `251x640`, `633x660`, `576x551`).
+  - **0** imagens não-WebP na amostra de catálogo (`/storage/uploads/cn-cat/*`).
+  - **Achado operacional:** `/storage/uploads/seed-brand/logo.webp` (referenciado no HTML da Home/Produto via `site.logoPath`) retornou **HTTP 404** (`application/json`).
+
+### 13.3 Medições reais de produção (Lighthouse 13.8.0 — laboratório vs campo CrUX)
+
+> **Nota sobre CrUX / PSI:** A API pública PageSpeed Insights sem chave retornou HTTP `429` (`quota_limit_value: 0`), portanto as medições abaixo são de **laboratório** via Lighthouse 13.8.0 contra a URL oficial de produção (`https://comercialdonorte.com.br/`). Dados de campo (CrUX) ficam disponíveis no painel do Search Console / PageSpeed Web UI conforme o tráfego orgânico acumular.
+
+| Página (Produção pós-Onda 1) | Performance | SEO | Accessibility | Best Practices | FCP | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Home Mobile** (`/`) | **72** | 100 | 94 | 96 | 1,5 s | **3,1 s** | **880 ms** | 0,006 |
+| **Home Desktop** (`/`) | **92** | 100 | 94 | 96 | 0,5 s | 1,7 s | 0 ms | 0,001 |
+| **Catálogo Mobile** (`/loja`) | **94** | 100 | 96 | 96 | 1,2 s | 1,2 s | 300 ms | 0 |
+| **Produto Mobile** (`/produto/colher-ref-strawplast-branca`) | **98** | 100 | 100 | 96 | 1,0 s | 1,8 s | 130 ms | 0 |
+
+### 13.4 Correções de LCP/Performance aplicadas na branch `work/seo-prod-lcp-and-google`
+
+1. **Remoção de `priority` em 6 imagens abaixo da dobra:** `segments-carousel.tsx` (1) e `video-articles-carousel.tsx` (5) injetavam `<link rel="preload" as="image">` concorrendo com o hero LCP da Home. Todas passaram para `loading="lazy"` + `sizes` adequados.
+2. **Otimização `next/image` para `/assets/` nos 11 widgets abaixo da dobra:** criado helper `components/storefront/image-utils.ts` (`isUnoptimizedImageSrc`) mantendo `unoptimized` apenas para `/storage/`, `data:`, `blob:` e URLs externas, enquanto imagens locais em `/assets/` passam pelo otimizador Next.js (AVIF/WebP + resize por `sizes`) com `loading="lazy"`, atacando os **1.060 KiB** apontados em `image-delivery-insight` na Home mobile.
+3. **`content-visibility: auto` nas seções abaixo da dobra:** classe `.cn-below-fold-section` (`globals.css`) aplicada em `elementor-section-wrapper.tsx` para seções `index >= 2` fora do modo de edição, reduzindo trabalho inicial de layout/renderização (`styleLayout` de 1.096 ms e `elementRenderDelay` de 465 ms).
+4. **Limpeza de DOM público na Home:** `ElementorAddSectionBox` ao final de `home-view.tsx` agora só monta quando `isEditing && !previewMode`.

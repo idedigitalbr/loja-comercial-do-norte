@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import {
   ArrowRight,
   Beer,
@@ -380,10 +381,10 @@ export function SegmentsCarouselWidget({
                   alt="Nort — Veja os produtos para seu segmento"
                   className="size-full object-contain object-top drop-shadow-[0_10px_20px_rgba(0,0,0,0.25)]"
                   fill
-                  priority
+                  loading="lazy"
                   sizes="(max-width: 640px) 280px, (max-width: 768px) 410px, (max-width: 1024px) 450px, 500px"
                   src={mascotImageUrl}
-                  unoptimized
+                  unoptimized={isUnoptimizedImageSrc(mascotImageUrl)}
                 />
               </div>
             </div>
@@ -439,8 +440,10 @@ export function SegmentsCarouselWidget({
                                 : 'group-hover:scale-105'
                             }`}
                             height={535}
+                            loading="lazy"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                             src={slide.item.imageUrl}
-                            unoptimized
+                            unoptimized={isUnoptimizedImageSrc(slide.item.imageUrl)}
                             width={530}
                           />
                         </Link>

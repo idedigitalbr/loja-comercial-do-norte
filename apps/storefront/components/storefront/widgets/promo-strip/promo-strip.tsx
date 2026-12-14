@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ChevronRight, ImageIcon, MessageCircle } from 'lucide-react';
 import { WhatsappPhoneAnimation } from './whatsapp-phone-animation';
@@ -43,9 +44,10 @@ export function PromoStripWidget({
               : ''
         }`}
         fill
+        loading="lazy"
         sizes="(max-width: 1536px) 100vw, 1536px"
         src={effectiveImageUrl}
-        unoptimized
+        unoptimized={isUnoptimizedImageSrc(effectiveImageUrl)}
       />
     ) : (
       <div
@@ -115,9 +117,11 @@ export function PromoStripWidget({
               : ''
         }`}
         height={125}
+        loading="lazy"
         priority={false}
+        sizes="(max-width: 1280px) 100vw, 1200px"
         src={effectiveImageUrl}
-        unoptimized
+        unoptimized={isUnoptimizedImageSrc(effectiveImageUrl)}
         width={1200}
       />
     );
@@ -172,9 +176,11 @@ export function PromoStripWidget({
           isEditing && !previewMode ? 'group-hover/img:brightness-50 group-hover/img:grayscale' : 'hover:opacity-95'
         }`}
         height={320}
+        loading="lazy"
         priority={false}
+        sizes="(max-width: 1280px) 100vw, 1200px"
         src={imageUrl}
-        unoptimized
+        unoptimized={isUnoptimizedImageSrc(imageUrl)}
         width={1200}
       />
     );

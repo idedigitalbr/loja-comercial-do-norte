@@ -80,8 +80,10 @@ export function HomeView({
         </React.Fragment>
       ))}
 
-      {/* Caixa de Inserção / Drop Box no final da vitrine */}
-      <ElementorAddSectionBox insertIndex={sortedWidgets.length} />
+      {/* Caixa de Inserção / Drop Box no final da vitrine (apenas em modo de edição) */}
+      {isEditing && !previewMode ? (
+        <ElementorAddSectionBox insertIndex={sortedWidgets.length} />
+      ) : null}
     </div>
   );
 }

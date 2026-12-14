@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import { Clock, ExternalLink, MapPin, Navigation, Phone, Search, Star } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/whatsapp-icon';
 import { sanitizeImageUrl, sanitizeLinkUrl, sanitizeMapEmbedUrl } from '@/lib/storefront/url-security';
@@ -331,14 +332,21 @@ export function StoreLocationsMapWidget({
                       >
                         {/* Miniatura da Fachada da Loja à Esquerda */}
                         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-900">
-                          <Image
-                            alt={loc.name}
-                            className="size-full object-cover"
-                            height={140}
-                            src={sanitizeImageUrl(loc.imageUrl, '/assets/HOME Vitrine/S0-FOOTER/loja-comercial-do-norte-jurunas.webp')}
-                            unoptimized
-                            width={140}
-                          />
+                          {(() => {
+                            const thumbSrc = sanitizeImageUrl(loc.imageUrl, '/assets/HOME Vitrine/S0-FOOTER/loja-comercial-do-norte-jurunas.webp');
+                            return (
+                              <Image
+                                alt={loc.name}
+                                className="size-full object-cover"
+                                height={140}
+                                loading="lazy"
+                                sizes="96px"
+                                src={thumbSrc}
+                                unoptimized={isUnoptimizedImageSrc(thumbSrc)}
+                                width={140}
+                              />
+                            );
+                          })()}
                         </div>
 
                         {/* Dados da Unidade à Direita */}

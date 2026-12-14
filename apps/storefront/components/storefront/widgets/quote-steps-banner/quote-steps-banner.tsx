@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
@@ -26,9 +27,11 @@ export function QuoteStepsBannerWidget({
         isEditing && !previewMode ? 'group-hover/img:brightness-50 group-hover/img:grayscale' : 'hover:opacity-95'
       }`}
       height={315}
+      loading="lazy"
       priority={false}
+      sizes="(max-width: 1280px) 100vw, 1200px"
       src={effectiveImageUrl}
-      unoptimized
+      unoptimized={isUnoptimizedImageSrc(effectiveImageUrl)}
       width={1200}
     />
   );

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, Instagram } from 'lucide-react';
 import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
@@ -113,8 +114,10 @@ export function InstagramFeedWidget({
                                 : 'group-hover/img:scale-105'
                             }`}
                             height={685}
+                            loading="lazy"
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
                             src={item.imageUrl}
-                            unoptimized
+                            unoptimized={isUnoptimizedImageSrc(item.imageUrl)}
                             width={384}
                           />
                           {/* Gradiente inferior + Selo Instagram */}
