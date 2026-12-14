@@ -11,7 +11,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import type { Request, Response } from 'express';
 import { guestCookieOptions } from '../../common/security/cookie-options';
 import { AuthenticatedUser } from '../auth/auth.service';
@@ -20,20 +20,24 @@ import { CartsService } from './carts.service';
 
 class CartItemDto {
   @IsString()
+  @MaxLength(80)
   variantId!: string;
 
   @IsInt()
   @Min(1)
+  @Max(999)
   quantity!: number;
 
   @IsOptional()
   @IsInt()
+  @Min(0)
   clientPriceCents?: number;
 }
 
 class QuantityDto {
   @IsInt()
   @Min(1)
+  @Max(999)
   quantity!: number;
 }
 

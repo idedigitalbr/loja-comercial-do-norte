@@ -8,47 +8,60 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { IsEmail, IsString, Length, MinLength } from 'class-validator';
+import { IsEmail, IsString, Length, MaxLength, MinLength } from 'class-validator';
 import type { Request, Response } from 'express';
+import { SanitizeText } from '../../common/security/input-sanitization';
 import { sessionCookieOptions } from '../../common/security/cookie-options';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AuthService } from './auth.service';
 import { SessionGuard } from './guards/session.guard';
 
 class LoginDto {
+  @SanitizeText()
   @IsEmail()
+  @MaxLength(191)
   email!: string;
 
   @IsString()
   @MinLength(8)
+  @MaxLength(255)
   password!: string;
 }
 
 class CheckEmailDto {
+  @SanitizeText()
   @IsEmail()
+  @MaxLength(191)
   email!: string;
 }
 
 class RegisterDto {
+  @SanitizeText()
   @IsEmail()
+  @MaxLength(191)
   email!: string;
 
   @IsString()
   @MinLength(8)
+  @MaxLength(255)
   password!: string;
 
+  @SanitizeText()
   @IsString()
   @Length(2, 100)
   firstName!: string;
 
+  @SanitizeText()
   @IsString()
   @Length(2, 100)
   lastName!: string;
 }
 
 class AdminHandoffExchangeDto {
+  @SanitizeText()
   @IsString()
   @MinLength(16)
+  @MaxLength(255)
   code!: string;
 }
 

@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Inject, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { sanitizePlainText } from '../../common/security/input-sanitization';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
@@ -59,10 +60,12 @@ export class AdminMediaController {
   }
 
   private toResponse(stored: { path: string; variants: string[] }, file: UploadedImage, altText?: string) {
+    const rawAlt = altText ? sanitizePlainText(altText).slice(0, 255) : '';
+    const fallbackAlt = sanitizePlainText(file.originalname.replace(/\.[^.]+$/, '')).slice(0, 255);
     return {
       path: publicStoragePath(stored.path) ?? '',
       variants: stored.variants.map((path) => publicStoragePath(path) ?? ''),
-      altText: altText?.trim().slice(0, 255) || file.originalname.replace(/\.[^.]+$/, ''),
+      altText: rawAlt || fallbackAlt,
     };
   }
 }

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { IsEmail, IsString } from 'class-validator';
+import { IsEmail, IsString, MaxLength } from 'class-validator';
 import type { Request } from 'express';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { SessionGuard } from '../auth/guards/session.guard';
@@ -7,9 +7,11 @@ import { OrdersService } from './orders.service';
 
 class CreateOrderDto {
   @IsString()
+  @MaxLength(80)
   cartId!: string;
 
   @IsEmail()
+  @MaxLength(191)
   contactEmail!: string;
 }
 

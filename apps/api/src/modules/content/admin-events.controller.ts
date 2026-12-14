@@ -11,66 +11,106 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { RecordStatus } from '@prisma/client';
-import { IsEnum, IsInt, IsOptional, IsString, Length, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator';
+import { IsSafeUrl, SanitizeText } from '../../common/security/input-sanitization';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
 import { EventsService } from './events.service';
 
+class AdminEventsQueryDto {
+  @SanitizeText({ emptyToUndefined: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  search?: string;
+
+  @IsOptional()
+  @IsEnum(RecordStatus)
+  status?: RecordStatus;
+}
+
 class EventInputDto {
+  @SanitizeText()
   @IsString()
   @Length(2, 255)
   title!: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @Length(2, 191)
   slug?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   subtitle?: string;
 
+  @SanitizeText({ multiline: true })
   @IsString()
+  @MaxLength(20000)
   description!: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
+  @IsSafeUrl({ allowRelative: true, allowHttp: true })
   posterUrl?: string;
 
   @IsOptional()
-  @IsString()
+  @IsDateString()
+  @MaxLength(64)
   eventDate?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   eventDateText?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   eventTime?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(160)
   location?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   locationAddress?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(160)
   instructor?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   badge?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   ctaLabel?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
+  @IsSafeUrl({ allowRelative: true, allowHttp: true, allowMailtoTel: true })
   ctaUrl?: string;
 
   @IsOptional()
@@ -90,8 +130,8 @@ export class AdminEventsController {
   constructor(@Inject(EventsService) private readonly eventsService: EventsService) {}
 
   @Get()
-  listEvents(@Query('search') search?: string, @Query('status') status?: RecordStatus) {
-    return this.eventsService.listEvents({ search, status });
+  listEvents(@Query() query: AdminEventsQueryDto) {
+    return this.eventsService.listEvents({ search: query.search, status: query.status });
   }
 
   @Get(':id')

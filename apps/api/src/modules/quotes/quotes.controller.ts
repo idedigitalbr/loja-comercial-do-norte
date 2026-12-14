@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsInt, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import type { Request } from 'express';
+import { IsValidPhone, NormalizeOptionalEmail, SanitizeText } from '../../common/security/input-sanitization';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { QuotesService } from './quotes.service';
@@ -18,29 +19,36 @@ class QuoteItemDto {
 }
 
 class CreateQuoteDto {
+  @SanitizeText()
   @IsString()
   @MaxLength(160)
   customerName!: string;
 
+  @SanitizeText()
   @IsString()
   @MaxLength(40)
+  @IsValidPhone()
   customerPhone!: string;
 
+  @NormalizeOptionalEmail()
   @IsOptional()
-  @IsString()
+  @IsEmail()
   @MaxLength(191)
   customerEmail?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(160)
   companyName?: string;
 
+  @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(30)
   document?: string;
 
+  @SanitizeText({ multiline: true, emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
@@ -84,6 +92,7 @@ export class QuotesController {
     return this.quotesService.create({ ...body, userId: request.user?.id });
   }
 
+  @PublicRateLimit({ limit: 30, windowMs: 60_000 })
   @Get(':publicId')
   get(@Param('publicId') publicId: string) {
     return this.quotesService.getPublic(publicId);

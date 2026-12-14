@@ -1,17 +1,22 @@
-import { IsBoolean, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsValidPhone, SanitizeText } from '../../common/security/input-sanitization';
 
 export class UpdateProfileDto {
+  @SanitizeText()
   @IsString()
   @Length(2, 100)
   firstName!: string;
 
+  @SanitizeText()
   @IsString()
   @Length(2, 100)
   lastName!: string;
 
+  @SanitizeText()
   @IsOptional()
   @IsString()
   @MaxLength(30)
+  @IsValidPhone()
   phone?: string | null;
 }
 
@@ -114,10 +119,28 @@ export class AddFavoriteDto {
 export class ChangePasswordDto {
   @IsString()
   @MinLength(8)
+  @MaxLength(255)
   currentPassword!: string;
 
   @IsString()
   @MinLength(8)
   @MaxLength(255)
   newPassword!: string;
+}
+
+export class AccountOrdersQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  page?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  pageSize?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  status?: string;
 }

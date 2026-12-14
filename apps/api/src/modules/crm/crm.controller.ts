@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Inject, Post, Query, UseGuards } from '@nestjs/common';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { CrmService } from './crm.service';
-import { CreateCrmLeadDto } from './crm.types';
+import { CreateCrmLeadDto, GetCrmLeadSessionQueryDto } from './crm.types';
+
+function maskLeadPhone(phone: string): string {
+  if (!phone || phone.length < 4) return '****';
+  return `${'*'.repeat(Math.max(4, phone.length - 4))}${phone.slice(-4)}`;
+}
 
 @UseGuards(PublicRateLimitGuard)
 @Controller('crm')
@@ -16,8 +21,8 @@ export class CrmController {
 
   @PublicRateLimit({ limit: 30, windowMs: 60_000 })
   @Get('leads/session')
-  async getLeadSession(@Query('publicId') publicId?: string) {
-    const cleanPublicId = publicId?.trim();
+  async getLeadSession(@Query() query: GetCrmLeadSessionQueryDto) {
+    const cleanPublicId = query.publicId?.trim();
     if (!cleanPublicId) {
       return { found: false, lead: null };
     }
@@ -30,7 +35,7 @@ export class CrmController {
       lead: {
         publicId: lead.publicId,
         customerName: lead.customerName,
-        customerPhone: lead.customerPhone,
+        customerPhone: maskLeadPhone(lead.customerPhone),
         preferredStore: lead.preferredStore,
         storeId: lead.storeId,
         subject: lead.subject,

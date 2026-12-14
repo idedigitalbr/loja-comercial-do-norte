@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { SessionGuard } from '../auth/guards/session.guard';
 import { AccountService } from './account.service';
-import { AddFavoriteDto, ChangePasswordDto, CreateAddressDto, UpdateAddressDto, UpdateProfileDto } from './account.dto';
+import { AddFavoriteDto, AccountOrdersQueryDto, ChangePasswordDto, CreateAddressDto, UpdateAddressDto, UpdateProfileDto } from './account.dto';
 
 type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 
@@ -23,8 +23,8 @@ export class AccountController {
   }
 
   @Get('orders')
-  orders(@Req() request: AuthenticatedRequest, @Query('page') page?: string, @Query('pageSize') pageSize?: string, @Query('status') status?: string) {
-    return this.accountService.listOrders(request.user.id, { page, pageSize, status });
+  orders(@Req() request: AuthenticatedRequest, @Query() query: AccountOrdersQueryDto) {
+    return this.accountService.listOrders(request.user.id, query);
   }
 
   @Get('orders/:publicId')

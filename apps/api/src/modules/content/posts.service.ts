@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, RecordStatus } from '@prisma/client';
+import { sanitizePlainText, sanitizeRichHtml } from '../../common/security/input-sanitization';
 import { PrismaService } from '../database/prisma.service';
 
 export function slugify(text: string): string {
@@ -141,18 +142,19 @@ export class PostsService {
   }
 
   async createPost(input: CreatePostInput) {
-    const slug = (input.slug?.trim() ? slugify(input.slug) : slugify(input.title)) || `post-${Date.now()}`;
+    const cleanTitle = sanitizePlainText(input.title);
+    const slug = (input.slug?.trim() ? slugify(input.slug) : slugify(cleanTitle)) || `post-${Date.now()}`;
     return this.prisma.post.create({
       data: {
-        title: input.title.trim(),
+        title: cleanTitle,
         slug,
-        excerpt: input.excerpt?.trim() || null,
-        content: input.content,
-        coverUrl: input.coverUrl?.trim() || null,
-        videoUrl: input.videoUrl?.trim() || null,
-        videoDuration: input.videoDuration?.trim() || null,
-        authorName: input.authorName?.trim() || 'Comercial do Norte',
-        badges: input.badges ?? [],
+        excerpt: input.excerpt ? sanitizePlainText(input.excerpt, { multiline: true }) || null : null,
+        content: sanitizeRichHtml(input.content),
+        coverUrl: input.coverUrl ? sanitizePlainText(input.coverUrl) || null : null,
+        videoUrl: input.videoUrl ? sanitizePlainText(input.videoUrl) || null : null,
+        videoDuration: input.videoDuration ? sanitizePlainText(input.videoDuration) || null : null,
+        authorName: (input.authorName ? sanitizePlainText(input.authorName) : '') || 'Comercial do Norte',
+        badges: (input.badges ?? []).map((b) => sanitizePlainText(b)).filter(Boolean),
         status: input.status ?? RecordStatus.ACTIVE,
         categoryId: input.categoryId || null,
         publishedAt: input.publishedAt ? new Date(input.publishedAt) : new Date(),
@@ -169,15 +171,15 @@ export class PostsService {
     await this.getPostById(id);
     const data: Prisma.PostUpdateInput = {};
 
-    if (input.title !== undefined) data.title = input.title.trim();
+    if (input.title !== undefined) data.title = sanitizePlainText(input.title);
     if (input.slug !== undefined) data.slug = slugify(input.slug) || slugify(input.title ?? id);
-    if (input.excerpt !== undefined) data.excerpt = input.excerpt?.trim() || null;
-    if (input.content !== undefined) data.content = input.content;
-    if (input.coverUrl !== undefined) data.coverUrl = input.coverUrl?.trim() || null;
-    if (input.videoUrl !== undefined) data.videoUrl = input.videoUrl?.trim() || null;
-    if (input.videoDuration !== undefined) data.videoDuration = input.videoDuration?.trim() || null;
-    if (input.authorName !== undefined) data.authorName = input.authorName?.trim() || null;
-    if (input.badges !== undefined) data.badges = input.badges;
+    if (input.excerpt !== undefined) data.excerpt = input.excerpt ? sanitizePlainText(input.excerpt, { multiline: true }) || null : null;
+    if (input.content !== undefined) data.content = sanitizeRichHtml(input.content);
+    if (input.coverUrl !== undefined) data.coverUrl = input.coverUrl ? sanitizePlainText(input.coverUrl) || null : null;
+    if (input.videoUrl !== undefined) data.videoUrl = input.videoUrl ? sanitizePlainText(input.videoUrl) || null : null;
+    if (input.videoDuration !== undefined) data.videoDuration = input.videoDuration ? sanitizePlainText(input.videoDuration) || null : null;
+    if (input.authorName !== undefined) data.authorName = input.authorName ? sanitizePlainText(input.authorName) || null : null;
+    if (input.badges !== undefined) data.badges = input.badges.map((b) => sanitizePlainText(b)).filter(Boolean);
     if (input.status !== undefined) data.status = input.status;
     if (input.categoryId !== undefined) {
       data.category = input.categoryId ? { connect: { id: input.categoryId } } : { disconnect: true };

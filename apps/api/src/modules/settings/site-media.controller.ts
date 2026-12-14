@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Inject, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { sanitizePlainText } from '../../common/security/input-sanitization';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
@@ -58,7 +59,7 @@ export class SiteMediaController {
     return {
       path: publicStoragePath(stored.path) ?? '',
       variants: stored.variants.map((path) => publicStoragePath(path) ?? ''),
-      altText: file.originalname.replace(/\.[^.]+$/, '').slice(0, 255),
+      altText: sanitizePlainText(file.originalname.replace(/\.[^.]+$/, '')).slice(0, 255),
     };
   }
 }

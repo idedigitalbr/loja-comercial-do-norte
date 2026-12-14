@@ -1,5 +1,6 @@
 import { CatalogAuditHealth, PricingMode, Prisma, ProductStockStatus, RecordStatus } from '@prisma/client';
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { sanitizePlainText, sanitizeRichHtml } from '../../common/security/input-sanitization';
 import { PrismaService } from '../database/prisma.service';
 import { evaluateProductHealth, evaluateVariantHealth, isVariantFreightReady } from './catalog-health';
 
@@ -250,20 +251,28 @@ export class CatalogService {
   }
 
   async createProduct(input: CreateProductInput) {
+    const cleanName = sanitizePlainText(input.name);
+    const cleanDescription = input.description !== undefined && input.description !== null
+      ? sanitizeRichHtml(input.description)
+      : input.description;
+    const cleanRawDescription = input.rawDescription !== undefined && input.rawDescription !== null
+      ? sanitizeRichHtml(input.rawDescription)
+      : input.rawDescription;
+
     return this.prisma.$transaction(async (transaction) => {
       const created = await transaction.product.create({
         data: {
-          name: input.name,
-          rawCatalogName: input.rawCatalogName,
-          slug: normalizeProductSlug(input.slug || input.name),
-          description: input.description,
-          rawDescription: input.rawDescription,
+          name: cleanName,
+          rawCatalogName: input.rawCatalogName ? sanitizePlainText(input.rawCatalogName) : input.rawCatalogName,
+          slug: normalizeProductSlug(input.slug || cleanName),
+          description: cleanDescription,
+          rawDescription: cleanRawDescription,
           brandId: input.brandId,
-          brandMatchNote: input.brandMatchNote,
+          brandMatchNote: input.brandMatchNote ? sanitizePlainText(input.brandMatchNote) : input.brandMatchNote,
           sourcePdfPage: input.sourcePdfPage,
           sourcePrintedPage: input.sourcePrintedPage,
-          sourceSection: input.sourceSection,
-          sourceRawText: input.sourceRawText,
+          sourceSection: input.sourceSection ? sanitizePlainText(input.sourceSection) : input.sourceSection,
+          sourceRawText: input.sourceRawText ? sanitizePlainText(input.sourceRawText, { multiline: true }) : input.sourceRawText,
           auditConfidence: input.auditConfidence,
           segments: input.segmentIds?.length
             ? { create: input.segmentIds.map((segmentId) => ({ segmentId })) }
@@ -297,11 +306,11 @@ export class CatalogService {
       await transaction.product.update({
         where: { id },
         data: {
-          ...(input.name !== undefined ? { name: input.name } : {}),
-          ...(input.rawCatalogName !== undefined ? { rawCatalogName: input.rawCatalogName } : {}),
+          ...(input.name !== undefined ? { name: sanitizePlainText(input.name) } : {}),
+          ...(input.rawCatalogName !== undefined ? { rawCatalogName: input.rawCatalogName ? sanitizePlainText(input.rawCatalogName) : null } : {}),
           ...(input.slug !== undefined ? { slug: input.slug } : {}),
-          ...(input.description !== undefined ? { description: input.description } : {}),
-          ...(input.rawDescription !== undefined ? { rawDescription: input.rawDescription } : {}),
+          ...(input.description !== undefined ? { description: input.description !== null ? sanitizeRichHtml(input.description) : null } : {}),
+          ...(input.rawDescription !== undefined ? { rawDescription: input.rawDescription !== null ? sanitizeRichHtml(input.rawDescription) : null } : {}),
           ...(input.brandId !== undefined ? { brandId: input.brandId || null } : {}),
           ...(input.brandMatchNote !== undefined ? { brandMatchNote: input.brandMatchNote } : {}),
           ...(input.sourcePdfPage !== undefined ? { sourcePdfPage: input.sourcePdfPage } : {}),

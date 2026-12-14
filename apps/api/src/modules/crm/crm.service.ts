@@ -1,5 +1,6 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { LeadStage, Prisma } from '@prisma/client';
+import { normalizePhoneDigits, sanitizePlainText } from '../../common/security/input-sanitization';
 import { PrismaService } from '../database/prisma.service';
 import { AddLeadNoteDto, CreateCrmLeadDto, ListCrmLeadsQueryDto } from './crm.types';
 import { formatQuoteLeadSubject, mapQuoteStatusToLeadStage, resolveStoreFromQuote } from './quote-lead-sync';
@@ -49,28 +50,40 @@ export class CrmService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async createLead(input: CreateCrmLeadDto) {
+    const cleanPublicId = input.publicId ? sanitizePlainText(input.publicId) : '';
     const publicId =
-      input.publicId?.trim() ||
+      cleanPublicId ||
       `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const customerName = sanitizePlainText(input.customerName);
+    const customerPhone = sanitizePlainText(input.customerPhone);
+    const customerEmail = input.customerEmail ? sanitizePlainText(input.customerEmail).toLowerCase() : null;
+    const preferredStore = sanitizePlainText(input.preferredStore);
+    const storeId = input.storeId ? sanitizePlainText(input.storeId) : null;
+    const subject = sanitizePlainText(input.subject);
+    const notes = input.notes ? sanitizePlainText(input.notes, { multiline: true }) : null;
     const conversationLog = input.conversationLog ?? [];
+    const incomingPhoneDigits = normalizePhoneDigits(customerPhone);
 
     try {
-      // Se já existe um lead para esta sessão (publicId), atualiza-o com a última conversa para não duplicar no Kanban
-      if (input.publicId?.trim() && typeof this.prisma.crmLead.findUnique === 'function') {
+      // Se já existe um lead para esta sessão (publicId), só atualiza se o telefone normalizado coincidir (previne IDOR)
+      if (cleanPublicId && typeof this.prisma.crmLead.findUnique === 'function') {
         const existing = await this.prisma.crmLead.findUnique({
           where: { publicId },
         });
         if (existing) {
+          if (normalizePhoneDigits(existing.customerPhone) !== incomingPhoneDigits) {
+            throw new ForbiddenException('LEAD_SESSION_MISMATCH');
+          }
           return await this.prisma.crmLead.update({
             where: { publicId },
             data: {
-              customerName: input.customerName.trim(),
-              customerPhone: input.customerPhone.trim(),
-              customerEmail: input.customerEmail?.trim() || existing.customerEmail,
-              preferredStore: input.preferredStore.trim(),
-              storeId: input.storeId?.trim() || existing.storeId,
-              subject: input.subject.trim(),
-              notes: input.notes?.trim() || existing.notes,
+              customerName,
+              customerPhone,
+              customerEmail: customerEmail || existing.customerEmail,
+              preferredStore,
+              storeId: storeId || existing.storeId,
+              subject,
+              notes: notes || existing.notes,
               conversationLog: (conversationLog ?? []) as unknown as Prisma.InputJsonValue,
             },
             include: leadInclude,
@@ -81,13 +94,13 @@ export class CrmService {
       const created = await this.prisma.crmLead.create({
         data: {
           publicId,
-          customerName: input.customerName.trim(),
-          customerPhone: input.customerPhone.trim(),
-          customerEmail: input.customerEmail?.trim() || null,
-          preferredStore: input.preferredStore.trim(),
-          storeId: input.storeId?.trim() || null,
-          subject: input.subject.trim(),
-          notes: input.notes?.trim() || null,
+          customerName,
+          customerPhone,
+          customerEmail,
+          preferredStore,
+          storeId,
+          subject,
+          notes,
           conversationLog: (conversationLog ?? []) as unknown as Prisma.InputJsonValue,
           stage: LeadStage.NEW,
           origin: 'chat-norti',
@@ -97,16 +110,20 @@ export class CrmService {
 
       return created;
     } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
       this.logger.warn(`Prisma lead save failed, falling back to in-memory store: ${(error as Error).message}`);
       const existingMem = Array.from(this.memoryLeads.values()).find(
         (l) => l.publicId === publicId
       );
       if (existingMem) {
-        existingMem.customerName = input.customerName.trim();
-        existingMem.customerPhone = input.customerPhone.trim();
-        existingMem.preferredStore = input.preferredStore.trim();
-        existingMem.storeId = input.storeId?.trim() || existingMem.storeId;
-        existingMem.subject = input.subject.trim();
+        if (normalizePhoneDigits(existingMem.customerPhone) !== incomingPhoneDigits) {
+          throw new ForbiddenException('LEAD_SESSION_MISMATCH');
+        }
+        existingMem.customerName = customerName;
+        existingMem.customerPhone = customerPhone;
+        existingMem.preferredStore = preferredStore;
+        existingMem.storeId = storeId || existingMem.storeId;
+        existingMem.subject = subject;
         existingMem.conversationLog = conversationLog;
         existingMem.updatedAt = new Date();
         return existingMem;
@@ -114,16 +131,16 @@ export class CrmService {
       const fallback: InMemoryLead = {
         id: `local-${Date.now()}`,
         publicId,
-        customerName: input.customerName.trim(),
-        customerPhone: input.customerPhone.trim(),
-        customerEmail: input.customerEmail?.trim() || null,
-        preferredStore: input.preferredStore.trim(),
-        storeId: input.storeId?.trim() || null,
-        subject: input.subject.trim(),
+        customerName,
+        customerPhone,
+        customerEmail,
+        preferredStore,
+        storeId,
+        subject,
         stage: LeadStage.NEW,
         origin: 'chat-norti',
         conversationLog,
-        notes: input.notes?.trim() || null,
+        notes,
         createdAt: new Date(),
         updatedAt: new Date(),
         leadNotes: [],
@@ -374,17 +391,18 @@ export class CrmService {
         mem.updatedAt = new Date();
         return mem;
       }
-      throw new Error('LEAD_NOT_FOUND');
+      throw new NotFoundException('LEAD_NOT_FOUND');
     }
   }
 
   async addNote(id: string, dto: AddLeadNoteDto) {
-    const authorName = dto.authorName?.trim() || 'Equipe Comercial';
+    const authorName = dto.authorName ? sanitizePlainText(dto.authorName) : 'Equipe Comercial';
+    const content = sanitizePlainText(dto.content, { multiline: true });
     try {
       const note = await this.prisma.crmLeadNote.create({
         data: {
           leadId: id,
-          content: dto.content.trim(),
+          content,
           authorName,
         },
       });
@@ -396,13 +414,13 @@ export class CrmService {
           id: `note-${Date.now()}`,
           leadId: id,
           authorName,
-          content: dto.content.trim(),
+          content,
           createdAt: new Date(),
         };
         mem.leadNotes.unshift(newNote);
         return newNote;
       }
-      throw new Error('LEAD_NOT_FOUND');
+      throw new NotFoundException('LEAD_NOT_FOUND');
     }
   }
 }
