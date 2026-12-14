@@ -112,7 +112,8 @@ describe('BrandPage (/marca/[slug])', () => {
       params: Promise.resolve({ slug: 'fasapel' }),
     });
 
-    expect(meta.title).toBe('Fasapel | Comercial do Norte');
+    // Título sem sufixo: o template do layout adiciona "| Comercial do Norte" na renderização.
+    expect(meta.title).toBe('Fasapel');
     expect(meta.description).toContain('Fasapel no catálogo da Comercial do Norte');
   });
 });

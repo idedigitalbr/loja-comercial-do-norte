@@ -1,8 +1,19 @@
+import type { Metadata } from 'next';
 import { HomeView } from '@/components/storefront/home-view';
 import { getStorefrontComposition } from '@/lib/storefront/composition-storage';
-import { getBrands, getCategories, getEvents, getOffers, getProductsPage, getSiteConfig } from '@/lib/api';
+import { getBrands, getCategories, getEvents, getOffers, getProductsPage, getSiteConfig, mediaUrl } from '@/lib/api';
 import { interleaveDistinctProducts } from '@/lib/catalog-filters';
 import { filterConfeitariaEvents } from '@/lib/events-data';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Embalagens, descartáveis e mercearia',
+  description:
+    'Catálogo de plásticos, descartáveis, embalagens, variedades e mercearia em Belém/PA. Monte sua lista e receba a cotação.',
+  path: '/',
+});
 
 export const dynamic = 'force-dynamic';
 
@@ -57,8 +68,22 @@ export default async function HomePage() {
     events,
   };
 
+  const site = _config?.site ?? null;
+
   return (
     <div className="flex flex-col gap-0 bg-[#EBEBEB]">
+      <JsonLd
+        data={organizationJsonLd({
+          logoUrl: mediaUrl(site?.logoPath ?? null),
+          phone: site?.phone ?? null,
+          instagramUrl: site?.instagramUrl ?? null,
+        })}
+      />
+      <JsonLd data={websiteJsonLd()} />
+      {/* H1 semântico único da Home (visual da vitrine preservado) */}
+      <h1 className="sr-only">
+        Comercial do Norte: embalagens, descartáveis, artigos para festa e mercearia em Belém/PA
+      </h1>
       <HomeView contextData={contextData} initialComposition={composition} />
     </div>
   );

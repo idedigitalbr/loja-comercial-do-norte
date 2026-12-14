@@ -124,7 +124,8 @@ describe('ProductPage (/produto/[slug])', () => {
       params: Promise.resolve({ slug: 'copo-descartavel-200ml' }),
     });
 
-    expect(meta.title).toBe('Copo Descartável 200ml Cristalcopo | Comercial do Norte');
+    // Título sem sufixo: o template do layout adiciona "| Comercial do Norte" na renderização.
+    expect(meta.title).toBe('Copo Descartável 200ml Cristalcopo');
     expect(meta.description).toContain('Copo plástico descartável resistente');
   });
 });

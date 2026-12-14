@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { CatalogView } from '@/components/catalog/catalog-view';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, collectionJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,11 +28,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const tags = await getTags();
   const tag = tags.find((item) => item.slug === slug);
-  return {
-    title: `Tag: #${tag?.name ?? slug} | Comercial do Norte`,
+  return buildPageMetadata({
+    title: `Tag: #${tag?.name ?? slug}`,
     description: `Produtos com a etiqueta #${tag?.name ?? slug} no Comercial do Norte.`,
-    alternates: { canonical: `/tag/${slug}` },
-  };
+    path: `/tag/${slug}`,
+  });
 }
 
 const PAGE_SIZE = 20;
@@ -93,11 +96,20 @@ export default async function TagPage({
   const items = result.items;
 
   return (
-    <CatalogView
-      activeBrand={activeBrand}
-      activeCategory={activeCategory}
-      activeSegment={activeSegment}
-      activeTag={tag}
+    <>
+      <JsonLd data={collectionJsonLd({ name: `Tag: #${tag.name}`, path: `/tag/${slug}`, description: `Produtos com a etiqueta #${tag.name} no Comercial do Norte.` })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Catálogo', path: '/loja' },
+          { name: `#${tag.name}`, path: `/tag/${slug}` },
+        ])}
+      />
+      <CatalogView
+        activeBrand={activeBrand}
+        activeCategory={activeCategory}
+        activeSegment={activeSegment}
+        activeTag={tag}
       baseUrl={`/tag/${slug}`}
       brands={brands}
       breadcrumbs={[
@@ -127,6 +139,7 @@ export default async function TagPage({
       title={`Tag: #${tag.name}`}
       total={result.total}
       totalPages={result.totalPages}
-    />
+      />
+    </>
   );
 }

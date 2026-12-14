@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { CatalogView } from '@/components/catalog/catalog-view';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, collectionJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,11 +29,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const categories = await getCategories();
   const category = categories.find((item) => item.slug === slug);
-  return {
-    title: `${category?.name ?? 'Categoria'} | Comercial do Norte`,
+  return buildPageMetadata({
+    title: category?.name ?? 'Categoria',
     description: category ? `Produtos de ${category.name} para cotação na Comercial do Norte.` : undefined,
-    alternates: { canonical: `/categoria/${slug}` },
-  };
+    path: `/categoria/${slug}`,
+  });
 }
 
 const PAGE_SIZE = 20;
@@ -95,9 +98,18 @@ export default async function CategoryPage({
   const items = result.items;
 
   return (
-    <CatalogView
-      activeBrand={activeBrand}
-      activeCategory={category}
+    <>
+      <JsonLd data={collectionJsonLd({ name: category.name, path: `/categoria/${slug}`, description: `Produtos de ${category.name} para cotação na Comercial do Norte.` })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Catálogo', path: '/loja' },
+          { name: category.name, path: `/categoria/${slug}` },
+        ])}
+      />
+      <CatalogView
+        activeBrand={activeBrand}
+        activeCategory={category}
       activeSegment={activeSegment}
       activeTag={activeTag}
       baseUrl={`/categoria/${slug}`}
@@ -126,6 +138,7 @@ export default async function CategoryPage({
       title={category.name}
       total={result.total}
       totalPages={result.totalPages}
-    />
+      />
+    </>
   );
 }

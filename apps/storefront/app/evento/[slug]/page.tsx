@@ -4,6 +4,9 @@ import { getEventBySlug, type ApiEvent } from '@/lib/api';
 import { CANONICAL_EVENTS, findAnyEventBySlug } from '@/lib/events-data';
 import { EventSinglePost } from '@/components/evento/event-single-post';
 import { WorkshopSinglePost } from '@/components/evento/workshop-single-post';
+import { buildPageMetadata, stripHtmlToMetaDescription } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, eventJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,11 +45,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   if (!event) return { title: 'Evento não encontrado | Comercial do Norte' };
 
-  return {
-    title: `${event.title} | Comercial do Norte`,
-    description: event.subtitle || event.description.slice(0, 160),
-    alternates: { canonical: `/evento/${slug}` },
-  };
+  return buildPageMetadata({
+    title: event.title,
+    description: event.subtitle || stripHtmlToMetaDescription(event.description),
+    path: `/evento/${slug}`,
+    image: event.posterUrl ?? null,
+    type: 'website',
+  });
 }
 
 export default async function SingleEventPage({ params }: { params: Params }) {
@@ -67,9 +72,36 @@ export default async function SingleEventPage({ params }: { params: Params }) {
     (event.badge && event.badge.toLowerCase().includes('confeitaria')) ||
     event.slug.includes('workshop');
 
+  const eventData = eventJsonLd({
+    title: event.title,
+    slug,
+    description: event.subtitle || event.description,
+    eventDate: event.eventDate ?? null,
+    location: event.location ?? null,
+    locationAddress: event.locationAddress ?? null,
+    imageUrl: event.posterUrl ?? null,
+  });
+  const breadcrumbData = breadcrumbJsonLd([
+    { name: 'Início', path: '/' },
+    { name: 'Eventos', path: '/eventos' },
+    { name: event.title, path: `/evento/${slug}` },
+  ]);
+
   if (isWorkshop) {
-    return <WorkshopSinglePost event={event} />;
+    return (
+      <>
+        <JsonLd data={eventData} />
+        <JsonLd data={breadcrumbData} />
+        <WorkshopSinglePost event={event} />
+      </>
+    );
   }
 
-  return <EventSinglePost event={event} />;
+  return (
+    <>
+      <JsonLd data={eventData} />
+      <JsonLd data={breadcrumbData} />
+      <EventSinglePost event={event} />
+    </>
+  );
 }

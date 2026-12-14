@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { getSiteConfig } from '@/lib/api';
 import { VideoPageClient } from './video-page-client';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
+import { SITE_URL } from '@/lib/seo/metadata';
+
+const siteUrl = SITE_URL;
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
     ],
     videos: [
       {
-        url: `${siteUrl}/videos/nort-intro.mp4`,
+        url: `${siteUrl}/videos/nort-intro-compressed.mp4`,
         width: 1920,
         height: 1080,
         type: 'video/mp4',

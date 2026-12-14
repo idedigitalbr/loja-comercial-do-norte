@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { CatalogView } from '@/components/catalog/catalog-view';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { findBrandOrSubbrand } from '@/lib/brands-data';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, collectionJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,26 +37,26 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
     params.mais_vendidos === '1';
 
   if (isOferta) {
-    return {
-      title: 'Ofertas do Dia | Comercial do Norte',
-      description: 'Confira as melhores ofertas e descontos em embalagens, descartáveis, festas e limpeza com preços imbatíveis.',
-      alternates: { canonical: '/loja?oferta=1' },
-    };
+    return buildPageMetadata({
+      title: 'Ofertas do Dia',
+      description: 'Confira as ofertas em embalagens, descartáveis, festas e limpeza na Comercial do Norte e monte sua lista para cotação.',
+      path: '/loja?oferta=1',
+    });
   }
 
   if (isMaisVendidos) {
-    return {
-      title: 'Mais Vendidos | Comercial do Norte',
+    return buildPageMetadata({
+      title: 'Mais Vendidos',
       description: 'Os produtos mais vendidos e procurados da Comercial do Norte: copos descartáveis, sacolas reforçadas, caixas de pizza e muito mais.',
-      alternates: { canonical: '/loja?ordem=mais_vendidos' },
-    };
+      path: '/loja?ordem=mais_vendidos',
+    });
   }
 
-  return {
-    title: 'Catálogo | Comercial do Norte',
+  return buildPageMetadata({
+    title: 'Catálogo',
     description: 'Embalagens, descartáveis, artigos para festa, limpeza e mercearia. Monte sua lista e receba a cotação.',
-    alternates: { canonical: '/loja' },
-  };
+    path: '/loja',
+  });
 }
 
 export default async function CatalogPage({ searchParams }: { searchParams: SearchParams }) {
@@ -160,8 +163,22 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       : undefined;
 
   return (
-    <CatalogView
-      activeBrand={activeBrand}
+    <>
+      <JsonLd
+        data={collectionJsonLd({
+          name: pageTitle,
+          path: '/loja',
+          description: 'Embalagens, descartáveis, artigos para festa, limpeza e mercearia na Comercial do Norte.',
+        })}
+      />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: pageTitle, path: '/loja' },
+        ])}
+      />
+      <CatalogView
+        activeBrand={activeBrand}
       activeCategory={activeCategory}
       activeSegment={activeSegment}
       activeTag={activeTag}
@@ -192,6 +209,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Sear
       title={pageTitle}
       total={result.total}
       totalPages={result.totalPages}
-    />
+      />
+    </>
   );
 }

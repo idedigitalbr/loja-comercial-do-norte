@@ -10,6 +10,9 @@ import { ScrollCatalogProductItem } from '@/components/ui/scroll-skeleton-reveal
 import { getProduct, getProducts } from '@/lib/api';
 import { resolveProductImage } from '@/lib/product-placeholders';
 import { formatMoney } from '@/lib/format';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, productJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,17 +23,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const product = await getProduct(slug);
   if (!product) return { title: 'Produto não encontrado | Comercial do Norte', robots: { index: false, follow: false } };
   const description = product.description ?? `Cotação de ${product.name} na Comercial do Norte.`;
-  return {
-    title: `${product.name} | Comercial do Norte`,
+  return buildPageMetadata({
+    title: product.name,
     description,
-    alternates: { canonical: `/produto/${product.slug}` },
-    openGraph: {
-      title: product.name,
-      description,
-      images: [resolveProductImage(product)],
-      type: 'website',
-    },
-  };
+    path: `/produto/${product.slug}`,
+    image: resolveProductImage(product),
+    type: 'website',
+  });
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
@@ -65,6 +64,28 @@ export default async function ProductPage({ params }: { params: Params }) {
 
   return (
     <div className="cn-container py-8">
+      <JsonLd
+        data={productJsonLd({
+          name: product.name,
+          slug: product.slug,
+          description: product.description,
+          brandName: product.brand?.name ?? null,
+          categoryName: category?.name ?? null,
+          imageUrl: image,
+          sku: variant?.sku ?? null,
+          priceCents: variant?.priceCents ?? null,
+          pricingMode: variant?.pricingMode ?? null,
+          stockStatus: variant?.stockStatus ?? null,
+        })}
+      />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Catálogo', path: '/loja' },
+          ...(category ? [{ name: category.name, path: `/categoria/${category.slug}` }] : []),
+          { name: product.name, path: `/produto/${product.slug}` },
+        ])}
+      />
       <nav aria-label="Você está aqui" className="text-xs text-muted">
         <Link className="hover:text-brand" href="/">Início</Link>
         <span aria-hidden> / </span>

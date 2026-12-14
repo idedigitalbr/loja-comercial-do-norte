@@ -8,6 +8,9 @@ import { getBrands, getCategories, getProductsPage, getSegments, getTags } from 
 import { findBrandOrSubbrand } from '@/lib/brands-data';
 import { getSegmentContentSuggestions, getSegmentTipsHeading } from '@/lib/segment-content-data';
 import type { ApiSegment } from '@/lib/types';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, collectionJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,13 +59,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const segments = await getSegments();
   const segment = findSegment(segments, slug);
-  return {
-    title: `${segment?.name ?? 'Segmento'} | Comercial do Norte`,
+  return buildPageMetadata({
+    title: segment?.name ?? 'Segmento',
     description:
       segment?.description ??
       `Produtos e embalagens para ${segment?.name ?? 'seu segmento'} na Comercial do Norte.`,
-    alternates: { canonical: `/segmento/${slug}` },
-  };
+    path: `/segmento/${slug}`,
+  });
 }
 
 const PAGE_SIZE = 20;
@@ -130,6 +133,14 @@ export default async function SegmentPage({
 
   return (
     <div className="flex flex-col bg-[#F4F7FB] min-h-screen">
+      <JsonLd data={collectionJsonLd({ name: segment.name, path: `/segmento/${slug}`, description: segment.description ?? `Produtos e embalagens para ${segment.name} na Comercial do Norte.` })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Segmentos', path: '/segmentos' },
+          { name: segment.name, path: `/segmento/${slug}` },
+        ])}
+      />
       {/* Banner Oficial do Segmento: Mesma altura e largura total do Hero da Home */}
       <SegmentHeroBanner segment={segment} />
 
