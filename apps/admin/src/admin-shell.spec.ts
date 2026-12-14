@@ -14,7 +14,7 @@ describe('admin shell', () => {
     expect(getAdminView(null)).toBe('login');
   });
 
-  it('exposes the core operational sections', () => {
+  it('exposes the core operational sections including admin users', () => {
     expect(getAdminNavigation().map((item) => item.id)).toEqual([
       'overview',
       'home-banners',
@@ -27,6 +27,7 @@ describe('admin shell', () => {
       'customers',
       'promotions',
       'reports',
+      'users',
       'settings',
     ]);
     expect(getAdminNavigation().map((item) => item.icon)).toEqual([
@@ -41,13 +42,14 @@ describe('admin shell', () => {
       'users',
       'ticket-percent',
       'bar-chart-3',
+      'shield',
       'sliders-horizontal',
     ]);
-    // The label is changed to "Produtos" as requested
     expect(getAdminNavigation().find((item) => item.id === 'catalog')?.label).toBe('Produtos');
     expect(getAdminNavigation().find((item) => item.id === 'posts')?.label).toBe('Posts');
     expect(getAdminNavigation().find((item) => item.id === 'events')?.label).toBe('Eventos');
     expect(getAdminNavigation().find((item) => item.id === 'crm')?.label).toBe('CRM (Leads & Cotações)');
+    expect(getAdminNavigation().find((item) => item.id === 'users')?.label).toBe('Usuários Admin');
   });
 
   it('aponta para o storefront Next.js (porta 3001) a partir do admin', () => {
@@ -67,6 +69,8 @@ describe('admin shell', () => {
     expect(getInitialAdminSection('/admin/catalogo/produtos')).toBe('catalog');
     expect(getInitialAdminSection('/admin/catalogo/categorias')).toBe('catalog');
     expect(getInitialAdminSection('/admin/catalogo/tags')).toBe('catalog');
+    expect(getInitialAdminSection('/admin/catalogo/segmentos')).toBe('catalog');
+    expect(getInitialAdminSection('/admin/usuarios')).toBe('users');
     expect(getInitialAdminSection('/admin/posts')).toBe('posts');
     expect(getInitialAdminSection('/admin/eventos')).toBe('events');
   });
@@ -76,5 +80,6 @@ describe('admin shell', () => {
     expect(readCatalogSubPage('/admin/catalogo/categorias')).toBe('categories');
     expect(readCatalogSubPage('/admin/catalogo/tags')).toBe('tags');
     expect(readCatalogSubPage('/admin/catalogo/marcas')).toBe('brands');
+    expect(readCatalogSubPage('/admin/catalogo/segmentos')).toBe('segments');
   });
 });

@@ -1019,8 +1019,9 @@ export function CRMPage({ initialQuotePublicId }: { initialQuotePublicId?: strin
                       <form className="crm-note-form" onSubmit={handleAddNote}>
                         <textarea
                           className="admin-input"
+                          maxLength={2000}
                           onChange={(e) => setNewNoteContent(e.target.value)}
-                          placeholder="Adicionar anotação (ex: liguei para o cliente, orçamento de 50 fardos enviado)..."
+                          placeholder="Adicionar anotação (ex: liguei para o cliente, orçamento de 50 fardos enviado)... (máx. 2000 caracteres)"
                           rows={2}
                           value={newNoteContent}
                         />

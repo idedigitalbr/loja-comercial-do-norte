@@ -6,6 +6,7 @@ import { BrandEditorPage } from './features/catalog/brand-editor-page';
 import { BrandsPage } from './features/catalog/brands-page';
 import { CategoriesPage } from './features/catalog/categories-page';
 import { TagsPage } from './features/catalog/tags-page';
+import { SegmentsPage } from './features/catalog/segments-page';
 import { InventoryPage } from './features/inventory/inventory-page';
 import { OrdersListPage } from './features/orders/orders-list-page';
 import { CRMPage } from './features/crm/crm-page';
@@ -19,6 +20,7 @@ import { PostEditorPage } from './features/content/post-editor-page';
 import { PostCategoriesPage } from './features/content/post-categories-page';
 import { EventListPage } from './features/content/event-list-page';
 import { EventEditorPage } from './features/content/event-editor-page';
+import { AdminUsersPage } from './features/users/admin-users-page';
 
 export type AdminSection =
   | 'overview'
@@ -32,18 +34,20 @@ export type AdminSection =
   | 'customers'
   | 'promotions'
   | 'reports'
+  | 'users'
   | 'settings';
 
-export type CatalogSubPage = 'products' | 'categories' | 'brands' | 'tags';
+export type CatalogSubPage = 'products' | 'categories' | 'brands' | 'tags' | 'segments';
 
 type NavigationItem = { id: AdminSection; label: string; description: string; icon: IconName };
 type DashboardProduct = { id: string };
-type DashboardOrder = { id: string; status: string; totalCents: number; publicId: string };
+type DashboardQuote = { id: string; publicId: string; status: string; customerName: string; itemsCount: number };
+type DashboardQuotesPayload = { items?: DashboardQuote[]; total?: number; counts?: Record<string, number> };
 
 const navigation: NavigationItem[] = [
   { id: 'overview', label: 'Visão geral', description: 'Resumo da operação', icon: 'layout-dashboard' },
   { id: 'home-banners', label: 'Editar Páginas e Banners', description: 'Editor visual da vitrine e seções', icon: 'image' },
-  { id: 'catalog', label: 'Produtos', description: 'Produtos e marcas', icon: 'shopping-bag' },
+  { id: 'catalog', label: 'Produtos', description: 'Produtos, marcas e segmentos', icon: 'shopping-bag' },
   { id: 'posts', label: 'Posts', description: 'Artigos e dicas Explica Aí Nort', icon: 'file-text' },
   { id: 'events', label: 'Eventos', description: 'Workshops e acontecimentos', icon: 'calendar' },
   { id: 'crm', label: 'CRM (Leads & Cotações)', description: 'Pipeline de leads, chat e cotações', icon: 'message-circle' },
@@ -52,6 +56,7 @@ const navigation: NavigationItem[] = [
   { id: 'customers', label: 'Clientes', description: 'Base e relacionamento', icon: 'users' },
   { id: 'promotions', label: 'Promoções', description: 'Cupons e campanhas', icon: 'ticket-percent' },
   { id: 'reports', label: 'Relatórios', description: 'Indicadores comerciais', icon: 'bar-chart-3' },
+  { id: 'users', label: 'Usuários Admin', description: 'Operadores e permissões', icon: 'shield' },
   { id: 'settings', label: 'Configurações', description: 'Site e integrações', icon: 'sliders-horizontal' },
 ];
 
@@ -67,6 +72,7 @@ const adminSectionRoutes: Record<AdminSection, string> = {
   customers: '/admin/customers',
   promotions: '/admin/promotions',
   reports: '/admin/reports',
+  users: '/admin/usuarios',
   settings: '/admin/settings',
 };
 
@@ -101,95 +107,104 @@ export function getStorefrontEditorUrl(origin = window.location.origin): string 
   return `${base.replace(/\/+$/, '')}/?editor=1`;
 }
 
-function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
-}
-
 function OverviewPage() {
   const [products, setProducts] = useState<DashboardProduct[]>([]);
-  const [orders, setOrders] = useState<DashboardOrder[]>([]);
+  const [quotes, setQuotes] = useState<DashboardQuote[]>([]);
+  const [quotesTotal, setQuotesTotal] = useState(0);
+  const [quotesOpen, setQuotesOpen] = useState(0);
+  const [leadsCount, setLeadsCount] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     void Promise.all([
       fetch('/api/v1/admin/catalog/products', { credentials: 'include' }).then(async (response) =>
-        response.ok ? (response.json() as Promise<DashboardProduct[]>) : []
+        response.ok ? ((await response.json()) as DashboardProduct[]) : []
       ),
-      fetch('/api/v1/admin/orders', { credentials: 'include' }).then(async (response) =>
-        response.ok ? (response.json() as Promise<DashboardOrder[]>) : []
+      fetch('/api/v1/admin/quotes?page=1&pageSize=10', { credentials: 'include' }).then(async (response) =>
+        response.ok ? ((await response.json()) as DashboardQuotesPayload) : { items: [], total: 0, counts: {} }
+      ),
+      fetch('/api/v1/admin/crm/leads', { credentials: 'include' }).then(async (response) =>
+        response.ok ? ((await response.json()) as unknown[]) : []
       ),
     ])
-      .then(([productList, orderList]) => {
+      .then(([productList, quotesPayload, leadList]) => {
         if (!active) return;
-        setProducts(productList);
-        setOrders(orderList);
+        setProducts(Array.isArray(productList) ? productList : []);
+        const qItems = Array.isArray(quotesPayload?.items) ? quotesPayload.items : [];
+        setQuotes(qItems);
+        setQuotesTotal(typeof quotesPayload?.total === 'number' ? quotesPayload.total : qItems.length);
+        setQuotesOpen(quotesPayload?.counts?.REQUESTED ?? qItems.filter((q) => q.status === 'REQUESTED').length);
+        setLeadsCount(Array.isArray(leadList) ? leadList.length : 0);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
   }, []);
 
-  const awaitingPayment = orders.filter((order) => order.status === 'AWAITING_PAYMENT').length;
-  const grossCents = orders.reduce((total, order) => total + order.totalCents, 0);
-
   return (
     <section className="admin-page">
       <div className="admin-page__heading">
         <div>
-          <p className="admin-eyebrow">Operação em tempo real</p>
+          <p className="admin-eyebrow">Operação em tempo real · Fase 1</p>
           <h2>Visão geral</h2>
         </div>
-        <p>Acompanhe o catálogo, as vendas e o estoque da Comercial do Norte.</p>
+        <p>Acompanhe o catálogo ativo, as cotações da vitrine e os leads no CRM da Comercial do Norte.</p>
       </div>
       <div className="admin-kpi-grid">
         <article className="admin-kpi">
-          <span>Produtos ativos</span>
+          <span>Catálogo ativo</span>
           <strong>{products.length}</strong>
-          <small>Catálogo disponível</small>
+          <small>Produtos disponíveis na vitrine</small>
         </article>
         <article className="admin-kpi">
-          <span>Pedidos</span>
-          <strong>{orders.length}</strong>
-          <small>Últimos pedidos registrados</small>
+          <span>Cotações recebidas</span>
+          <strong>{quotesTotal}</strong>
+          <small>Solicitações enviadas pelo site</small>
         </article>
         <article className="admin-kpi">
-          <span>Aguardando pagamento</span>
-          <strong>{awaitingPayment}</strong>
-          <small>Exige acompanhamento</small>
+          <span>Cotações aguardando</span>
+          <strong>{quotesOpen}</strong>
+          <small>Aguardando atendimento comercial</small>
         </article>
         <article className="admin-kpi">
-          <span>Volume bruto</span>
-          <strong>{formatCurrency(grossCents)}</strong>
-          <small>Pedidos carregados</small>
+          <span>Leads no CRM</span>
+          <strong>{leadsCount}</strong>
+          <small>Contatos no pipeline</small>
         </article>
       </div>
       <div className="admin-dashboard-grid">
         <article className="admin-card">
           <p className="admin-eyebrow">Atalhos</p>
           <h3>Próximas ações</h3>
-          <p>Gerencie produtos, atualize saldos e acompanhe solicitações de cotação em um único fluxo.</p>
+          <p>Gerencie catálogo, segmentos, banners da vitrine e acompanhe cotações e leads em um único fluxo.</p>
           <div className="admin-card__actions">
             <span>Catálogo institucional e vitrine modular ativos</span>
-            <span>Fila de cotações integrada ao atendimento comercial</span>
+            <span>Fila de cotações integrada ao CRM comercial</span>
             <span>Banners e identidade visual gerenciáveis no painel</span>
           </div>
         </article>
         <article className="admin-card">
-          <p className="admin-eyebrow">Últimos pedidos</p>
+          <p className="admin-eyebrow">Últimas cotações</p>
           <h3>Movimentações recentes</h3>
-          {orders.length ? (
+          {loading ? (
+            <p className="admin-empty">Carregando cotações…</p>
+          ) : quotes.length ? (
             <ul className="admin-list">
-              {orders.slice(0, 5).map((order) => (
-                <li key={order.id}>
-                  <span>{order.publicId}</span>
-                  <strong>{formatCurrency(order.totalCents)}</strong>
-                  <small>{order.status}</small>
+              {quotes.slice(0, 5).map((quote) => (
+                <li key={quote.id}>
+                  <span>#{quote.publicId} · {quote.customerName}</span>
+                  <strong>{quote.itemsCount} un.</strong>
+                  <small>{quote.status}</small>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="admin-empty">Nenhum pedido carregado.</p>
+            <p className="admin-empty">Nenhuma cotação recebida ainda.</p>
           )}
         </article>
       </div>
@@ -242,6 +257,7 @@ export function readCatalogSubPage(pathname = window.location.pathname): Catalog
   if (/^\/admin\/catalogo\/categorias\/?$/.test(pathname)) return 'categories';
   if (/^\/admin\/catalogo\/marcas\/?$/.test(pathname)) return 'brands';
   if (/^\/admin\/catalogo\/tags\/?$/.test(pathname)) return 'tags';
+  if (/^\/admin\/catalogo\/segmentos\/?$/.test(pathname)) return 'segments';
   return 'products';
 }
 
@@ -312,6 +328,7 @@ function SectionContent({
   if (section === 'customers') return <CustomersPage />;
   if (section === 'promotions') return <PromotionsPage />;
   if (section === 'reports') return <ReportsPage />;
+  if (section === 'users') return <AdminUsersPage />;
   if (section === 'settings') return <SettingsPage />;
   return <OverviewPage />;
 }
@@ -521,6 +538,15 @@ export function AdminDashboard({ userEmail, onLogout }: { userEmail: string; onL
                     >
                       Tags
                     </button>
+                    <button
+                      className={`admin-subnav__item ${
+                        catalogSubPage === 'segments' && !productRoute && !brandRoute ? 'is-active' : ''
+                      }`}
+                      type="button"
+                      onClick={() => navigate('/admin/catalogo/segmentos')}
+                    >
+                      Segmentos
+                    </button>
                   </div>
                 )}
               </div>
@@ -610,6 +636,8 @@ export function AdminDashboard({ userEmail, onLogout }: { userEmail: string; onL
             />
           ) : catalogSubPage === 'tags' ? (
             <TagsPage onNavigate={(path) => navigate(path)} />
+          ) : catalogSubPage === 'segments' ? (
+            <SegmentsPage onNavigate={(path) => navigate(path)} />
           ) : (
             <ProductListPage
               onCreate={() => navigate('/admin/catalogo/produtos/novo')}

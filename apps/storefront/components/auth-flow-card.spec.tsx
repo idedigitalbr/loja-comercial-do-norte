@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({
     refresh: mockRefresh,
   })),
   useSearchParams: vi.fn(() => ({
-    get: vi.fn(() => '/conta'),
+    get: vi.fn((key: string) => (key === 'redirect' ? '/conta' : null)),
   })),
 }));
 
@@ -27,6 +27,7 @@ describe('AuthFlowCard', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   const mockCheckEmail = vi.fn().mockResolvedValue({ exists: true });
@@ -39,6 +40,20 @@ describe('AuthFlowCard', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockRefresh.mockClear();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            smtpConfigured: false,
+            passwordResetEnabled: false,
+            accountSelfDeletionEnabled: false,
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
 
     vi.spyOn(AuthModule, 'useAuth').mockReturnValue({
       user: null,
@@ -53,22 +68,54 @@ describe('AuthFlowCard', () => {
     });
   });
 
-  it('renders "Esqueci minha senha" without exposing dev credentials outside development', () => {
+  it('renders "Esqueci minha senha" without simulated captcha or dev credentials', () => {
     render(<AuthFlowCard />);
     expect(screen.getByText('Esqueci minha senha')).toBeTruthy();
     expect(screen.queryByText('Ver Senhas')).toBeNull();
-    expect(screen.getByText('Não sou um robô')).toBeTruthy();
+    expect(screen.queryByText('Não sou um robô')).toBeNull();
     expect(screen.getByText('SSL 256-Bit Criptografado')).toBeTruthy();
   });
 
-  it('toggles the captcha verification checkbox', async () => {
+  it('shows honest support notice when passwordResetEnabled is false in capabilities', async () => {
     render(<AuthFlowCard />);
-    const captchaButton = screen.getByRole('button', { name: /Não sou um robô/i });
-    expect(screen.getByText('Não sou um robô')).toBeTruthy();
+    fireEvent.click(screen.getByText('Esqueci minha senha'));
 
-    fireEvent.click(captchaButton);
-    expect(screen.getByText('Verificando segurança…')).toBeTruthy();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await waitFor(() => {
+      expect(screen.getByText(/Recuperação automática por e-mail indisponível/i)).toBeTruthy();
+    });
+    expect(screen.queryByRole('button', { name: /Enviar link de recuperação/i })).toBeNull();
+  });
+
+  it('submits real forgot-password request when passwordResetEnabled is true', async () => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.includes('/api/v1/auth/capabilities')) {
+        return new Response(
+          JSON.stringify({
+            smtpConfigured: true,
+            passwordResetEnabled: true,
+            accountSelfDeletionEnabled: false,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+
+    render(<AuthFlowCard />);
+    fireEvent.click(screen.getByText('Esqueci minha senha'));
+
+    const forgotInput = await screen.findByLabelText('E-mail');
+    fireEvent.change(forgotInput, { target: { value: 'cliente@exemplo.com' } });
+    fireEvent.submit(forgotInput.closest('form')!);
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/v1/auth/forgot-password',
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(screen.getByText(/Solicitação registrada!/i)).toBeTruthy();
+    });
   });
 
   it('renders ADM EDITOR badge and link to Painel Administrativo when already authenticated as admin', () => {
@@ -105,10 +152,6 @@ describe('AuthFlowCard', () => {
     } as never);
 
     render(<AuthFlowCard />);
-    fireEvent.click(screen.getByRole('button', { name: /Não sou um robô/i }));
-    await waitFor(() => {
-      expect(screen.queryByText('Verificando segurança…')).toBeNull();
-    });
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'cliente@exemplo.com' } });
     fireEvent.submit(screen.getByLabelText('E-mail').closest('form')!);
 

@@ -34,7 +34,7 @@ import {
   WebTextarea,
 } from '@commerce/ui/web';
 import { useQuoteCart } from '@/components/quote-cart-provider';
-import { useAuth } from '@/components/auth-provider';
+import { isValidCpfCnpj, useAuth } from '@/components/auth-provider';
 import { useOptionalUserLocation } from '@/components/location-provider';
 import { QuoteFlowStepper } from '@/components/quote-flow-stepper';
 import {
@@ -298,6 +298,9 @@ export default function QuoteFormPage() {
     if (resolvedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(resolvedEmail)) {
       localErrors.customerEmail = ['Informe um endereço de e-mail válido.'];
     }
+    if (resolvedDoc && !isValidCpfCnpj(resolvedDoc)) {
+      localErrors.document = ['Informe um CPF ou CNPJ válido.'];
+    }
 
     if (Object.keys(localErrors).length > 0) {
       setFieldErrors(localErrors);
@@ -338,7 +341,7 @@ export default function QuoteFormPage() {
       });
 
       const payload = (await response.json().catch(() => null)) as
-        | { publicId?: string; error?: { code?: string; message?: string; fieldErrors?: FieldErrors } }
+        | { publicId?: string; accessToken?: string; error?: { code?: string; message?: string; fieldErrors?: FieldErrors } }
         | null;
 
       if (!response.ok) {
@@ -380,7 +383,8 @@ export default function QuoteFormPage() {
       }
 
       clear();
-      router.push(`/cotacao/${payload.publicId}?storeId=${selectedStore.id}`);
+      const tokenQuery = payload.accessToken ? `&token=${encodeURIComponent(payload.accessToken)}` : '';
+      router.push(`/cotacao/${payload.publicId}?storeId=${selectedStore.id}${tokenQuery}`);
     } catch {
       setError('Falha de conexão. Verifique sua internet e tente novamente.');
     } finally {

@@ -11,6 +11,41 @@ import {
 } from 'react';
 function allowsLocalAuth() { return process.env.NODE_ENV !== 'production' && !process.env.NEXT_PUBLIC_VERCEL_ENV; }
 
+export function isValidCpfCnpj(value: string): boolean {
+  const digits = value.replace(/\D/g, '');
+  if (digits.length === 11) {
+    if (/^(\d)\1{10}$/.test(digits)) return false;
+    let sum = 0;
+    for (let i = 0; i < 9; i++) sum += Number(digits[i]) * (10 - i);
+    let rem = sum % 11;
+    const d1 = rem < 2 ? 0 : 11 - rem;
+    if (Number(digits[9]) !== d1) return false;
+
+    sum = 0;
+    for (let i = 0; i < 10; i++) sum += Number(digits[i]) * (11 - i);
+    rem = sum % 11;
+    const d2 = rem < 2 ? 0 : 11 - rem;
+    return Number(digits[10]) === d2;
+  }
+  if (digits.length === 14) {
+    if (/^(\d)\1{13}$/.test(digits)) return false;
+    const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += Number(digits[i]) * w1[i];
+    let rem = sum % 11;
+    const d1 = rem < 2 ? 0 : 11 - rem;
+    if (Number(digits[12]) !== d1) return false;
+
+    sum = 0;
+    for (let i = 0; i < 13; i++) sum += Number(digits[i]) * w2[i];
+    rem = sum % 11;
+    const d2 = rem < 2 ? 0 : 11 - rem;
+    return Number(digits[13]) === d2;
+  }
+  return false;
+}
+
 export type AuthUser = {
   id: string;
   email: string;
@@ -19,7 +54,6 @@ export type AuthUser = {
   fullName: string;
   phone?: string;
   document?: string;
-  birthDate?: string;
   roles?: string[];
   isAdmin?: boolean;
 };
@@ -31,7 +65,6 @@ type LocalStoredAccount = {
   lastName?: string;
   phone?: string;
   document?: string;
-  birthDate?: string;
   passwordHash?: string;
   password?: string;
 };
@@ -40,10 +73,8 @@ export type UpdateProfileInput = {
   firstName?: string;
   lastName?: string;
   fullName?: string;
-  email?: string;
   phone?: string;
   document?: string;
-  birthDate?: string;
 };
 
 type AuthContextValue = {
@@ -83,7 +114,6 @@ const DEFAULT_PRESET_ACCOUNTS: LocalStoredAccount[] = allowsLocalAuth()
         password: 'admin123456',
         phone: '(91) 98344-0880',
         document: '000.000.000-00',
-        birthDate: '1990-01-01',
       },
       {
         id: 'usr-cliente-1',
@@ -93,7 +123,6 @@ const DEFAULT_PRESET_ACCOUNTS: LocalStoredAccount[] = allowsLocalAuth()
         password: 'cliente123456',
         phone: '(91) 98344-0880',
         document: '123.456.789-00',
-        birthDate: '1995-05-15',
       },
     ]
   : [];
@@ -182,6 +211,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               firstName,
               lastName,
               fullName: `${firstName} ${lastName}`.trim(),
+              phone: authenticated.profile?.phone || undefined,
+              document: authenticated.profile?.document || undefined,
               roles: authenticated.roles,
               isAdmin,
             });
@@ -292,7 +323,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               email: string;
               roles?: string[];
               permissions?: string[];
-              profile?: { firstName?: string; lastName?: string };
+              profile?: { firstName?: string; lastName?: string; phone?: string; document?: string };
             };
           };
           const roles = data.user?.roles || [];
@@ -308,6 +339,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             firstName,
             lastName,
             fullName: `${firstName} ${lastName}`.trim(),
+            phone: data.user?.profile?.phone || undefined,
+            document: data.user?.profile?.document || undefined,
             roles,
             isAdmin,
           };
@@ -342,7 +375,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fullName: `${matched.firstName} ${matched.lastName ?? ''}`.trim(),
           phone: matched.phone || '(91) 98344-0880',
           document: matched.document || '000.000.000-00',
-          birthDate: matched.birthDate,
           roles: isAdmin ? ['ADMIN'] : [],
           isAdmin,
         };
@@ -468,20 +500,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data.fullName ||
         `${trimmedFirst} ${trimmedLast}`.trim()
       ).trim();
-      const email =
-        data.email !== undefined ? data.email.trim().toLowerCase() : currentUser.email;
       const phone =
         data.phone !== undefined ? data.phone.trim() : (currentUser.phone || '');
       const document =
         data.document !== undefined ? data.document.trim() : (currentUser.document || '');
-      const birthDate =
-        data.birthDate !== undefined ? data.birthDate.trim() : currentUser.birthDate;
 
       if (!trimmedFirst) {
         return { ok: false, error: 'O primeiro nome não pode ficar em branco.' };
       }
-      if (email && !email.includes('@')) {
-        return { ok: false, error: 'Por favor, informe um e-mail válido.' };
+      if (document && !isValidCpfCnpj(document)) {
+        return { ok: false, error: 'CPF ou CNPJ inválido. Confira os dígitos informados.' };
       }
 
       const updatedUser: AuthUser = {
@@ -489,15 +517,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         firstName: trimmedFirst,
         lastName: trimmedLast,
         fullName: fullName || trimmedFirst,
-        email,
         phone,
         document,
-        birthDate,
       };
 
-      // 1. Tenta salvar via API NestJS se estiver acessível
+      // 1. Salvar via API NestJS verificando response.ok e propagando erros reais
+      let apiHandled = false;
       try {
-        await fetch(`/api/v1/account/profile`, {
+        const res = await fetch(`/api/v1/account/profile`, {
           method: 'PATCH',
           headers: { 'content-type': 'application/json' },
           credentials: 'include',
@@ -505,35 +532,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             firstName: trimmedFirst,
             lastName: trimmedLast || 'Comercial',
             phone: phone || null,
+            document: document || null,
           }),
-        }).catch(() => null);
+        });
+
+        if (!res.ok) {
+          const errPayload = (await res.json().catch(() => null)) as
+            | { message?: string | string[]; error?: string }
+            | null;
+          const rawMsg = Array.isArray(errPayload?.message)
+            ? errPayload.message.join(' ')
+            : errPayload?.message || errPayload?.error;
+          return {
+            ok: false,
+            error: rawMsg || `Não foi possível atualizar seu perfil (HTTP ${res.status}).`,
+          };
+        }
+
+        const payload = (await res.json().catch(() => null)) as
+          | { firstName?: string; lastName?: string; phone?: string | null; document?: string | null }
+          | null;
+        if (payload && typeof payload.firstName === 'string') {
+          updatedUser.firstName = payload.firstName;
+          updatedUser.lastName = payload.lastName ?? trimmedLast;
+          updatedUser.fullName = `${updatedUser.firstName} ${updatedUser.lastName || ''}`.trim();
+          updatedUser.phone = payload.phone ?? phone;
+          updatedUser.document = payload.document ?? document;
+        }
+        apiHandled = true;
       } catch {
-        // Fallback local
+        if (!allowsLocalAuth()) {
+          return {
+            ok: false,
+            error: 'Não foi possível conectar ao servidor para salvar seus dados. Tente novamente.',
+          };
+        }
       }
 
-      // 2. Atualiza no armazenamento local de contas
-      try {
-        const localAccounts = getStoredAccounts();
-        const updatedAccounts = localAccounts.map((acc) => {
-          if (
-            acc.id === currentUser.id ||
-            acc.email.toLowerCase() === currentUser.email.toLowerCase()
-          ) {
-            return {
-              ...acc,
-              firstName: trimmedFirst,
-              lastName: trimmedLast,
-              email,
-              phone,
-              document,
-              birthDate,
-            };
-          }
-          return acc;
-        });
-        window.localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(updatedAccounts));
-      } catch {
-        // Ignora falha de storage
+      // 2. Atualiza no armazenamento local de contas (apenas em modo dev/test offline ou cache local)
+      if (allowsLocalAuth() || apiHandled) {
+        try {
+          const localAccounts = getStoredAccounts();
+          const updatedAccounts = localAccounts.map((acc) => {
+            if (
+              acc.id === currentUser.id ||
+              acc.email.toLowerCase() === currentUser.email.toLowerCase()
+            ) {
+              return {
+                ...acc,
+                firstName: updatedUser.firstName,
+                lastName: updatedUser.lastName,
+                phone: updatedUser.phone,
+                document: updatedUser.document,
+              };
+            }
+            return acc;
+          });
+          window.localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(updatedAccounts));
+        } catch {
+          // Ignora falha de storage
+        }
       }
 
       // 3. Atualiza sessão ativa

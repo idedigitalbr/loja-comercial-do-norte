@@ -56,25 +56,18 @@ export default function ContatoSegurancaPage() {
     setContactSuccess(null);
     setContactError(null);
 
-    const trimmedEmail = email.trim().toLowerCase();
     const trimmedPhone = phone.trim();
-
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setContactError('Por favor, informe um endereço de e-mail válido.');
-      return;
-    }
 
     setSavingContact(true);
     try {
       const result = await updateProfile({
-        email: trimmedEmail,
         phone: trimmedPhone,
       });
 
       if (!result.ok) {
-        setContactError(result.error || 'Não foi possível atualizar o contato.');
+        setContactError(result.error || 'Não foi possível atualizar o telefone.');
       } else {
-        setContactSuccess('E-mail e telefone atualizados com sucesso!');
+        setContactSuccess('Telefone atualizado com sucesso!');
         setTimeout(() => setContactSuccess(null), 5000);
       }
     } catch {
@@ -155,25 +148,24 @@ export default function ContatoSegurancaPage() {
 
         <form onSubmit={handleContactSubmit} className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
-            {/* E-MAIL */}
+            {/* E-MAIL (SOMENTE LEITURA) */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700" htmlFor="email">
-                E-mail de Acesso <span className="text-rose-500">*</span>
+                E-mail de Acesso (somente leitura)
               </label>
               <div className="relative mt-1.5">
                 <input
                   id="email"
-                  className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="exemplo@empresa.com.br"
-                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-100 pl-10 pr-3.5 py-2.5 text-sm text-slate-600 cursor-not-allowed"
+                  disabled
+                  readOnly
                   type="email"
                   value={email}
                 />
                 <AtSign className="absolute left-3.5 top-3 size-4 text-slate-400" />
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
-                Usado para login e envio de resumos de cotações.
+                Usado para login e envio de resumos de cotações (não editável por aqui).
               </p>
             </div>
 

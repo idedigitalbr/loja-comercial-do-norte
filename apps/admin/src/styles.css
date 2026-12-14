@@ -363,6 +363,38 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .admin-settings__test-row { align-items: stretch; flex-direction: column; }
 }
 
+@media (max-width: 640px) {
+  .admin-app-main,
+  .admin-page,
+  .admin-card,
+  .admin-table-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .admin-page { padding: 16px 12px; }
+  .admin-topbar { padding: 14px 12px; }
+  .admin-nav { grid-template-columns: 1fr; }
+  .admin-kpi-grid,
+  .admin-kpi-grid--three { grid-template-columns: 1fr; }
+  .admin-table-wrap,
+  .wp-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .admin-modal-backdrop { padding: 12px; }
+  .admin-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .product-editor__dimensions { grid-template-columns: 1fr; }
+}
+
 /* Fila de cotacoes (fase 1) */
 .admin-inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .admin-detail-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 16px 0; }

@@ -2443,7 +2443,7 @@ export function NortChatFloating({
       {!isOpen && !bubbleDismissed && previewVisible && (
         <aside
           aria-label="Convite de atendimento do Norti"
-          className="fixed bottom-20 right-4 sm:right-6 z-50 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300 max-w-[290px] sm:max-w-[320px]"
+          className="fixed bottom-20 right-3 sm:right-6 z-50 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300 w-[calc(100vw-1.5rem)] max-w-[290px] sm:max-w-[320px]"
         >
           <div className="relative flex items-start gap-2.5 rounded-[12px] bg-[#FFFFFF] p-3 shadow-[0_4px_16px_rgba(17,27,33,0.18)] border border-[#D1D7DB]">
             <NortAvatar alt="Nort Atendente" size={38} />
@@ -2500,26 +2500,26 @@ export function NortChatFloating({
 
       {/* 2. BOTÃO FLUTUANTE DE ABERTURA NO CANTO INFERIOR DIREITO (QUANDO FECHADO) */}
       {!isOpen && (
-        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999]">
+        <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[9999] max-w-[calc(100vw-1.5rem)]">
           <AtacadoQuoteButton dialogId={id} expanded={quoteButtonExpanded} onClick={openChat} />
         </div>
       )}
 
-      {/* 3. JANELA CENTRALIZADA E AMPLIADA COM BOTÃO FLUTUANTE (X) EXTERNO DO LADO DE FORA */}
+      {/* 3. JANELA CENTRALIZADA E AMPLIADA COM BOTÃO FLUTUANTE (X) EXTERNO */}
       {isOpen && (
         <div className="fixed inset-0 z-[9995] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden pointer-events-none">
           {showAtacadoQuote ? (
             <AtacadoQuoteForm id={id} onClose={() => setIsOpen(false)} onOtherInformation={() => setShowAtacadoQuote(false)} />
           ) : (
-          <div className="relative w-[calc(100%-64px)] sm:w-[540px] md:w-[580px] h-[92vh] sm:h-[660px] sm:max-h-[88vh] pointer-events-auto animate-in zoom-in-95 fade-in duration-200 flex flex-col">
-            {/* BOTÃO FLUTUANTE DE FECHAR (X) EXTERNO DO LADO DIREITO (SEM COBRIR A JANELA OU O ÍCONE DE CONFIGURAÇÕES) */}
+          <div className="relative mt-12 sm:mt-0 w-full max-w-[calc(100vw-1rem)] sm:max-w-none sm:w-[540px] md:w-[580px] h-[calc(88dvh-52px)] sm:h-[660px] sm:max-h-[88vh] pointer-events-auto animate-in zoom-in-95 fade-in duration-200 flex flex-col">
+            {/* BOTÃO FLUTUANTE DE FECHAR (X) EXTERNO (ACIMA NO MOBILE 360px, À DIREITA NO DESKTOP) */}
             <button
               aria-label="Fechar chat do Norti"
-              className="absolute top-1 sm:top-2 left-[calc(100%+12px)] sm:left-[calc(100%+16px)] z-[9999] flex size-11 sm:size-12 items-center justify-center rounded-full bg-[#00A884] hover:bg-[#075844] text-[#FFFFFF] shadow-[0_6px_20px_rgba(0,0,0,0.6)] border-2 border-[#FFFFFF] transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer pointer-events-auto shrink-0"
+              className="absolute -top-12 right-0 sm:top-2 sm:right-auto sm:left-[calc(100%+16px)] z-[9999] flex size-10 sm:size-12 items-center justify-center rounded-full bg-[#00A884] hover:bg-[#075844] text-[#FFFFFF] shadow-[0_6px_20px_rgba(0,0,0,0.6)] border-2 border-[#FFFFFF] transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer pointer-events-auto shrink-0"
               onClick={() => setIsOpen(false)}
               type="button"
             >
-              <X className="size-5.5 sm:size-6 text-[#FFFFFF]" strokeWidth={2.5} />
+              <X className="size-5 sm:size-6 text-[#FFFFFF]" strokeWidth={2.5} />
             </button>
 
             {/* CONTAINER PRINCIPAL DO CHAT */}

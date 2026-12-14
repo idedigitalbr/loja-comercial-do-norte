@@ -159,7 +159,7 @@ describe('NortChatFloating Component (WhatsApp Conversational Guided Chat & Mode
     // Botão flutuante externo posicionado do lado de fora à direita, sem sobrepor o cabeçalho nem o ícone de configurações
     const closeBtn = screen.getByRole('button', { name: /fechar chat do norti/i });
     expect(closeBtn).toBeDefined();
-    expect(closeBtn.className).toContain('left-[calc(100%+12px)]');
+    expect(closeBtn.className).toContain('-top-12 right-0');
     expect(closeBtn.className).toContain('sm:left-[calc(100%+16px)]');
 
     // Garante que a barra inferior do Anexo 1 foi completamente removida

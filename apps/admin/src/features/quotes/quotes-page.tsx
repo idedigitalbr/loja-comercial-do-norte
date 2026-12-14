@@ -226,20 +226,22 @@ export function QuotesPage() {
               <div><dt>Status</dt><dd>{quoteStatusLabel(selected.status)}</dd></div>
             </dl>
             {selected.notes ? <p className="admin-note"><strong>Observações:</strong> {selected.notes}</p> : null}
-            <table className="admin-table">
-              <thead><tr><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead>
-              <tbody>
-                {selected.items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.productName}</td>
-                    <td>{item.sku}</td>
-                    <td>{item.quantity}</td>
-                    <td>{formatQuoteMoney(item.unitPriceCents)}</td>
-                    <td>{formatQuoteMoney(item.totalCents)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead><tr><th>Produto</th><th>SKU</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead>
+                <tbody>
+                  {selected.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.productName}</td>
+                      <td>{item.sku}</td>
+                      <td>{item.quantity}</td>
+                      <td>{formatQuoteMoney(item.unitPriceCents)}</td>
+                      <td>{formatQuoteMoney(item.totalCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="admin-inline-actions">
               {nextQuoteStatuses(selected.status).map((option) => (
                 <button className="admin-button admin-button--compact" key={option} onClick={() => void changeStatus(selected, option)} type="button">

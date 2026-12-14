@@ -15,8 +15,7 @@ let mockUserState = {
   lastName: 'Williames',
   fullName: 'Victor Williames',
   phone: '(91) 98344-0880',
-  document: '000.000.000-00',
-  birthDate: '1990-01-01',
+  document: '',
 };
 
 vi.mock('@/components/auth-provider', () => ({
@@ -42,37 +41,35 @@ describe('ContatoSegurancaPage', () => {
     cleanup();
   });
 
-  it('renders contact inputs with current values', () => {
+  it('renders read-only email and editable phone with current values', () => {
     render(<ContatoSegurancaPage />);
 
     const emailInput = screen.getByLabelText(/e-mail de acesso/i) as HTMLInputElement;
     const phoneInput = screen.getByLabelText(/whatsapp principal/i) as HTMLInputElement;
 
     expect(emailInput.value).toBe('victor@loja.com');
+    expect(emailInput.readOnly).toBe(true);
+    expect(emailInput.disabled).toBe(true);
     expect(phoneInput.value).toBe('(91) 98344-0880');
   });
 
-  it('submits updated contact information successfully', async () => {
+  it('submits updated phone successfully without altering email', async () => {
     render(<ContatoSegurancaPage />);
 
-    const emailInput = screen.getByLabelText(/e-mail de acesso/i) as HTMLInputElement;
-    fireEvent.change(emailInput, { target: { value: 'novo@loja.com' } });
+    const phoneInput = screen.getByLabelText(/whatsapp principal/i) as HTMLInputElement;
+    fireEvent.change(phoneInput, { target: { value: '91999998888' } });
 
     const submitContactBtn = screen.getByRole('button', { name: /salvar contato/i });
     fireEvent.click(submitContactBtn);
 
     await waitFor(() => {
-      expect(mockUpdateProfile).toHaveBeenCalledWith(
-        expect.objectContaining({
-          email: 'novo@loja.com',
-        }),
-      );
+      expect(mockUpdateProfile).toHaveBeenCalledWith({
+        phone: '(91) 99999-8888',
+      });
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/e-mail e telefone atualizados com sucesso/i),
-      ).toBeTruthy();
+      expect(screen.getByText(/Telefone atualizado com sucesso!/i)).toBeTruthy();
     });
   });
 });

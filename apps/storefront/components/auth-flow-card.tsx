@@ -3,14 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
-  Copy,
   Crown,
   ExternalLink,
   Eye,
@@ -23,26 +21,20 @@ import {
   Phone,
   Shield,
   ShieldCheck,
-  Sparkles,
   Star,
   User,
-  X,
 } from 'lucide-react';
 import { openAdminPanel, resolveAdminPanelUrl } from '@/lib/auth/admin-handoff';
 import { isSafeRelativePath, resolveSafeRedirectUrl } from '@/lib/storefront/url-security';
 import { useAuth } from './auth-provider';
 
-type FlowStep = 'email' | 'login' | 'register' | 'forgot_password';
+type FlowStep = 'email' | 'login' | 'register' | 'forgot_password' | 'reset_password';
 
-interface DevAccount {
-  role: string;
-  badge: string;
-  badgeColor: string;
-  desc: string;
-  email: string;
-  password: string;
-  type: 'admin' | 'cliente';
-}
+type AuthCapabilities = {
+  smtpConfigured: boolean;
+  passwordResetEnabled: boolean;
+  accountSelfDeletionEnabled: boolean;
+};
 
 function sanitizeRedirectPath(raw: string | null): string {
   if (!raw) return '/conta';
@@ -53,53 +45,56 @@ function sanitizeRedirectPath(raw: string | null): string {
   return trimmed;
 }
 
-const showDevTools = process.env.NODE_ENV === 'development';
-const DEV_ACCOUNTS: DevAccount[] = showDevTools ? [
-  {
-    role: 'Administrador Geral',
-    badge: 'ADMIN',
-    badgeColor: 'bg-[#004CB1]',
-    desc: 'Acesso total, gestão de catálogo e Painel Admin (/admin)',
-    email: 'admin@admin.com',
-    password: 'admin123456',
-    type: 'admin',
-  },
-  {
-    role: 'Cliente Comprador',
-    badge: 'CLIENTE',
-    badgeColor: 'bg-emerald-600',
-    desc: 'Acesso a cotações, lista de favoritos e compras no atacado/varejo',
-    email: 'cliente@demo.com',
-    password: 'cliente123456',
-    type: 'cliente',
-  },
-] : [];
-
 export function AuthFlowCard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = sanitizeRedirectPath(searchParams.get('redirect'));
+  const rawToken = searchParams.get('resetToken') || searchParams.get('token') || '';
+  const urlResetToken = rawToken && !rawToken.startsWith('/') ? rawToken : '';
 
   const { checkEmail, login, register, user, isAuthenticated, logout } = useAuth();
 
-  const [step, setStep] = useState<FlowStep>('email');
+  const [step, setStep] = useState<FlowStep>(() => (urlResetToken ? 'reset_password' : 'email'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [resetToken, setResetToken] = useState(urlResetToken);
+  const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [googleNotice, setGoogleNotice] = useState<string | null>(null);
   const [forgotSuccess, setForgotSuccess] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
+  const [capabilities, setCapabilities] = useState<AuthCapabilities | null>(null);
 
-  // Segurança e Captcha Anti-bot
-  const [captchaVerified, setCaptchaVerified] = useState(false);
-  const [captchaLoading, setCaptchaLoading] = useState(false);
-  const [captchaError, setCaptchaError] = useState(false);
-
-  // Modal de Desenvolvimento: Ver Senhas
-  const [showDevModal, setShowDevModal] = useState(false);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/auth/capabilities', { credentials: 'include', cache: 'no-store' })
+      .then(async (res) => (res.ok ? ((await res.json()) as AuthCapabilities) : null))
+      .then((data) => {
+        if (!active) return;
+        setCapabilities(
+          data ?? {
+            smtpConfigured: false,
+            passwordResetEnabled: false,
+            accountSelfDeletionEnabled: false,
+          },
+        );
+      })
+      .catch(() => {
+        if (active) {
+          setCapabilities({
+            smtpConfigured: false,
+            passwordResetEnabled: false,
+            accountSelfDeletionEnabled: false,
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Validação básica de e-mail
   function isValidEmail(val: string) {
@@ -119,33 +114,6 @@ export function AuthFlowCard() {
     return { label: 'Razoável', color: 'bg-blue-400', width: '45%' };
   }
 
-  // Interação com o Captcha
-  function handleToggleCaptcha() {
-    if (captchaVerified) {
-      setCaptchaVerified(false);
-      return;
-    }
-    setCaptchaLoading(true);
-    setCaptchaError(false);
-    setTimeout(() => {
-      setCaptchaLoading(false);
-      setCaptchaVerified(true);
-    }, 450);
-  }
-
-  // Copiar credenciais para a área de transferência
-  async function handleCopy(text: string, key: string) {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // Ignora falha de clipboard
-    }
-  }
-
   async function navigateAfterAuth(isAdmin?: boolean) {
     if (isAdmin && (!redirectUrl || redirectUrl === '/conta')) {
       await openAdminPanel({ newTab: false });
@@ -159,52 +127,12 @@ export function AuthFlowCard() {
     router.refresh();
   }
 
-
-
-  // Ação rápida DEV: Preencher e entrar direto
-  async function handleQuickLogin(targetEmail: string, targetPass: string) {
-    setEmail(targetEmail);
-    setPassword(targetPass);
-    setCaptchaVerified(true);
-    setCaptchaError(false);
-    setErrorMessage(null);
-    setShowDevModal(false);
-
-    setLoading(true);
-    const result = await login(targetEmail, targetPass);
-    setLoading(false);
-
-    if (result.ok) {
-      await navigateAfterAuth(result.isAdmin);
-    } else {
-      setStep('login');
-      setErrorMessage(result.error || 'Não foi possível entrar. Verifique sua senha.');
-    }
-  }
-
-  // Ação rápida DEV: Apenas preencher campos
-  function handleQuickFill(targetEmail: string, targetPass: string) {
-    setEmail(targetEmail);
-    setPassword(targetPass);
-    setCaptchaVerified(true);
-    setCaptchaError(false);
-    setErrorMessage(null);
-    setStep('login');
-    setShowDevModal(false);
-  }
-
   // ETAPA 1: Usuário digita e-mail -> Sistema verifica se existe ou não
   async function handleCheckEmail(e: React.FormEvent) {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !isValidEmail(cleanEmail)) {
       setErrorMessage('Por favor, informe um endereço de e-mail válido.');
-      return;
-    }
-
-    if (!captchaVerified) {
-      setCaptchaError(true);
-      setErrorMessage('Por favor, confirme a verificação de segurança (Não sou um robô) antes de continuar.');
       return;
     }
 
@@ -286,96 +214,71 @@ export function AuthFlowCard() {
     );
   }
 
-  // Esqueci minha senha
-  function handleForgotPasswordSubmit(e: React.FormEvent) {
+  // Esqueci minha senha (fluxo real consultando capabilities)
+  async function handleForgotPasswordSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setErrorMessage(null);
+    if (!capabilities?.passwordResetEnabled) {
+      setErrorMessage('Recuperação automática por e-mail indisponível no momento. Utilize o WhatsApp oficial de suporte.');
+      return;
+    }
     if (!email || !isValidEmail(email)) {
       setErrorMessage('Informe um e-mail válido para recuperação.');
       return;
     }
-    if (!captchaVerified) {
-      setCaptchaError(true);
-      setErrorMessage('Por favor, complete a verificação de segurança antes de prosseguir.');
-      return;
-    }
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const res = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+        const msg = Array.isArray(err?.message) ? err.message.join(' ') : err?.message;
+        setErrorMessage(msg || `Não foi possível solicitar a recuperação (HTTP ${res.status}).`);
+        return;
+      }
       setForgotSuccess(true);
-    }, 600);
+    } catch {
+      setErrorMessage('Erro de conexão ao solicitar recuperação de senha.');
+    } finally {
+      setLoading(false);
+    }
   }
 
-  // Widget reutilizável de Captcha / Turnstile
-  function renderCaptchaWidget() {
-    return (
-      <div
-        className={`mt-4 rounded-xl border p-3 transition ${
-          captchaError
-            ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-200'
-            : captchaVerified
-            ? 'border-emerald-300 bg-emerald-50/40'
-            : 'border-slate-200 bg-slate-50/80 hover:border-slate-300'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <button
-              aria-label="Verificação de segurança Não sou um robô"
-              className={`relative flex size-7 shrink-0 items-center justify-center rounded-md border transition cursor-pointer ${
-                captchaVerified
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
-                  : captchaLoading
-                  ? 'border-blue-400 bg-white'
-                  : captchaError
-                  ? 'border-rose-400 bg-white hover:border-rose-500'
-                  : 'border-slate-300 bg-white hover:border-[#004CB1]'
-              }`}
-              disabled={captchaLoading}
-              onClick={handleToggleCaptcha}
-              type="button"
-            >
-              {captchaLoading && (
-                <div className="size-4 animate-spin rounded-full border-2 border-[#004CB1] border-t-transparent" />
-              )}
-              {captchaVerified && !captchaLoading && (
-                <Check className="size-4 stroke-[3]" />
-              )}
-            </button>
+  async function handleResetPasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMessage(null);
+    if (!resetToken.trim()) {
+      setErrorMessage('Informe o código ou token de recuperação.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setErrorMessage('A nova senha deve ter no mínimo 8 caracteres.');
+      return;
+    }
 
-            <div>
-              <span
-                className={`block text-xs font-bold leading-tight ${
-                  captchaVerified
-                    ? 'text-emerald-800'
-                    : captchaError
-                    ? 'text-rose-700'
-                    : 'text-slate-700'
-                }`}
-              >
-                {captchaLoading
-                  ? 'Verificando segurança…'
-                  : captchaVerified
-                  ? 'Verificação de segurança concluída'
-                  : 'Não sou um robô'}
-              </span>
-              <span className="block text-[10px] text-slate-400">
-                {captchaVerified
-                  ? 'Ambiente autenticado e protegido'
-                  : 'Validação de segurança anti-bot'}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end text-right shrink-0">
-            <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-slate-600">
-              <ShieldCheck className="size-3.5 text-[#004CB1]" />
-              <span>Turnstile</span>
-            </div>
-            <span className="text-[9px] text-slate-400">Privacidade • Termos</span>
-          </div>
-        </div>
-      </div>
-    );
+    setLoading(true);
+    try {
+      const res = await fetch('/api/v1/auth/reset-password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: resetToken.trim(), newPassword }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+        const msg = Array.isArray(err?.message) ? err.message.join(' ') : err?.message;
+        setErrorMessage(msg || `Não foi possível redefinir a senha (HTTP ${res.status}).`);
+        return;
+      }
+      setResetSuccess(true);
+    } catch {
+      setErrorMessage('Erro de conexão ao redefinir a senha.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -615,9 +518,6 @@ export function AuthFlowCard() {
                   </div>
                 </div>
 
-                {/* VERIFICAÇÃO DE SEGURANÇA / CAPTCHA */}
-                {renderCaptchaWidget()}
-
                 <button
                   className="mt-5 flex w-full items-center justify-center rounded-xl bg-[#004CB1] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#003882] active:scale-98 disabled:opacity-60 cursor-pointer"
                   disabled={loading}
@@ -838,25 +738,44 @@ export function AuthFlowCard() {
 
               <h2 className="text-lg font-extrabold text-slate-900">Recuperação de Senha</h2>
 
-              {forgotSuccess ? (
+              {!capabilities?.passwordResetEnabled ? (
+                <div className="mt-4 space-y-4">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-2">
+                    <p className="font-bold text-sm">Recuperação automática por e-mail indisponível</p>
+                    <p>
+                      O envio automático de e-mails de redefinição ainda não está ativo neste ambiente. Para recuperar o acesso à sua conta com segurança, fale com o suporte oficial da Comercial do Norte:
+                    </p>
+                  </div>
+                  <a
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white hover:bg-emerald-700 transition"
+                    href="https://wa.me/5591983440880?text=Ol%C3%A1%2C%20equipe%20Comercial%20do%20Norte!%20Preciso%20de%20ajuda%20para%20recuperar%20o%20acesso%20%C3%A0%20minha%20conta."
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    <Phone className="size-4" />
+                    <span>Falar com o Suporte no WhatsApp (91) 98344-0880</span>
+                  </a>
+                </div>
+              ) : forgotSuccess ? (
                 <div className="mt-4 space-y-4">
                   <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
                     <CheckCircle2 className="size-8 text-emerald-600 mx-auto mb-2" />
-                    <p className="text-sm font-bold text-emerald-900">Instruções enviadas!</p>
+                    <p className="text-sm font-bold text-emerald-900">Solicitação registrada!</p>
                     <p className="mt-1 text-xs text-emerald-700">
-                      Enviamos um link de redefinição para <strong>{email}</strong>. Verifique sua caixa de entrada e spam.
+                      Se o e-mail <strong>{email}</strong> estiver cadastrado, enviaremos as instruções de redefinição. Verifique sua caixa de entrada e spam.
                     </p>
                   </div>
 
                   <button
                     className="w-full rounded-xl bg-[#004CB1] py-2.5 text-xs font-bold text-white hover:bg-[#003882] cursor-pointer"
                     onClick={() => {
-                      setStep('login');
+                      setStep('reset_password');
                       setForgotSuccess(false);
+                      setErrorMessage(null);
                     }}
                     type="button"
                   >
-                    Voltar para o login
+                    Já tenho o token de redefinição
                   </button>
                 </div>
               ) : (
@@ -879,9 +798,6 @@ export function AuthFlowCard() {
                       value={email}
                     />
                   </div>
-
-                  {/* VERIFICAÇÃO DE SEGURANÇA */}
-                  {renderCaptchaWidget()}
 
                   <button
                     className="flex w-full items-center justify-center rounded-xl bg-[#004CB1] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#003882] disabled:opacity-60 cursor-pointer"
@@ -907,16 +823,96 @@ export function AuthFlowCard() {
               )}
             </div>
           )}
+
+          {/* ========================================================== */}
+          {/* REDEFINIR SENHA COM TOKEN                                  */}
+          {/* ========================================================== */}
+          {step === 'reset_password' && (
+            <div>
+              <button
+                className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                onClick={() => {
+                  setStep('login');
+                  setResetSuccess(false);
+                  setErrorMessage(null);
+                }}
+                type="button"
+              >
+                <ArrowLeft className="size-3.5" />
+                <span>Voltar</span>
+              </button>
+
+              <h2 className="text-lg font-extrabold text-slate-900">Definir Nova Senha</h2>
+
+              {resetSuccess ? (
+                <div className="mt-4 space-y-4">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+                    <CheckCircle2 className="size-8 text-emerald-600 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-emerald-900">Senha redefinida com sucesso!</p>
+                    <p className="mt-1 text-xs text-emerald-700">
+                      Você já pode entrar usando sua nova senha.
+                    </p>
+                  </div>
+                  <button
+                    className="w-full rounded-xl bg-[#004CB1] py-2.5 text-xs font-bold text-white hover:bg-[#003882] cursor-pointer"
+                    onClick={() => {
+                      setStep('email');
+                      setResetSuccess(false);
+                    }}
+                    type="button"
+                  >
+                    Ir para o login
+                  </button>
+                </div>
+              ) : (
+                <form className="mt-4 space-y-4" onSubmit={handleResetPasswordSubmit}>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-700" htmlFor="resetTokenInput">
+                      Token de recuperação
+                    </label>
+                    <input
+                      className="w-full rounded-xl border border-slate-300 py-2.5 px-3.5 text-sm text-slate-900 focus:border-[#004CB1] focus:outline-none"
+                      id="resetTokenInput"
+                      onChange={(e) => setResetToken(e.target.value)}
+                      placeholder="Cole o token recebido"
+                      required
+                      type="text"
+                      value={resetToken}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-bold text-slate-700" htmlFor="newResetPassword">
+                      Nova senha (mínimo 8 caracteres)
+                    </label>
+                    <input
+                      className="w-full rounded-xl border border-slate-300 py-2.5 px-3.5 text-sm text-slate-900 focus:border-[#004CB1] focus:outline-none"
+                      id="newResetPassword"
+                      minLength={8}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Digite a nova senha"
+                      required
+                      type="password"
+                      value={newPassword}
+                    />
+                  </div>
+                  <button
+                    className="flex w-full items-center justify-center rounded-xl bg-[#004CB1] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#003882] disabled:opacity-60 cursor-pointer"
+                    disabled={loading}
+                    type="submit"
+                  >
+                    {loading ? 'Salvando…' : 'Redefinir senha'}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
             </>
           )}
         </div>
 
-        {/* 
-          RODAPÉ DO CARD:
-          "Esqueci minha senha | Ver Senhas"
-        */}
+        {/* RODAPÉ DO CARD */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-600">
-          {step !== 'forgot_password' && (
+          {step !== 'forgot_password' && step !== 'reset_password' && (
             <button
               className="text-slate-600 hover:text-[#004CB1] hover:underline transition cursor-pointer"
               onClick={() => {
@@ -927,27 +923,6 @@ export function AuthFlowCard() {
               type="button"
             >
               Esqueci minha senha
-            </button>
-          )}
-
-          {showDevTools && step !== 'forgot_password' && (
-            <span aria-hidden="true" className="text-slate-400 select-none">
-              |
-            </span>
-          )}
-
-          {showDevTools && (
-            <button
-              className="inline-flex items-center gap-1.5 font-bold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/90 px-2.5 py-1 rounded-full transition shadow-xs cursor-pointer active:scale-95"
-              onClick={() => setShowDevModal(true)}
-              title="Abrir senhas e contas de teste (DEV)"
-              type="button"
-            >
-              <KeyRound className="size-3.5 text-amber-600" />
-              <span>Ver Senhas</span>
-              <span className="text-[9px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded-full bg-amber-200/90 text-amber-900">
-                DEV
-              </span>
             </button>
           )}
         </div>
@@ -970,164 +945,6 @@ export function AuthFlowCard() {
           </div>
         </div>
       </div>
-
-      {/* ========================================================== */}
-      {/* MODAL DEV: VER SENHAS E ACESSO RÁPIDO                      */}
-      {/* ========================================================== */}
-      {showDevTools && showDevModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowDevModal(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="devModalTitle"
-        >
-          <div className="relative w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 animate-in zoom-in-95">
-            {/* CABEÇALHO DO MODAL */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                  <KeyRound className="size-5" />
-                </div>
-                <div>
-                  <h3
-                    className="text-base font-extrabold text-slate-900 flex items-center gap-2"
-                    id="devModalTitle"
-                  >
-                    Contas e Senhas de Teste
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-800">
-                      DEV
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Acesso imediato para homologação e desenvolvimento
-                  </p>
-                </div>
-              </div>
-              <button
-                aria-label="Fechar"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
-                onClick={() => setShowDevModal(false)}
-                type="button"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            {/* LISTA DE CONTAS DE TESTE */}
-            <div className="mt-4 space-y-3.5">
-              {DEV_ACCOUNTS.map((acc) => (
-                <div
-                  className={`rounded-xl border p-4 transition ${
-                    acc.type === 'admin'
-                      ? 'border-blue-200 bg-blue-50/40'
-                      : 'border-emerald-200 bg-emerald-50/40'
-                  }`}
-                  key={acc.email}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${acc.badgeColor}`}
-                      >
-                        {acc.badge}
-                      </span>
-                      <span className="text-xs font-bold text-slate-900">{acc.role}</span>
-                    </div>
-                    <span className="text-[11px] font-medium text-slate-500">{acc.desc}</span>
-                  </div>
-
-                  {/* CAMPOS COM BOTÃO DE COPIAR */}
-                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {/* E-MAIL */}
-                    <div className="rounded-lg bg-white p-2 border border-slate-200 flex items-center justify-between">
-                      <div className="min-w-0 pr-1">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase">
-                          E-mail
-                        </span>
-                        <span className="block font-mono text-xs font-bold text-slate-800 truncate">
-                          {acc.email}
-                        </span>
-                      </div>
-                      <button
-                        className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer shrink-0"
-                        onClick={() => handleCopy(acc.email, `${acc.type}_email`)}
-                        title="Copiar e-mail"
-                        type="button"
-                      >
-                        {copiedKey === `${acc.type}_email` ? (
-                          <Check className="size-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="size-3.5" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* SENHA */}
-                    <div className="rounded-lg bg-white p-2 border border-slate-200 flex items-center justify-between">
-                      <div className="min-w-0 pr-1">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase">
-                          Senha
-                        </span>
-                        <span className="block font-mono text-xs font-bold text-slate-800 truncate">
-                          {acc.password}
-                        </span>
-                      </div>
-                      <button
-                        className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer shrink-0"
-                        onClick={() => handleCopy(acc.password, `${acc.type}_pass`)}
-                        title="Copiar senha"
-                        type="button"
-                      >
-                        {copiedKey === `${acc.type}_pass` ? (
-                          <Check className="size-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="size-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* AÇÕES DE PREENCHIMENTO RÁPIDO */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      className={`flex-1 rounded-xl py-2 px-3 text-xs font-bold text-white transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 ${
-                        acc.type === 'admin'
-                          ? 'bg-[#004CB1] hover:bg-[#003882]'
-                          : 'bg-emerald-600 hover:bg-emerald-700'
-                      }`}
-                      onClick={() => handleQuickLogin(acc.email, acc.password)}
-                      type="button"
-                    >
-                      <Sparkles className="size-3.5" />
-                      <span>⚡ Entrar Direto ({acc.badge})</span>
-                    </button>
-
-                    <button
-                      className="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition cursor-pointer"
-                      onClick={() => handleQuickFill(acc.email, acc.password)}
-                      title="Apenas preencher os campos do formulário"
-                      type="button"
-                    >
-                      Preencher
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* AVISO DE AMBIENTE DEV */}
-            <div className="mt-4 rounded-xl bg-amber-50/80 border border-amber-200 p-3 text-[11px] text-amber-900 flex items-start gap-2">
-              <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                <strong>Atenção:</strong> Este painel e o botão <em>Ver Senhas</em> foram inseridos temporariamente para facilitar os testes rápidos da equipe. Eles serão removidos antes do lançamento final.
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

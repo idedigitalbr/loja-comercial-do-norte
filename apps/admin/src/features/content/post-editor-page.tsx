@@ -186,6 +186,7 @@ export function PostEditorPage({
                 </label>
                 <input
                   id="post-title"
+                  maxLength={255}
                   type="text"
                   value={draft.title}
                   onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -204,6 +205,7 @@ export function PostEditorPage({
                 <span>Slug permanente</span>
                 <code>/post/{draft.slug || 'gerado-automaticamente'}</code>
                 <input
+                  maxLength={191}
                   type="text"
                   value={draft.slug}
                   onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
@@ -221,13 +223,14 @@ export function PostEditorPage({
                 <label htmlFor="post-excerpt">Resumo / Chamada (Excerpt)</label>
                 <textarea
                   id="post-excerpt"
+                  maxLength={1000}
                   rows={3}
                   value={draft.excerpt}
                   onChange={(e) => setDraft({ ...draft, excerpt: e.target.value })}
                   placeholder="Breve resumo exibido nos cards da vitrine e no topo do artigo..."
                 />
                 <p className="wp-description">
-                  O resumo é uma descrição curta opcional do post usada em destaques e buscas.
+                  O resumo é uma descrição curta opcional do post usada em destaques e buscas ({draft.excerpt.length}/1000).
                 </p>
               </div>
 
@@ -282,6 +285,7 @@ export function PostEditorPage({
               <div className="wp-form-field">
                 <label>Nome do autor</label>
                 <input
+                  maxLength={120}
                   type="text"
                   value={draft.authorName}
                   onChange={(e) => setDraft({ ...draft, authorName: e.target.value })}

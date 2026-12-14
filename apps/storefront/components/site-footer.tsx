@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Facebook, Instagram, Music2, Youtube } from 'lucide-react';
 import type { SiteConfig } from '@/lib/types';
+import { CookieConsentBanner } from './cookie-consent-banner';
 
 type SiteFooterProps = {
   site: SiteConfig['site'] | null;
@@ -89,9 +90,15 @@ export function SiteFooter({ site }: SiteFooterProps) {
             Copyright © {new Date().getFullYear()} {site?.siteName ?? 'Comercial do Norte'} – Todos os direitos reservados
           </p>
 
-          <Link className="underline-offset-4 hover:underline" href="/loja">
-            Termos &amp; Privacidade
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link className="underline-offset-4 hover:underline" href="/termos">
+              Termos de Uso
+            </Link>
+            <span aria-hidden="true" className="text-white/50">•</span>
+            <Link className="underline-offset-4 hover:underline" href="/privacidade">
+              Privacidade (LGPD)
+            </Link>
+          </div>
 
           <div className="flex items-center gap-2">
             <span className="text-white/75">Desenvolvido por:</span>
@@ -106,6 +113,8 @@ export function SiteFooter({ site }: SiteFooterProps) {
           </div>
         </div>
       </div>
+
+      <CookieConsentBanner />
     </footer>
   );
 }

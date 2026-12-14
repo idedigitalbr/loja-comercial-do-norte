@@ -1,45 +1,21 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Clock,
   Mail,
   MapPin,
   MessageSquare,
   Phone,
-  Send,
   Store,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
 
+const ENABLE_ONLINE_TICKET_FORM = false;
+
 export default function AtendimentoPage() {
   const { user } = useAuth();
-  const [subject, setSubject] = useState('DUVIDA');
-  const [message, setMessage] = useState('');
-  const [sending, setSending] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!message.trim() || message.trim().length < 8) {
-      setError('Por favor, escreva uma mensagem com ao menos 8 caracteres.');
-      return;
-    }
-
-    setSending(true);
-    setTimeout(() => {
-      setSending(false);
-      setSuccess('Sua mensagem foi enviada à gerência da Comercial do Norte! Responderemos em breve via WhatsApp ou e-mail.');
-      setMessage('');
-      setTimeout(() => setSuccess(null), 6000);
-    }, 600);
-  }
 
   if (!user) return null;
 
@@ -116,67 +92,15 @@ export default function AtendimentoPage() {
         </div>
       </div>
 
-      {/* FORMULÁRIO DE MENSAGEM DIRETA */}
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-5">
-        <h3 className="text-base font-bold text-slate-900">Enviar Mensagem para a Equipe</h3>
-
-        {success && (
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
-            <CheckCircle2 className="size-4.5 text-emerald-600 shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
-            <AlertCircle className="size-4.5 text-rose-600 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700" htmlFor="subject">
-            Assunto
-          </label>
-          <select
-            id="subject"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
-            onChange={(e) => setSubject(e.target.value)}
-            value={subject}
-          >
-            <option value="DUVIDA">Dúvida sobre produtos ou catálogo</option>
-            <option value="ORCAMENTO">Orçamento especial para CNPJ / Revenda</option>
-            <option value="FATURAMENTO">Condições de pagamento e faturamento a prazo</option>
-            <option value="ENTREGA">Informações sobre frete e entrega em Belém/PA</option>
-            <option value="OUTRO">Outro assunto</option>
-          </select>
+      {/* ATENDIMENTO DIRETO NOS CANAIS OFICIAIS */}
+      {ENABLE_ONLINE_TICKET_FORM ? null : (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-3">
+          <h3 className="text-base font-bold text-slate-900">Atendimento Direto com Nossa Equipe</h3>
+          <p className="text-xs sm:text-sm text-slate-600">
+            Para garantir resposta rápida e rastreável sobre orçamentos, disponibilidade em estoque ou faturamento CNPJ, nosso atendimento é realizado diretamente pelo WhatsApp Comercial ou e-mail oficial acima.
+          </p>
         </div>
-
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700" htmlFor="message">
-            Sua Mensagem <span className="text-rose-500">*</span>
-          </label>
-          <textarea
-            id="message"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Como podemos te ajudar hoje?"
-            rows={4}
-            value={message}
-          />
-        </div>
-
-        <div className="flex justify-end pt-2 border-t border-slate-100">
-          <button
-            className="flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-[#004CB1] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#003882] active:scale-98 transition cursor-pointer disabled:opacity-60"
-            disabled={sending}
-            type="submit"
-          >
-            <Send className="size-4" />
-            <span>{sending ? 'Enviando mensagem…' : 'Enviar mensagem'}</span>
-          </button>
-        </div>
-      </form>
+      )}
 
       {/* UNIDADES FÍSICAS */}
       <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-4">

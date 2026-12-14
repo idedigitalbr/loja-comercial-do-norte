@@ -176,6 +176,7 @@ export function EventEditorPage({
                 </label>
                 <input
                   id="ev-title"
+                  maxLength={255}
                   type="text"
                   value={draft.title}
                   onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -194,6 +195,7 @@ export function EventEditorPage({
                 <label htmlFor="ev-subtitle">Subtítulo / Chamada</label>
                 <input
                   id="ev-subtitle"
+                  maxLength={255}
                   type="text"
                   value={draft.subtitle}
                   onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })}
@@ -205,6 +207,7 @@ export function EventEditorPage({
                 <span>Slug permanente</span>
                 <code>/evento/{draft.slug || 'gerado-automaticamente'}</code>
                 <input
+                  maxLength={191}
                   type="text"
                   value={draft.slug}
                   onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
@@ -222,6 +225,7 @@ export function EventEditorPage({
                 <label htmlFor="ev-desc">Descrição completa do evento *</label>
                 <textarea
                   id="ev-desc"
+                  maxLength={20000}
                   rows={14}
                   value={draft.description}
                   onChange={(e) => setDraft({ ...draft, description: e.target.value })}

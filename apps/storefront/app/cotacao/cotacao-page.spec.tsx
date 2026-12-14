@@ -58,9 +58,13 @@ let mockAuthState: {
   ready: true,
 };
 
-vi.mock('@/components/auth-provider', () => ({
-  useAuth: () => mockAuthState,
-}));
+vi.mock('@/components/auth-provider', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/auth-provider')>();
+  return {
+    ...actual,
+    useAuth: () => mockAuthState,
+  };
+});
 
 let mockLocationState: UserLocation = DEFAULT_LOCATION;
 const mockSetLocation = vi.fn();
@@ -309,7 +313,7 @@ describe('QuoteFormPage (/cotacao)', () => {
       target: { value: 'Padaria Norte' },
     });
     fireEvent.change(screen.getByLabelText(/CPF ou CNPJ/i), {
-      target: { value: '12345678000199' },
+      target: { value: '12345678000195' },
     });
     fireEvent.click(screen.getByRole('button', { name: /\+ Preciso de nota fiscal/i }));
 
@@ -323,7 +327,7 @@ describe('QuoteFormPage (/cotacao)', () => {
     expect(requestBody.customerName).toBe('João da Silva');
     expect(requestBody.customerEmail).toBe('joao@empresa.com.br');
     expect(requestBody.companyName).toBe('Padaria Norte');
-    expect(requestBody.document).toBe('12.345.678/0001-99');
+    expect(requestBody.document).toBe('12.345.678/0001-95');
     expect(requestBody.notes).toContain('Matriz São Brás');
     expect(requestBody.notes).toContain('[Modalidade: Entrega / Delivery]');
     expect(requestBody.notes).toContain('Preciso de nota fiscal (NF-e)');

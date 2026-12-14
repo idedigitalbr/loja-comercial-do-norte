@@ -13,10 +13,10 @@ import {
 } from 'lucide-react';
 import { WebAlert, WebBadge } from '@commerce/ui/web';
 import { QuoteFlowStepper } from '@/components/quote-flow-stepper';
-import { getQuote } from '@/lib/api';
+import { API_URL, getQuote } from '@/lib/api';
 import { formatDate, formatMoneyOrQuote } from '@/lib/format';
 import { resolveProductImage } from '@/lib/product-placeholders';
-import { QUOTE_STATUS_LABELS } from '@/lib/types';
+import { QUOTE_STATUS_LABELS, type PublicQuote } from '@/lib/types';
 import {
   COMMERCIAL_STORES,
   buildWhatsAppLink,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 type Params = Promise<{ publicId: string }>;
-type SearchParams = Promise<{ storeId?: string }>;
+type SearchParams = Promise<{ storeId?: string; token?: string }>;
 
 function parseQuoteNotesMetadata(notes: string | null | undefined) {
   if (!notes) {
@@ -90,8 +90,75 @@ export default async function QuoteConfirmationPage({
 }) {
   const { publicId } = await params;
   const query = searchParams ? await searchParams : {};
-  const quote = await getQuote(publicId);
-  if (!quote) notFound();
+  const token = typeof query.token === 'string' ? query.token.trim() : '';
+
+  let quote: PublicQuote | null = null;
+  let tokenError: 'missing_or_invalid' | 'expired' | null = null;
+
+  if (token) {
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/quotes/${encodeURIComponent(publicId)}?token=${encodeURIComponent(token)}`,
+        {
+          headers: {
+            accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          cache: 'no-store',
+        },
+      );
+      if (response.ok) {
+        quote = (await response.json()) as PublicQuote;
+      } else if (response.status === 401 || response.status === 403) {
+        tokenError = 'expired';
+      }
+    } catch {
+      quote = null;
+    }
+  } else {
+    quote = await getQuote(publicId);
+    if (!quote) {
+      tokenError = 'missing_or_invalid';
+    }
+  }
+
+  if (!quote) {
+    if (tokenError) {
+      return (
+        <div className="min-h-[65vh] bg-[#F4F7FB] py-12">
+          <div className="cn-container">
+            <div className="mx-auto max-w-xl rounded-2xl border border-amber-200 bg-white p-6 sm:p-8 shadow-sm text-center space-y-4">
+              <h1 className="text-xl font-extrabold text-[#1D2433]">
+                Link de visualização expirado ou protegido
+              </h1>
+              <p className="text-sm text-slate-600">
+                Por segurança e privacidade (LGPD), os detalhes da cotação{' '}
+                <strong className="font-mono text-[#1D2433]">{publicId}</strong> exigem um token de acesso válido.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <Link
+                  className="inline-flex items-center justify-center rounded-xl bg-[#004CB1] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#003882] transition"
+                  href="/cotacao"
+                >
+                  Fazer nova cotação
+                </Link>
+                <a
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 transition"
+                  href={buildWhatsAppLink('5591983440880', `Olá! Preciso consultar o protocolo de cotação #${publicId}.`)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <MessageCircle className="size-4" />
+                  <span>Consultar via WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    notFound();
+  }
 
   const parsedNotes = parseQuoteNotesMetadata(quote.notes);
 
