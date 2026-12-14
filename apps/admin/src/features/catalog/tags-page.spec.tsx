@@ -49,8 +49,8 @@ describe('TagsPage (WordPress Tags Experience)', () => {
     expect(screen.getByLabelText('Slug')).toBeInTheDocument();
     expect(screen.getByLabelText('Descrição')).toBeInTheDocument();
 
-    expect(screen.getByText('Biodegradável')).toBeInTheDocument();
-    expect(screen.getByText('Kraft')).toBeInTheDocument();
+    expect(await screen.findByText('Biodegradável')).toBeInTheDocument();
+    expect(await screen.findByText('Kraft')).toBeInTheDocument();
   });
 
   it('displays accurate product counts for tags', async () => {
