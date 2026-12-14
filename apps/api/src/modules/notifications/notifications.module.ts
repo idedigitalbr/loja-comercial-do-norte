@@ -18,6 +18,6 @@ const nodemailerFactory: TransportFactory = (options) => nodemailer.createTransp
     SettingsService,
     { provide: NODEMAILER_CREATE_TRANSPORT, useValue: nodemailerFactory },
   ],
-  exports: [NotificationsService, EmailSender],
+  exports: [NotificationsService, EmailSender, SettingsService],
 })
 export class NotificationsModule {}

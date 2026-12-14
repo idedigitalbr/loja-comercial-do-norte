@@ -65,6 +65,26 @@ class AdminHandoffExchangeDto {
   code!: string;
 }
 
+class ForgotPasswordDto {
+  @SanitizeText()
+  @IsEmail()
+  @MaxLength(191)
+  email!: string;
+}
+
+class ResetPasswordDto {
+  @SanitizeText()
+  @IsString()
+  @MinLength(16)
+  @MaxLength(512)
+  token!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(255)
+  newPassword!: string;
+}
+
 type RequestWithCookies = Request & {
   cookies?: Record<string, string | undefined>;
 };
@@ -126,6 +146,23 @@ export class AuthController {
     await this.authService.logout(request.cookies?.je_refresh);
     this.clearSessionCookies(response);
     return { ok: true };
+  }
+
+  @Get('capabilities')
+  capabilities() {
+    return this.authService.getCapabilities();
+  }
+
+  @PublicRateLimit({ limit: 5, windowMs: 300_000 })
+  @Post('forgot-password')
+  forgotPassword(@Body() body: ForgotPasswordDto) {
+    return this.authService.forgotPassword(body.email);
+  }
+
+  @PublicRateLimit({ limit: 5, windowMs: 300_000 })
+  @Post('reset-password')
+  resetPassword(@Body() body: ResetPasswordDto) {
+    return this.authService.resetPassword(body.token, body.newPassword);
   }
 
   @UseGuards(SessionGuard)

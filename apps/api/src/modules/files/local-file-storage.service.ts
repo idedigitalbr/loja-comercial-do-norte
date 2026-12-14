@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, PayloadTooLargeException } from '@nestjs/common';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -41,9 +41,9 @@ export class LocalFileStorageService {
 
   private async storeImageVariants(input: UploadInput, square: boolean): Promise<{ path: string; variants: string[] }> {
     if (!input.buffer.byteLength || input.buffer.byteLength > MAX_FILE_SIZE) {
-      throw new Error('IMAGE_TOO_LARGE');
+      throw new PayloadTooLargeException('IMAGE_TOO_LARGE');
     }
-    if (!input.originalName.includes('.')) throw new Error('INVALID_IMAGE_NAME');
+    if (!input.originalName.includes('.')) throw new BadRequestException('INVALID_IMAGE_NAME');
 
     const folder = join(this.rootDirectory, randomUUID());
     try {
@@ -55,14 +55,14 @@ export class LocalFileStorageService {
       });
       const metadata = await source.metadata();
       const extension = metadata.format ? FORMAT_EXTENSIONS[metadata.format] : undefined;
-      if (!extension) throw new Error('INVALID_IMAGE_CONTENT');
-      if (!metadata.width || !metadata.height) throw new Error('INVALID_IMAGE_CONTENT');
+      if (!extension) throw new BadRequestException('INVALID_IMAGE_CONTENT');
+      if (!metadata.width || !metadata.height) throw new BadRequestException('INVALID_IMAGE_CONTENT');
       if (
         metadata.width > MAX_DIMENSION ||
         metadata.height > MAX_DIMENSION ||
         metadata.width * metadata.height > MAX_INPUT_PIXELS
       ) {
-        throw new Error('IMAGE_DIMENSIONS_TOO_LARGE');
+        throw new BadRequestException('IMAGE_DIMENSIONS_TOO_LARGE');
       }
 
       await mkdir(folder, { recursive: true });
@@ -91,7 +91,7 @@ export class LocalFileStorageService {
       // Não deixar diretórios órfãos quando o decoder rejeita o conteúdo.
       await rm(folder, { recursive: true, force: true }).catch(() => undefined);
       if (error instanceof Error && KNOWN_ERRORS.has(error.message)) throw error;
-      throw new Error('INVALID_IMAGE_CONTENT');
+      throw new BadRequestException('INVALID_IMAGE_CONTENT');
     }
   }
 

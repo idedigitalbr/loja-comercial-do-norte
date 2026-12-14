@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { SessionGuard } from '../auth/guards/session.guard';
+import { sessionCookieOptions } from '../../common/security/cookie-options';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AccountService } from './account.service';
-import { AddFavoriteDto, AccountOrdersQueryDto, ChangePasswordDto, CreateAddressDto, UpdateAddressDto, UpdateProfileDto } from './account.dto';
+import { AddFavoriteDto, AccountOrdersQueryDto, AnonymizeAccountDto, ChangePasswordDto, CreateAddressDto, UpdateAddressDto, UpdateConsentDto, UpdateProfileDto } from './account.dto';
 
 type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 
@@ -21,6 +22,26 @@ export class AccountController {
   @Patch('profile')
   profile(@Req() request: AuthenticatedRequest, @Body() body: UpdateProfileDto) {
     return this.accountService.updateProfile(request.user.id, body);
+  }
+
+  @Patch('consent')
+  consent(@Req() request: AuthenticatedRequest, @Body() body: UpdateConsentDto) {
+    return this.accountService.updateConsent(request.user.id, body);
+  }
+
+  @Post('privacy/anonymize')
+  @UseGuards(PublicRateLimitGuard)
+  @PublicRateLimit({ limit: 3, windowMs: 300_000 })
+  async anonymize(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: AnonymizeAccountDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.accountService.anonymizeAccount(request.user.id, body);
+    const options = sessionCookieOptions();
+    response.clearCookie('je_access', options);
+    response.clearCookie('je_refresh', options);
+    return result;
   }
 
   @Get('orders')

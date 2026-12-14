@@ -63,6 +63,15 @@ export type NotificationPreferenceInput = {
   recipientOverride?: string | null;
 };
 
+export type LegalSettings = {
+  companyName: string | null;
+  cnpj: string | null;
+  dpoContact: string | null;
+  privacyPolicyText: string | null;
+  termsText: string | null;
+  approved: boolean;
+};
+
 export type PublicSiteConfig = {
   site: {
     siteName: string;
@@ -92,6 +101,7 @@ export type PublicSiteConfig = {
     payments: boolean;
     trainings: boolean;
   };
+  legal: LegalSettings;
 };
 
 export type AdminSettingsSnapshot = {

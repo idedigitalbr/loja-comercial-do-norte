@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { PermissionGuard, Permissions, RequirePermissions } from '../auth/guards/permission.guard';
 import { SessionGuard } from '../auth/guards/session.guard';
-import { EmailTemplateDto, NotificationPreferenceDto, NotificationRouteParamsDto, PaymentConnectionTestDto, PaymentSettingsDto, SiteBannerDto, SiteBannerUpdateDto, SiteUpdateDto, SmtpSettingsDto, TemplateRouteParamsDto } from './settings.dto';
+import { EmailTemplateDto, LegalSettingsDto, NotificationPreferenceDto, NotificationRouteParamsDto, PaymentConnectionTestDto, PaymentSettingsDto, SiteBannerDto, SiteBannerUpdateDto, SiteUpdateDto, SmtpSettingsDto, TemplateRouteParamsDto } from './settings.dto';
 import { PaymentSettingsService } from './payment-settings.service';
 import { SettingsService } from './settings.service';
 
@@ -101,6 +101,18 @@ export class SettingsController {
   @RequirePermissions(Permissions.NOTIFICATIONS_MANAGE)
   updateNotification(@Param() params: NotificationRouteParamsDto, @Body() body: NotificationPreferenceDto) {
     return this.settingsService.updateNotificationPreference(params.eventKey, body);
+  }
+
+  @Get('legal')
+  @RequirePermissions(Permissions.SETTINGS_MANAGE)
+  legal() {
+    return this.settingsService.getLegalSettings();
+  }
+
+  @Patch('legal')
+  @RequirePermissions(Permissions.SETTINGS_MANAGE)
+  updateLegal(@Body() body: LegalSettingsDto) {
+    return this.settingsService.updateLegalSettings(body);
   }
 }
 

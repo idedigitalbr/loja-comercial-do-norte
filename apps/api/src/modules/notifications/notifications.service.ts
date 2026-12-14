@@ -1,5 +1,5 @@
 import { EmailDeliveryStatus, EmailEventKey, JobType, Prisma } from '@prisma/client';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
 import { EmailMessage, EmailSender } from './email-sender';
@@ -92,8 +92,8 @@ export class NotificationsService {
     if (claim.count !== 1) return;
     try {
       const template = await this.prisma.emailTemplate.findUnique({ where: { key_locale: { key: delivery.eventKey, locale: delivery.locale } } });
-      if (!template) throw new Error('EMAIL_TEMPLATE_NOT_FOUND');
-      if (!template.enabled) throw new Error('EMAIL_TEMPLATE_DISABLED');
+      if (!template) throw new NotFoundException('EMAIL_TEMPLATE_NOT_FOUND');
+      if (!template.enabled) throw new ServiceUnavailableException('EMAIL_TEMPLATE_DISABLED');
       const rendered = this.renderer.render({ subject: template.subject, html: template.htmlBody, text: template.textBody }, delivery.payloadJson as EmailTemplateVariables);
       await this.sender.send({ to: delivery.recipient, ...rendered });
       await this.prisma.emailDelivery.update({ where: { id: delivery.id }, data: { status: EmailDeliveryStatus.SENT, sentAt: new Date(), nextAttemptAt: null, lastError: null } });

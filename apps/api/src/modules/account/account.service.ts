@@ -1,8 +1,9 @@
 import { OrderStatus, Prisma, RecordStatus } from '@prisma/client';
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service';
+import { PrivacyService } from '../customers/privacy.service';
 import { PrismaService } from '../database/prisma.service';
-import { AddFavoriteDto, CreateAddressDto, UpdateAddressDto, UpdateProfileDto } from './account.dto';
+import { AddFavoriteDto, AnonymizeAccountDto, CreateAddressDto, UpdateAddressDto, UpdateConsentDto, UpdateProfileDto } from './account.dto';
 
 const spentOrderStatuses = [OrderStatus.PAID, OrderStatus.PREPARING, OrderStatus.SHIPPED, OrderStatus.READY_FOR_PICKUP, OrderStatus.COMPLETED, OrderStatus.PARTIALLY_REFUNDED];
 
@@ -39,6 +40,7 @@ export class AccountService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(AuthService) private readonly authService: AuthService,
+    @Inject(PrivacyService) private readonly privacyService: PrivacyService,
   ) {}
 
   async getSummary(userId: string) {
@@ -90,18 +92,65 @@ export class AccountService {
   }
 
   updateProfile(userId: string, input: UpdateProfileDto) {
+    const normalizedDocument = input.document === undefined ? undefined : input.document?.replace(/\D/g, '') || null;
     return this.prisma.user.update({
       where: { id: userId },
       data: {
         profile: {
           upsert: {
-            create: { firstName: input.firstName.trim(), lastName: input.lastName.trim(), phone: input.phone?.trim() || null },
-            update: { firstName: input.firstName.trim(), lastName: input.lastName.trim(), phone: input.phone?.trim() || null },
+            create: {
+              firstName: input.firstName.trim(),
+              lastName: input.lastName.trim(),
+              phone: input.phone?.trim() || null,
+              document: normalizedDocument ?? null,
+            },
+            update: {
+              firstName: input.firstName.trim(),
+              lastName: input.lastName.trim(),
+              phone: input.phone?.trim() || null,
+              ...(normalizedDocument !== undefined ? { document: normalizedDocument } : {}),
+            },
           },
         },
       },
       select: { publicId: true, email: true, profile: true },
     });
+  }
+
+  async updateConsent(userId: string, input: UpdateConsentDto) {
+    const consent = {
+      essential: Boolean(input.essential),
+      analytics: Boolean(input.analytics),
+      marketing: Boolean(input.marketing ?? false),
+      version: input.version?.trim() || '1.0',
+      updatedAt: input.updatedAt?.trim() || new Date().toISOString(),
+    };
+    await this.prisma.customerProfile.upsert({
+      where: { userId },
+      create: {
+        userId,
+        firstName: '',
+        lastName: '',
+        consentJson: consent,
+      },
+      update: {
+        consentJson: consent,
+      },
+    });
+    return { consent };
+  }
+
+  async anonymizeAccount(userId: string, input: AnonymizeAccountDto) {
+    if (process.env.ENABLE_ACCOUNT_SELF_ANONYMIZATION !== 'true') {
+      throw new ServiceUnavailableException('ACCOUNT_DELETION_PENDING_LEGAL_POLICY');
+    }
+    if (input.confirmation !== 'EXCLUIR MINHA CONTA') {
+      throw new BadRequestException('INVALID_CONFIRMATION');
+    }
+    await this.authService.verifyUserPassword(userId, input.currentPassword);
+    const result = await this.privacyService.anonymizeCustomer(userId);
+    await this.authService.revokeAllUserSessions(userId);
+    return result;
   }
 
   listAddresses(userId: string) {

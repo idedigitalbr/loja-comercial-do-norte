@@ -1,5 +1,5 @@
 import { SmtpSecurity } from '@prisma/client';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { RuntimeSmtpConfig } from '../settings/settings.types';
 import { SettingsService } from '../settings/settings.service';
 
@@ -48,7 +48,7 @@ export class EmailSender {
 
   async send(message: EmailMessage): Promise<void> {
     const config = await this.settings.getRuntimeSmtpConfig();
-    if (!config) throw new Error('SMTP_NOT_CONFIGURED');
+    if (!config) throw new ServiceUnavailableException('SMTP_NOT_CONFIGURED');
     const transport = this.createTransport(transportOptions(config));
     try {
       await transport.sendMail({
@@ -60,7 +60,7 @@ export class EmailSender {
         ...(config.replyTo ? { replyTo: config.replyTo } : {}),
       });
     } catch (error) {
-      throw new Error(smtpFailureCode(error));
+      throw new ServiceUnavailableException(smtpFailureCode(error));
     }
   }
 }

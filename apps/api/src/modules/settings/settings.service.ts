@@ -9,11 +9,12 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { featureFlagsSnapshot } from '../../common/features/feature-flags';
 import { SettingsCryptoService } from '../../common/crypto/settings-crypto.service';
 import { PrismaService } from '../database/prisma.service';
-import { sanitizeEmailTemplateHtml } from '../../common/security/input-sanitization';
+import { sanitizeEmailTemplateHtml, sanitizePlainText } from '../../common/security/input-sanitization';
 import { normalizeStoredMediaPath, publicStoragePath } from '../files/storage-path';
 import {
   AdminSettingsSnapshot,
   EmailTemplateInput,
+  LegalSettings,
   NotificationPreferenceInput,
   PaymentSettingsInput,
   PublicSiteConfig,
@@ -110,16 +111,84 @@ export class SettingsService {
   ) {}
 
   async getPublicConfig(): Promise<PublicSiteConfig> {
-    const [site, banners] = await Promise.all([
+    const [site, banners, legal] = await Promise.all([
       this.prisma.siteConfiguration.findUnique({ where: { id: 'default' } }),
       this.prisma.siteBanner.findMany({ where: { status: RecordStatus.ACTIVE }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
+      this.getLegalSettings(),
     ]);
 
     return {
       site: mapSite(site ?? DEFAULT_SITE),
       banners: banners.map((banner) => mapBanner(banner)),
       features: featureFlagsSnapshot(),
+      legal,
     };
+  }
+
+  async getLegalSettings(): Promise<LegalSettings> {
+    const row = await this.prisma.siteConfiguration.findUnique({
+      where: { id: 'legal' },
+      select: { homeComposition: true },
+    });
+    const stored =
+      row?.homeComposition && typeof row.homeComposition === 'object' && !Array.isArray(row.homeComposition)
+        ? (row.homeComposition as Partial<LegalSettings>)
+        : {};
+
+    const pickText = (value: unknown, envKey: string, multiline = false): string | null => {
+      if (typeof value === 'string') {
+        const cleaned = sanitizePlainText(value, { multiline });
+        if (cleaned) return cleaned;
+      }
+      const envValue = process.env[envKey];
+      if (typeof envValue === 'string') {
+        const cleanedEnv = sanitizePlainText(envValue, { multiline });
+        if (cleanedEnv) return cleanedEnv;
+      }
+      return null;
+    };
+
+    return {
+      companyName: pickText(stored.companyName, 'LEGAL_COMPANY_NAME'),
+      cnpj: pickText(stored.cnpj, 'LEGAL_CNPJ'),
+      dpoContact: pickText(stored.dpoContact, 'LEGAL_DPO_CONTACT'),
+      privacyPolicyText: pickText(stored.privacyPolicyText, 'LEGAL_PRIVACY_POLICY_TEXT', true),
+      termsText: pickText(stored.termsText, 'LEGAL_TERMS_TEXT', true),
+      approved: typeof stored.approved === 'boolean' ? stored.approved : process.env.LEGAL_APPROVED === 'true',
+    };
+  }
+
+  async updateLegalSettings(input: Partial<LegalSettings>): Promise<LegalSettings> {
+    const current = await this.getLegalSettings();
+    const normalizeText = (incoming: string | null | undefined, fallback: string | null, multiline = false): string | null => {
+      if (incoming === undefined) return fallback;
+      if (incoming === null) return null;
+      const cleaned = sanitizePlainText(incoming, { multiline });
+      return cleaned || null;
+    };
+
+    const next: LegalSettings = {
+      companyName: normalizeText(input.companyName, current.companyName),
+      cnpj: normalizeText(input.cnpj, current.cnpj),
+      dpoContact: normalizeText(input.dpoContact, current.dpoContact),
+      privacyPolicyText: normalizeText(input.privacyPolicyText, current.privacyPolicyText, true),
+      termsText: normalizeText(input.termsText, current.termsText, true),
+      approved: typeof input.approved === 'boolean' ? input.approved : current.approved,
+    };
+
+    await this.prisma.siteConfiguration.upsert({
+      where: { id: 'legal' },
+      create: {
+        id: 'legal',
+        siteName: 'Configuração Legal',
+        homeComposition: next as Prisma.InputJsonValue,
+      },
+      update: {
+        homeComposition: next as Prisma.InputJsonValue,
+      },
+    });
+
+    return next;
   }
 
   async getAdminSnapshot(): Promise<AdminSettingsSnapshot> {

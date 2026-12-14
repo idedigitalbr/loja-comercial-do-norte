@@ -1,5 +1,5 @@
 import { CatalogAuditHealth, PricingMode, Prisma, ProductStockStatus, RecordStatus } from '@prisma/client';
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sanitizePlainText, sanitizeRichHtml } from '../../common/security/input-sanitization';
 import { PrismaService } from '../database/prisma.service';
 import { evaluateProductHealth, evaluateVariantHealth, isVariantFreightReady } from './catalog-health';
@@ -89,9 +89,10 @@ export type TaxonomyInput = {
   description?: string;
   imagePath?: string;
   sortOrder?: number;
+  status?: RecordStatus;
 };
 
-export type TaxonomyUpdateInput = Partial<TaxonomyInput> & { status?: RecordStatus };
+export type TaxonomyUpdateInput = Partial<TaxonomyInput>;
 
 export class ProductIncompleteError extends BadRequestException {
   readonly code = 'PRODUCT_INCOMPLETE';
@@ -1077,33 +1078,52 @@ export class CatalogService {
     return segment;
   }
 
-  createSegment(input: TaxonomyInput) {
-    return this.prisma.segment.create({
-      data: {
-        name: input.name,
-        slug: input.slug || toSlug(input.name),
-        description: input.description,
-        imagePath: input.imagePath,
-        sortOrder: input.sortOrder ?? 0,
-      },
-    });
+  async createSegment(input: TaxonomyInput) {
+    try {
+      return await this.prisma.segment.create({
+        data: {
+          name: input.name,
+          slug: input.slug || toSlug(input.name),
+          description: input.description,
+          imagePath: input.imagePath,
+          sortOrder: input.sortOrder ?? 0,
+          ...(input.status ? { status: input.status } : {}),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('SEGMENT_ALREADY_EXISTS');
+      }
+      throw error;
+    }
   }
 
-  updateSegment(id: string, input: TaxonomyUpdateInput) {
-    return this.prisma.segment.update({
-      where: { id },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.slug !== undefined ? { slug: input.slug } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.imagePath !== undefined ? { imagePath: input.imagePath || null } : {}),
-        ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
-        ...(input.status !== undefined ? { status: input.status } : {}),
-      },
-    });
+  async updateSegment(id: string, input: TaxonomyUpdateInput) {
+    const existing = await this.prisma.segment.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new NotFoundException('SEGMENT_NOT_FOUND');
+    try {
+      return await this.prisma.segment.update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.slug !== undefined ? { slug: input.slug } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.imagePath !== undefined ? { imagePath: input.imagePath || null } : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+          ...(input.status !== undefined ? { status: input.status } : {}),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('SEGMENT_ALREADY_EXISTS');
+      }
+      throw error;
+    }
   }
 
-  archiveSegment(id: string) {
+  async archiveSegment(id: string) {
+    const existing = await this.prisma.segment.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new NotFoundException('SEGMENT_NOT_FOUND');
     return this.prisma.segment.update({ where: { id }, data: { status: RecordStatus.ARCHIVED } });
   }
 

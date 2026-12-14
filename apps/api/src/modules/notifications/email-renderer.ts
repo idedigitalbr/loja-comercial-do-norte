@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { sanitizeEmailTemplateHtml } from '../../common/security/input-sanitization';
 
 export type EmailTemplateSource = {
@@ -57,7 +57,7 @@ export class EmailRenderer {
     const sources = [template.subject, template.html, template.text];
     for (const source of sources) {
       for (const match of source.matchAll(variablePattern)) {
-        if (!allowedVariables.has(match[1])) throw new Error('EMAIL_VARIABLE_NOT_ALLOWED');
+        if (!allowedVariables.has(match[1])) throw new BadRequestException('EMAIL_VARIABLE_NOT_ALLOWED');
       }
     }
 

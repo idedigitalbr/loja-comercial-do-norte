@@ -50,7 +50,7 @@ export class CartsService {
   }
 
   async addItem(input: AddCartItemInput) {
-    if (!Number.isInteger(input.quantity) || input.quantity < 1) throw new Error('INVALID_QUANTITY');
+    if (!Number.isInteger(input.quantity) || input.quantity < 1) throw new BadRequestException('INVALID_QUANTITY');
     const variant = await this.prisma.productVariant.findUnique({ where: { id: input.variantId } });
     if (!variant) throw new NotFoundException('VARIANT_NOT_FOUND');
     if (variant.priceCents == null || variant.priceCents <= 0) throw new BadRequestException('VARIANT_PRICE_REQUIRED');
@@ -66,7 +66,7 @@ export class CartsService {
   }
 
   async updateItem(cartId: string, variantId: string, quantity: number) {
-    if (!Number.isInteger(quantity) || quantity < 1) throw new Error('INVALID_QUANTITY');
+    if (!Number.isInteger(quantity) || quantity < 1) throw new BadRequestException('INVALID_QUANTITY');
     const variant = await this.prisma.productVariant.findUnique({ where: { id: variantId } });
     if (!variant) throw new NotFoundException('VARIANT_NOT_FOUND');
     if (variant.priceCents == null || variant.priceCents <= 0) throw new BadRequestException('VARIANT_PRICE_REQUIRED');

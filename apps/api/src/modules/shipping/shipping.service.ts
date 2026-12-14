@@ -22,7 +22,7 @@ export class ShippingService {
     destinationPostalCode: string;
     expiresAt: Date;
   }) {
-    if (!this.prisma) throw new Error('DATABASE_NOT_CONFIGURED');
+    if (!this.prisma) throw new ServiceUnavailableException('DATABASE_NOT_CONFIGURED');
     return this.prisma.shippingQuote.create({
       data: {
         cartId: input.cartId,

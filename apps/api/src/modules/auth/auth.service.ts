@@ -1,16 +1,20 @@
 import argon2 from 'argon2';
 import { EmailEventKey, Prisma, UserStatus } from '@prisma/client';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../database/prisma.service';
+import { EmailSender } from '../notifications/email-sender';
 import { NotificationsService } from '../notifications/notifications.service';
+import { SettingsService } from '../settings/settings.service';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ADMIN_HANDOFF_TTL_SECONDS = 45;
@@ -59,6 +63,8 @@ export class AuthService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Optional() @Inject(NotificationsService) private readonly notifications?: NotificationsService,
+    @Optional() @Inject(SettingsService) private readonly settingsService?: SettingsService,
+    @Optional() @Inject(EmailSender) private readonly emailSender?: EmailSender,
   ) {}
 
   async register(input: { email: string; password: string; firstName: string; lastName: string }) {
@@ -153,15 +159,104 @@ export class AuthService {
     }
   }
 
-  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+  async verifyUserPassword(userId: string, password: string): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, status: true } });
-    if (!user || user.status !== UserStatus.ACTIVE || !(await argon2.verify(user.passwordHash, currentPassword))) {
+    if (!user || user.status !== UserStatus.ACTIVE || !(await argon2.verify(user.passwordHash, password))) {
       throw new UnauthorizedException('INVALID_CURRENT_PASSWORD');
     }
+  }
+
+  async revokeAllUserSessions(userId: string): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    await this.verifyUserPassword(userId, currentPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
       this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    return { ok: true };
+  }
+
+  async getCapabilities() {
+    const smtp = await this.settingsService?.getRuntimeSmtpConfig();
+    const smtpConfigured = Boolean(smtp && smtp.enabled && smtp.host && smtp.fromEmail);
+    return {
+      smtpConfigured,
+      passwordResetEnabled: smtpConfigured,
+      accountSelfDeletionEnabled: process.env.ENABLE_ACCOUNT_SELF_ANONYMIZATION === 'true',
+    };
+  }
+
+  async forgotPassword(email: string) {
+    const smtp = await this.settingsService?.getRuntimeSmtpConfig();
+    if (!smtp || !smtp.enabled || !smtp.host || !smtp.fromEmail || !this.emailSender) {
+      throw new ServiceUnavailableException('PASSWORD_RESET_UNAVAILABLE');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true, email: true, status: true, passwordHash: true },
+    });
+    if (user && user.status === UserStatus.ACTIVE) {
+      const exp = Math.floor(Date.now() / 1000) + 20 * 60;
+      const pwdSig = createHash('sha256').update(user.passwordHash).digest('hex').slice(0, 16);
+      const encoded = Buffer.from(
+        JSON.stringify({
+          type: 'password_reset',
+          userId: user.id,
+          pwdSig,
+          exp,
+        }),
+      ).toString('base64url');
+      const token = `${encoded}.${this.sign(encoded)}`;
+      const appOrigin = (process.env.APP_ORIGIN || 'https://comercialdonorte.com.br').replace(/\/$/, '');
+      const resetUrl = `${appOrigin}/login?mode=reset&token=${encodeURIComponent(token)}`;
+      await this.emailSender.send({
+        to: user.email,
+        subject: 'Redefinição de senha - Comercial do Norte',
+        html: `<p>Recebemos uma solicitação para redefinir sua senha.</p><p><a href="${resetUrl}">Clique aqui para criar uma nova senha</a> (válido por 20 minutos).</p><p>Se você não solicitou, ignore este e-mail.</p>`,
+        text: `Recebemos uma solicitação para redefinir sua senha. Acesse o link (válido por 20 minutos): ${resetUrl}`,
+      });
+    }
+    return { ok: true };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const [encoded, signature] = (token ?? '').split('.');
+    if (!encoded || !signature || !this.isValidSignature(encoded, signature)) {
+      throw new BadRequestException('INVALID_OR_EXPIRED_RESET_TOKEN');
+    }
+    let parsed: { type?: string; userId?: string; pwdSig?: string; exp?: number };
+    try {
+      parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString());
+    } catch {
+      throw new BadRequestException('INVALID_OR_EXPIRED_RESET_TOKEN');
+    }
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    if (parsed.type !== 'password_reset' || !parsed.userId || !parsed.pwdSig || !parsed.exp || parsed.exp <= nowSeconds) {
+      throw new BadRequestException('INVALID_OR_EXPIRED_RESET_TOKEN');
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: parsed.userId },
+      select: { id: true, status: true, passwordHash: true },
+    });
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new BadRequestException('INVALID_OR_EXPIRED_RESET_TOKEN');
+    }
+    const expectedPwdSig = createHash('sha256').update(user.passwordHash).digest('hex').slice(0, 16);
+    if (!this.safeEqual(expectedPwdSig, parsed.pwdSig)) {
+      throw new BadRequestException('INVALID_OR_EXPIRED_RESET_TOKEN');
+    }
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      this.prisma.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
     ]);
     return { ok: true };
   }
@@ -481,8 +576,16 @@ export class AuthService {
     }
   }
 
+  private getHmacSecret(): string {
+    const secret = process.env.COOKIE_SECRET?.trim() || (process.env.NODE_ENV === 'production' ? '' : 'development-cookie-secret');
+    if (secret.length < 16) {
+      throw new ServiceUnavailableException('AUTH_SECRET_NOT_CONFIGURED');
+    }
+    return secret;
+  }
+
   private sign(payload: string): string {
-    return createHmac('sha256', process.env.COOKIE_SECRET ?? 'development-cookie-secret')
+    return createHmac('sha256', this.getHmacSecret())
       .update(payload)
       .digest('base64url');
   }

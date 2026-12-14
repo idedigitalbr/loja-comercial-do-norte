@@ -5,18 +5,22 @@ describe('SettingsService', () => {
   it('returns only published site fields and never returns payment or SMTP secrets', async () => {
     const prisma = {
       siteConfiguration: {
-        findUnique: vi.fn().mockResolvedValue({
-          id: 'default',
-          siteName: 'Comercial do Norte',
-          logoPath: 'uploads/site/logo.webp',
-          faviconPath: 'uploads/site/favicon.webp',
-          address: 'Macapá - AP',
-          phone: '(96) 98100-1897',
-          whatsapp: '5596981001897',
-          instagramUrl: 'https://instagram.com/loja',
-          title: 'Comercial do Norte',
-          description: 'Loja profissional',
-        }),
+        findUnique: vi.fn().mockImplementation(({ where }: { where: { id: string } }) =>
+          where.id === 'default'
+            ? Promise.resolve({
+                id: 'default',
+                siteName: 'Comercial do Norte',
+                logoPath: 'uploads/site/logo.webp',
+                faviconPath: 'uploads/site/favicon.webp',
+                address: 'Macapá - AP',
+                phone: '(96) 98100-1897',
+                whatsapp: '5596981001897',
+                instagramUrl: 'https://instagram.com/loja',
+                title: 'Comercial do Norte',
+                description: 'Loja profissional',
+              })
+            : Promise.resolve(null),
+        ),
       },
       siteBanner: {
         findMany: vi.fn().mockResolvedValue([
@@ -46,6 +50,14 @@ describe('SettingsService', () => {
       }),
       banners: [expect.objectContaining({ id: 'banner-1', desktopPath: '/storage/uploads/site/banner.webp' })],
       features: { checkout: false, payments: false, trainings: false },
+      legal: {
+        companyName: null,
+        cnpj: null,
+        dpoContact: null,
+        privacyPolicyText: null,
+        termsText: null,
+        approved: false,
+      },
     });
     expect(JSON.stringify(result)).not.toContain('accessToken');
     expect(JSON.stringify(result)).not.toContain('smtpPassword');
@@ -157,5 +169,46 @@ describe('SettingsService', () => {
 
     await expect(service.updateSmtpSettings({ enabled: true })).rejects.toThrow('SMTP_HOST_REQUIRED');
     expect(prisma.smtpConfiguration.upsert).not.toHaveBeenCalled();
+  });
+
+  it('returns empty/unapproved legal settings by default and persists updates in SiteConfiguration id=legal', async () => {
+    const prisma = {
+      siteConfiguration: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        upsert: vi.fn().mockResolvedValue({ id: 'legal' }),
+      },
+    };
+    const service = new SettingsService(prisma as never, {} as never);
+
+    await expect(service.getLegalSettings()).resolves.toEqual({
+      companyName: null,
+      cnpj: null,
+      dpoContact: null,
+      privacyPolicyText: null,
+      termsText: null,
+      approved: false,
+    });
+
+    const updated = await service.updateLegalSettings({
+      companyName: 'Empresa Teste LTDA',
+      cnpj: '11.222.333/0001-81',
+      dpoContact: 'dpo@exemplo.com',
+      approved: false,
+    });
+
+    expect(updated).toEqual({
+      companyName: 'Empresa Teste LTDA',
+      cnpj: '11.222.333/0001-81',
+      dpoContact: 'dpo@exemplo.com',
+      privacyPolicyText: null,
+      termsText: null,
+      approved: false,
+    });
+    expect(prisma.siteConfiguration.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'legal' },
+        update: { homeComposition: updated },
+      }),
+    );
   });
 });

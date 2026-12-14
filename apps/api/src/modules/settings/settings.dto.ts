@@ -1,6 +1,7 @@
 import { EmailEventKey, PaymentEnvironment, RecordStatus, SmtpSecurity } from '@prisma/client';
-import { IsBoolean, IsEmail, IsEnum, IsInt, IsOptional, IsString, IsUrl, Length, Matches, Max, Min } from 'class-validator';
-import type { EmailTemplateInput, NotificationPreferenceInput, PaymentSettingsInput, SiteBannerInput, SiteUpdateInput, SmtpSettingsInput } from './settings.types';
+import { IsBoolean, IsEmail, IsEnum, IsInt, IsOptional, IsString, IsUrl, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { SanitizeText } from '../../common/security/input-sanitization';
+import type { EmailTemplateInput, LegalSettings, NotificationPreferenceInput, PaymentSettingsInput, SiteBannerInput, SiteUpdateInput, SmtpSettingsInput } from './settings.types';
 import type { PaymentConnectionTestInput } from './payment-settings.service';
 
 export class SiteUpdateDto implements SiteUpdateInput {
@@ -85,4 +86,40 @@ export class TemplateRouteParamsDto {
 
 export class NotificationRouteParamsDto {
   @IsEnum(EmailEventKey) eventKey!: EmailEventKey;
+}
+
+export class LegalSettingsDto implements Partial<LegalSettings> {
+  @SanitizeText()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  companyName?: string | null;
+
+  @SanitizeText()
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  cnpj?: string | null;
+
+  @SanitizeText()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  dpoContact?: string | null;
+
+  @SanitizeText({ multiline: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50000)
+  privacyPolicyText?: string | null;
+
+  @SanitizeText({ multiline: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50000)
+  termsText?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  approved?: boolean;
 }
