@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { isSafeFormUrl } from '../../utils/html-sanitizer';
 import {
   getSettings,
   saveEmailSettings,
@@ -185,7 +186,11 @@ export function SettingsPage() {
 
   async function handleSiteSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!site) return;
+    if (!site || busy === 'site') return;
+    if (site.instagramUrl.trim() && !isSafeFormUrl(site.instagramUrl)) {
+      setError('URL do Instagram inválida. Use apenas https:// ou http://.');
+      return;
+    }
     beginAction('site');
     const input: SiteSettingsInput = {
       siteName: site.siteName.trim(),
@@ -379,14 +384,14 @@ export function SettingsPage() {
           <form className="admin-card admin-editor" onSubmit={(event) => void handleSiteSubmit(event)}>
             <div className="admin-editor__heading"><div><p className="admin-eyebrow">Identidade</p><h3>Dados públicos da loja</h3></div><span className="admin-help">Esses dados aparecem no cabeçalho, rodapé e SEO.</span></div>
             <div className="admin-form-grid">
-              <label>Nome do site<input value={site.siteName} onChange={(event) => setSite({ ...site, siteName: event.target.value })} /></label>
-              <label>Título da página<input value={site.title} onChange={(event) => setSite({ ...site, title: event.target.value })} /></label>
-              <label>Telefone<input value={site.phone} onChange={(event) => setSite({ ...site, phone: event.target.value })} /></label>
-              <label>WhatsApp<input value={site.whatsapp} onChange={(event) => setSite({ ...site, whatsapp: event.target.value })} /></label>
-              <label>Instagram<input type="url" value={site.instagramUrl} onChange={(event) => setSite({ ...site, instagramUrl: event.target.value })} /></label>
-              <label>Endereço<input value={site.address} onChange={(event) => setSite({ ...site, address: event.target.value })} /></label>
+              <label>Nome do site<input maxLength={160} value={site.siteName} onChange={(event) => setSite({ ...site, siteName: event.target.value })} /></label>
+              <label>Título da página<input maxLength={200} value={site.title} onChange={(event) => setSite({ ...site, title: event.target.value })} /></label>
+              <label>Telefone<input maxLength={40} value={site.phone} onChange={(event) => setSite({ ...site, phone: event.target.value })} /></label>
+              <label>WhatsApp<input maxLength={40} value={site.whatsapp} onChange={(event) => setSite({ ...site, whatsapp: event.target.value })} /></label>
+              <label>Instagram<input maxLength={500} type="url" value={site.instagramUrl} onChange={(event) => setSite({ ...site, instagramUrl: event.target.value })} /></label>
+              <label>Endereço<input maxLength={300} value={site.address} onChange={(event) => setSite({ ...site, address: event.target.value })} /></label>
             </div>
-            <label className="admin-form__full">Descrição do site<textarea rows={4} value={site.description} onChange={(event) => setSite({ ...site, description: event.target.value })} /></label>
+            <label className="admin-form__full">Descrição do site<textarea maxLength={1000} rows={4} value={site.description} onChange={(event) => setSite({ ...site, description: event.target.value })} /></label>
             <div className="admin-editor__footer"><span>As credenciais ficam protegidas e não são exibidas neste formulário.</span><button className="admin-button admin-button--compact" disabled={busy === 'site'} type="submit">{busy === 'site' ? 'Salvando…' : 'Salvar identidade'}</button></div>
           </form>
 

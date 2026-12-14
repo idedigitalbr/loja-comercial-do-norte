@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { resolveMediaUrl, handleImageFallback } from '../../utils/media-url';
+import { isSafeFormUrl } from '../../utils/html-sanitizer';
 
 type EventDraft = {
   title: string;
@@ -78,8 +79,17 @@ export function EventEditorPage({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (!draft.title.trim()) {
       alert('O título do evento é obrigatório.');
+      return;
+    }
+    if (!isSafeFormUrl(draft.posterUrl)) {
+      alert('A URL do pôster é inválida. Use apenas https://, http:// ou caminho relativo /...');
+      return;
+    }
+    if (!isSafeFormUrl(draft.ctaUrl)) {
+      alert('O link de destino (CTA) é inválido. Use apenas https://, http://, mailto:, tel: ou caminho relativo /...');
       return;
     }
     setSaving(true);
@@ -370,6 +380,7 @@ export function EventEditorPage({
                 <label>Palestrante / Instrutor</label>
                 <input
                   type="text"
+                  maxLength={120}
                   value={draft.instructor}
                   onChange={(e) => setDraft({ ...draft, instructor: e.target.value })}
                   placeholder="Ex: James Holanda ou Thais Reis"
@@ -380,6 +391,7 @@ export function EventEditorPage({
                 <label>Tipo / Badge do evento</label>
                 <input
                   type="text"
+                  maxLength={60}
                   value={draft.badge}
                   onChange={(e) => setDraft({ ...draft, badge: e.target.value })}
                   placeholder="Ex: WORKSHOP, PALESTRA, REINAUGURAÇÃO"
@@ -398,6 +410,7 @@ export function EventEditorPage({
                 <label>Texto do botão</label>
                 <input
                   type="text"
+                  maxLength={120}
                   value={draft.ctaLabel}
                   onChange={(e) => setDraft({ ...draft, ctaLabel: e.target.value })}
                   placeholder="Ex: Garantir Vaga no WhatsApp"
@@ -408,6 +421,7 @@ export function EventEditorPage({
                 <label>Link de destino / WhatsApp</label>
                 <input
                   type="text"
+                  maxLength={500}
                   value={draft.ctaUrl}
                   onChange={(e) => setDraft({ ...draft, ctaUrl: e.target.value })}
                   placeholder="https://wa.me/5591983440880?text=..."

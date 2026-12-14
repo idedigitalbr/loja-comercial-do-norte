@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { resolveMediaUrl, handleImageFallback } from '../../utils/media-url';
+import { isSafeFormUrl } from '../../utils/html-sanitizer';
 
 type PostCategory = { id: string; name: string; slug: string };
 
@@ -88,8 +89,17 @@ export function PostEditorPage({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     if (!draft.title.trim()) {
       alert('O título do post é obrigatório.');
+      return;
+    }
+    if (!isSafeFormUrl(draft.coverUrl)) {
+      alert('A URL da imagem de capa é inválida. Use apenas https://, http:// ou caminho relativo /...');
+      return;
+    }
+    if (!isSafeFormUrl(draft.videoUrl)) {
+      alert('A URL do vídeo é inválida. Use apenas https://, http:// ou caminho relativo /...');
       return;
     }
     setSaving(true);
@@ -391,6 +401,7 @@ export function PostEditorPage({
               <div className="wp-form-field">
                 <input
                   type="text"
+                  maxLength={500}
                   value={draft.coverUrl}
                   onChange={(e) => setDraft({ ...draft, coverUrl: e.target.value })}
                   placeholder="/assets/HOME Vitrine/... ou https://"
@@ -436,6 +447,7 @@ export function PostEditorPage({
               <div className="wp-form-field">
                 <input
                   type="text"
+                  maxLength={500}
                   value={draft.videoUrl}
                   onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value })}
                   placeholder="https://youtube.com/..."
