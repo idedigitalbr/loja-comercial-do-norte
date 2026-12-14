@@ -74,7 +74,7 @@ export function PostListPage({
     setError(null);
     try {
       const [postRes, catRes] = await Promise.all([
-        getJson<{ items: Post[] }>('/api/v1/admin/posts?pageSize=100'),
+        getJson<{ items: Post[] }>('/api/v1/admin/posts?pageSize=50'),
         getJson<PostCategory[]>('/api/v1/admin/posts/categories'),
       ]);
       setPosts(postRes.items || []);

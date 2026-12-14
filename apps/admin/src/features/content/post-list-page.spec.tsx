@@ -87,6 +87,9 @@ describe('PostListPage (WordPress Admin Experience)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Posts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Adicionar novo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Categorias de post' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/v1/admin/posts?pageSize=50', {
+      credentials: 'include',
+    });
   });
 
   it('renders status views (Tudo, Publicados, Rascunhos) with counts', async () => {
