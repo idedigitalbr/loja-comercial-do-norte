@@ -8,7 +8,7 @@ PASTAS
 02-pagina-workshop: hero interno + foto da seção Sobre + banner de cupcakes + galeria.
 03-fotos-extras: fotografias complementares e texturas.
 04-paleta-e-codigo: paleta enviada, hex e CSS.
-05-referencias: mockups finais originais e recortes com interface.
+05-referencias: removida do public por nao ser usada pelo site (arquivos seguem no historico git).
 06-icones-vetoriais: ícones SVG para reconstruir a interface sem rasterização.
 
 IMPORTANTE SOBRE A FIDELIDADE:

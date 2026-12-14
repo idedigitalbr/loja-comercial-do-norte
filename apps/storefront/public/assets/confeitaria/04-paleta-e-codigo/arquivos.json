@@ -148,15 +148,5 @@
     "path": "03-fotos-extras/12-fundo-bokeh-confeitaria.jpg",
     "pixels": "1440x810",
     "descricao": "Fundo desfocado em rosa e marrom"
-  },
-  {
-    "path": "05-referencias/banner-listagem-com-UI-do-mockup.png",
-    "pixels": "1086x422",
-    "descricao": "Trecho original da composição gerada; contém textos, NÃO aplicar como fotografia"
-  },
-  {
-    "path": "05-referencias/banner-interno-com-UI-do-mockup.png",
-    "pixels": "1024x418",
-    "descricao": "Trecho original com card e tipografia; apenas referência"
   }
 ]
