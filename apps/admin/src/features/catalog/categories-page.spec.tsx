@@ -51,7 +51,7 @@ describe('CategoriesPage (WordPress Categories 2-Column Experience)', () => {
     expect(screen.getByLabelText('Categoria ascendente')).toBeInTheDocument();
     expect(screen.getByLabelText('Descrição')).toBeInTheDocument();
 
-    expect(screen.getAllByText('Alimentos').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Alimentos')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Limpeza').length).toBeGreaterThan(0);
   });
 
