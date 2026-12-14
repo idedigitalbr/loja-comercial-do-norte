@@ -897,8 +897,8 @@ Execução encerrada para conservar a franquia. Código e scripts recuperados pr
   - **Validação Local:** 13/13 testes unitários de ponta a ponta aprovados no storefront (`nort-chat-floating.spec.tsx`), 11/11 testes do serviço CRM aprovados (`crm.service.spec.ts`) e typecheck limpo em `storefront` e `api`.
 
 
-## Retomada de seguran?a CRM/Admin ? 14/12/2026
+## Retomada de segurança CRM/Admin — 14/12/2026
 
-- Corrigido acesso p?blico ao hist?rico CRM com token HMAC-SHA256 expir?vel vinculado ao UUID. GET usa Authorization Bearer; atualiza??es POST levam o token no corpo. Resposta p?blica seleciona campos e mascara telefone. PATCH de senha limitado a 5 tentativas/minuto/IP. Admin adiciona CSP frame-ancestors, X-Frame-Options DENY, Permissions-Policy e executa nginx -t na imagem.
-- Testes no checkout main: API 20/20, chat 23/23, Admin 58/58, E2E safety 4/4 e E2E isolado 10/10. Lint, typecheck, typecheck:seed, pnpm audit --prod e build passaram. O build Docker/nginx requer valida??o no CI remoto.
-- A revis?o ampla anterior j? registra DTOs, sanitiza??o HTML contextual, autentica??o/RBAC, uploads e controles operacionais; esta retomada n?o repetiu uma auditoria campo a campo de todos os formul?rios. CI, push/deploy e valida??o ao vivo desta corre??o permanecem pendentes. Nenhum dado de produ??o foi alterado.
+- Corrigido acesso público ao histórico CRM com token HMAC-SHA256 expirável vinculado ao UUID. GET usa Authorization Bearer; atualizações POST levam o token no corpo. Resposta pública seleciona campos e mascara telefone. PATCH de senha limitado a 5 tentativas/minuto/IP. Admin adiciona CSP frame-ancestors, X-Frame-Options DENY, Permissions-Policy e executa nginx -t na imagem.
+- Testes locais no checkout main: API 20/20, chat 23/23, Admin 58/58, E2E safety 4/4, E2E isolado 10/10; lint, typecheck, typecheck:seed, pnpm audit --prod e build passaram. Build Docker/nginx passou no CI remoto.
+- A revisão ampla anterior registra DTOs, sanitização HTML contextual, autenticação/RBAC, uploads e controles operacionais. Esta retomada não repetiu auditoria campo a campo de todos os formulários. CI e deploy automáticos passaram no commit 2f58653; a validação ao vivo confirmou health ok/database up, os headers do Admin, CRM sem token como {found:false,lead:null}, e endpoints de sessão/Admin anônimos com 401. Nenhum dado de produção foi alterado.
