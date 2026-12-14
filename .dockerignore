@@ -27,6 +27,7 @@ backups
 *.log
 .codex
 .agents
+.agents-work
 .tools
 .npm-cache
 .pnpm-local

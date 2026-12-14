@@ -1,4 +1,4 @@
-www.comercialdonorte.com.br {
+www.comercialdonorte.com.br, lojacomercialdonorte.suporteide.digital {
 	header {
 		-Server
 		X-Content-Type-Options nosniff
@@ -8,7 +8,7 @@ www.comercialdonorte.com.br {
 	redir https://comercialdonorte.com.br{uri} 308
 }
 
-comercialdonorte.com.br, lojacomercialdonorte.suporteide.digital {
+comercialdonorte.com.br {
 	encode zstd gzip
 	log {
 		output file /var/log/comercial-do-norte/access.log {
@@ -26,6 +26,12 @@ comercialdonorte.com.br, lojacomercialdonorte.suporteide.digital {
 	@apiRoot path /api /api/
 	redir @apiRoot /api/v1/health 308
 	@serverApi path /api/v1 /api/v1/* /storage /storage/*
+	@assetsCache path /assets/*
+	header @assetsCache Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+	@storageCache path /storage/*
+	header @storageCache Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+	@noIndexApi path /api/v1 /api/v1/*
+	header @noIndexApi X-Robots-Tag "noindex, nofollow"
 	handle @serverApi {
 		reverse_proxy 127.0.0.1:3101 {
 			transport http {
@@ -37,6 +43,7 @@ comercialdonorte.com.br, lojacomercialdonorte.suporteide.digital {
 	@adminRedirect path /admin
 	redir @adminRedirect /admin/ 308
 	handle /admin/* {
+		header X-Robots-Tag "noindex, nofollow"
 		reverse_proxy 127.0.0.1:3102
 	}
 	reverse_proxy 127.0.0.1:3100 {

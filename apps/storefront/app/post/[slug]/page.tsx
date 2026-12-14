@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPostBySlug, getProducts } from '@/lib/api';
 import { ExplicaAiSinglePost } from '@/components/explica-ai/explica-ai-single-post';
+import { buildPageMetadata, stripHtmlToMetaDescription } from '@/lib/seo/metadata';
+import { articleJsonLd, breadcrumbJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -148,11 +151,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const post = (await getPostBySlug(slug)) || DEFAULT_POSTS_BY_SLUG[slug] || null;
   if (!post) return { title: 'Post não encontrado | Comercial do Norte' };
 
-  return {
-    title: `${post.title} | Explica Aí Nort!`,
-    description: post.excerpt || `Dicas práticas sobre embalagens e negócios na Comercial do Norte.`,
-    alternates: { canonical: `/post/${slug}` },
-  };
+  return buildPageMetadata({
+    title: post.title,
+    description:
+      post.excerpt ?? stripHtmlToMetaDescription(post.content) ?? 'Dicas práticas sobre embalagens e negócios na Comercial do Norte.',
+    path: `/post/${slug}`,
+    image: 'coverUrl' in post ? (post.coverUrl ?? null) : null,
+    type: 'article',
+  });
 }
 
 export default async function SinglePostPage({ params }: { params: Params }) {
@@ -176,5 +182,28 @@ export default async function SinglePostPage({ params }: { params: Params }) {
     };
   }
 
-  return <ExplicaAiSinglePost post={post} products={products} />;
+  return (
+    <>
+      <JsonLd
+        data={articleJsonLd({
+          title: post.title,
+          slug,
+          description: post.excerpt ?? null,
+          content: post.content,
+          authorName: post.authorName ?? null,
+          publishedAt: post.publishedAt ?? null,
+          imageUrl: post.coverUrl ?? null,
+          categoryName: post.category?.name ?? null,
+        })}
+      />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Explica Aí Nort!', path: '/post' },
+          { name: post.title, path: `/post/${slug}` },
+        ])}
+      />
+      <ExplicaAiSinglePost post={post} products={products} />
+    </>
+  );
 }

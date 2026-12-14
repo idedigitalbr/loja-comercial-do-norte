@@ -390,7 +390,7 @@ export const defaultHomeComposition: PageComposition = {
         ctaLabel: "Ver todos os segmentos",
         ctaUrl: "/segmentos",
         videoButtonLabel: "Assista nosso vídeo",
-        videoUrl: "/videos/nort-intro.mp4",
+        videoUrl: "/videos/nort-intro-compressed.mp4",
         mascotImageUrl: "/assets/nort-segmentos.png",
         items: [
           {
@@ -898,7 +898,7 @@ export const defaultHomeComposition: PageComposition = {
                     hoursSaturday: "Sáb: 07h00 às 13h00",
                     phone: "(91) 98344-0880",
                     whatsappUrl: "https://wa.me/5591983440880",
-                    mapQueryUrl: "https://www.google.com/maps/search/?api=1&query=Dosplasticos+Cidade+Nova+Ananindeua",
+                    mapQueryUrl: "https://www.google.com/maps/search/?api=1&query=Comercial+do+Norte+Belem+PA",
                     mapEmbedUrl: "https://www.google.com/maps?q=Tv.+WE-59+Cidade+Nova+V+138+Ananindeua+PA&output=embed",
                     lat: -1.3658,
                     lng: -48.4124

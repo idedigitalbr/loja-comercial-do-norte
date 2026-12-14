@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { CatalogView } from '@/components/catalog/catalog-view';
 import { getBrands, getCategories, getProductsPage, getSegments, getTags } from '@/lib/api';
 import { buildEnrichedBrands, findBrandOrSubbrand } from '@/lib/brands-data';
+import { buildPageMetadata } from '@/lib/seo/metadata';
+import { breadcrumbJsonLd, collectionJsonLd } from '@/lib/seo/structured-data';
+import { JsonLd } from '@/lib/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,11 +31,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const apiBrands = await getBrands();
   const resolved = findBrandOrSubbrand(apiBrands, slug);
   const brandName = resolved?.brand.name ?? 'Marca';
-  return {
-    title: `${brandName} | Comercial do Norte`,
+  return buildPageMetadata({
+    title: brandName,
     description: `Confira produtos e submarcas de ${brandName} no catálogo da Comercial do Norte e solicite sua cotação.`,
-    alternates: { canonical: `/marca/${slug}` },
-  };
+    path: `/marca/${slug}`,
+  });
 }
 
 const PAGE_SIZE = 20;
@@ -118,8 +121,18 @@ export default async function BrandPage({
       ];
 
   return (
-    <CatalogView
-      activeBrand={brand}
+    <>
+      <JsonLd data={collectionJsonLd({ name: brand.name, path: `/marca/${slug}`, description: brand.description ?? `Produtos da marca ${brand.name} na Comercial do Norte.` })} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Início', path: '/' },
+          { name: 'Marcas', path: '/marcas' },
+          ...(parentBrand ? [{ name: parentBrand.name, path: `/marca/${parentBrand.slug}` }] : []),
+          { name: brand.name, path: `/marca/${slug}` },
+        ])}
+      />
+      <CatalogView
+        activeBrand={brand}
       activeCategory={activeCategory}
       activeSegment={activeSegment}
       activeTag={activeTag}
@@ -150,6 +163,7 @@ export default async function BrandPage({
       title={parentBrand ? `${parentBrand.name} — ${brand.name}` : brand.name}
       total={total}
       totalPages={totalPages}
-    />
+      />
+    </>
   );
 }

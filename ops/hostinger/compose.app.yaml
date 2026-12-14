@@ -45,6 +45,8 @@ services:
     build:
       context: ./source
       dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_STOREFRONT_URL: https://comercialdonorte.com.br
     restart: unless-stopped
     ports:
       - "127.0.0.1:3102:8080"

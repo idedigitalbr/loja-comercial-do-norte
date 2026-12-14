@@ -15,10 +15,49 @@ import { StorefrontShell } from '@/components/storefront/storefront-shell';
 import { WebVitalsReporter } from '@/components/web-vitals-reporter';
 import { getCategories, getBrands, getSegments, getTags, getSiteConfig, mediaUrl } from '@/lib/api';
 import { getStorefrontComposition } from '@/lib/storefront/composition-storage';
+import {
+  absoluteUrl,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+  getGoogleSiteVerification,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/seo/metadata';
+
+const googleVerification = getGoogleSiteVerification();
 
 export const metadata: Metadata = {
-  title: 'Comercial do Norte | Embalagens, descartáveis e mercearia',
-  description: 'Catálogo de plásticos, descartáveis, embalagens, variedades e mercearia em Belém/PA. Monte sua lista e receba a cotação.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
+  alternates: { canonical: absoluteUrl('/') },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.png', type: 'image/png' },
+      { url: '/favicon-192.png', type: 'image/png', sizes: '192x192' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  manifest: '/manifest.webmanifest',
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: absoluteUrl('/'),
+    siteName: SITE_NAME,
+    locale: 'pt_BR',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
   robots: { index: true, follow: true },
 };
 

@@ -3,6 +3,7 @@ import {
   getAdminView,
   getAdminNavigation,
   getInitialAdminSection,
+  getStorefrontEditorUrl,
   getStorefrontUrl,
   readCatalogSubPage,
 } from './admin-shell';
@@ -51,6 +52,8 @@ describe('admin shell', () => {
 
   it('aponta para o storefront Next.js (porta 3001) a partir do admin', () => {
     expect(getStorefrontUrl('http://localhost:5174')).toBe('http://localhost:3001/loja');
+    expect(getStorefrontEditorUrl('http://localhost:5174')).toBe('http://localhost:3001/?editor=1');
+    expect(getStorefrontEditorUrl('https://comercialdonorte.com.br')).toBe('https://comercialdonorte.com.br/?editor=1');
   });
 
   it('opens deep-linked operational pages directly', () => {

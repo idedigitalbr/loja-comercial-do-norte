@@ -97,7 +97,7 @@ export function getStorefrontEditorUrl(origin = window.location.origin): string 
     ? configuredUrl.replace(/\/+$/, '').replace(/\/loja\/?$/, '')
     : origin.includes(':5174')
       ? origin.replace(':5174', ':3001')
-      : 'http://localhost:3001';
+      : origin;
   return `${base.replace(/\/+$/, '')}/?editor=1`;
 }
 

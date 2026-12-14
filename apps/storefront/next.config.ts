@@ -44,6 +44,9 @@ const deployVersion = getDeployVersion();
 const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: monorepoRoot,
+  // NOTA: o tracer do standalone NÃO copia o binário do sharp no pnpm (só o
+  // package.json). A cópia completa (sharp + @img/sharp-linux-x64 + @img/colour)
+  // é feita no Dockerfile do storefront para o runner — ver apps/storefront/Dockerfile.
   env: {
     NEXT_PUBLIC_DEPLOY_VERSION: deployVersion,
   },
@@ -58,6 +61,23 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // /assets usa nomes fixos (sem hash): conteudo muda no mesmo caminho,
+        // entao cache longo seria o navegador do visitante preso na versao antiga.
+        source: '/assets/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
       {
         source: '/(.*)',
         headers: [
@@ -81,7 +101,7 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920],
     imageSizes: [64, 96, 128, 256, 384],
-    minimumCacheTTL: 3600,
+    minimumCacheTTL: 604800,
     // As imagens de produto são servidas pela API (storage/uploads): nunca há
     // hotlink externo (docs/memory-ai.md §3).
     remotePatterns: [

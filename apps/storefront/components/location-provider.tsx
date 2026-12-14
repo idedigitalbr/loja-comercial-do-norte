@@ -11,7 +11,6 @@ import {
   DEFAULT_LOCATION,
   clearStoredLocation,
   getStoredLocation,
-  reverseGeocodeCoordinates,
   saveStoredLocation,
   type UserLocation,
 } from '../lib/location';
@@ -32,43 +31,16 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
 
-  // Inicializa a partir do localStorage / cookie ao montar no cliente
-  // Se ainda não houver localização salva, solicita permissão nativa de GPS ao entrar no site
+  // Inicializa a partir do localStorage / cookie ao montar no cliente.
+  // SEO/performance: nao solicita GPS automaticamente ao abrir o site;
+  // a localizacao so muda quando o visitante informa o CEP manualmente.
   useEffect(() => {
-    let isCancelled = false;
     const stored = getStoredLocation();
 
     if (stored && stored.source !== 'default' && stored.source !== 'ip') {
       setLocationState(stored);
-      setIsHydrated(true);
-    } else {
-      setIsHydrated(true);
-      // Solicita a localização do navegador (GPS de alta precisão com OpenStreetMap/Nominatim para identificar o bairro real)
-      if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            if (isCancelled) return;
-            try {
-              const { latitude, longitude } = pos.coords;
-              const fullLoc = await reverseGeocodeCoordinates(latitude, longitude);
-              if (!isCancelled && fullLoc) {
-                const latestStored = getStoredLocation();
-                if (!latestStored || latestStored.source === 'default' || latestStored.source === 'ip') {
-                  setLocationState(fullLoc);
-                  saveStoredLocation(fullLoc);
-                }
-              }
-            } catch {
-              // Permanece com 'Informe seu CEP'
-            }
-          },
-          () => {
-            // Permissão negada ou ignorada: permanece com 'Informe seu CEP'
-          },
-          { timeout: 8000, enableHighAccuracy: true }
-        );
-      }
     }
+    setIsHydrated(true);
 
     function handleLocationChange(e: Event) {
       const customEvent = e as CustomEvent<UserLocation>;
@@ -79,7 +51,6 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener('cn-location-changed', handleLocationChange);
     return () => {
-      isCancelled = true;
       window.removeEventListener('cn-location-changed', handleLocationChange);
     };
   }, []);

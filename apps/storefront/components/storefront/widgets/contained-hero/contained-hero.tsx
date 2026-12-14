@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { InlineImageEditorOverlay } from "@/components/storefront/editor/inline-image-editor-overlay";
@@ -90,38 +91,38 @@ export function ContainedHeroWidget({
                     href={slide.linkUrl}
                     tabIndex={isActive ? 0 : -1}
                   >
-                    {/* eslint-disable-next-js/next/no-img-element */}
-                    <img
-                      alt={slide.altText}
-                      className={`block size-full object-cover object-center transition-all duration-300 ${
+                    <Image
+                      alt={slide.altText || slide.title || "Destaque Comercial do Norte"}
+                      className={`object-cover object-center transition-all duration-300 ${
                         isEditMode
                           ? "group-hover/slide:grayscale group-hover/slide:brightness-40"
                           : ""
                       }`}
-                      decoding="async"
-                      fetchPriority="auto"
-                      height={1056}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      fill
                       loading={index === 0 ? "eager" : "lazy"}
+                      priority={index === 0}
+                      sizes="(max-width: 768px) 100vw, 1280px"
                       src={slide.imageUrl}
-                      width={4064}
+                      unoptimized={slide.imageUrl.startsWith("data:")}
                     />
                   </Link>
                 ) : (
                   <div className="block size-full select-none cursor-default">
-                    {/* eslint-disable-next-js/next/no-img-element */}
-                    <img
-                      alt={slide.altText}
-                      className={`block size-full object-cover object-center transition-all duration-300 ${
+                    <Image
+                      alt={slide.altText || slide.title || "Destaque Comercial do Norte"}
+                      className={`object-cover object-center transition-all duration-300 ${
                         isEditMode
                           ? "group-hover/slide:grayscale group-hover/slide:brightness-40"
                           : ""
                       }`}
-                      decoding="async"
-                      fetchPriority="auto"
-                      height={1056}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      fill
                       loading={index === 0 ? "eager" : "lazy"}
+                      priority={index === 0}
+                      sizes="(max-width: 768px) 100vw, 1280px"
                       src={slide.imageUrl}
-                      width={4064}
+                      unoptimized={slide.imageUrl.startsWith("data:")}
                     />
                   </div>
                 )}

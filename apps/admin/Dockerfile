@@ -13,7 +13,9 @@ RUN pnpm install --frozen-lockfile --filter admin...
 COPY apps/admin ./apps/admin
 COPY apps/storefront/public/assets ./apps/storefront/public/assets
 ARG VITE_BASE=/admin/
+ARG VITE_STOREFRONT_URL=https://comercialdonorte.com.br
 ENV VITE_BASE=${VITE_BASE}
+ENV VITE_STOREFRONT_URL=${VITE_STOREFRONT_URL}
 RUN pnpm --filter admin build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
