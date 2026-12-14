@@ -1,20 +1,68 @@
 import React from 'react';
-import { BannerGridWidget } from '@/components/storefront/widgets/banner-grid/banner-grid';
+import dynamic from 'next/dynamic';
 import { BenefitsBarWidget } from '@/components/storefront/widgets/benefits-bar/benefits-bar';
-import { BrandsCarouselWidget } from '@/components/storefront/widgets/brands-carousel/brands-carousel';
 import { CategoryGridWidget } from '@/components/storefront/widgets/category-grid/category-grid';
 import { ContainedHeroWidget } from '@/components/storefront/widgets/contained-hero/contained-hero';
-import { EventsCarouselWidget } from '@/components/storefront/widgets/events-carousel/events-carousel';
 import { HeroCarouselWidget } from '@/components/storefront/widgets/hero-carousel/hero-carousel';
-import { InstagramFeedWidget } from '@/components/storefront/widgets/instagram-feed/instagram-feed';
-import { ProductCarouselWidget } from '@/components/storefront/widgets/product-carousel/product-carousel';
-import { PromoStripWidget } from '@/components/storefront/widgets/promo-strip/promo-strip';
-import { QuoteStepsBannerWidget } from '@/components/storefront/widgets/quote-steps-banner/quote-steps-banner';
-import { SegmentsCarouselWidget } from '@/components/storefront/widgets/segments-carousel/segments-carousel';
-import { StoreLocationsMapWidget } from '@/components/storefront/widgets/store-locations-map/store-locations-map';
-import { TestimonialsGridWidget } from '@/components/storefront/widgets/testimonials-grid/testimonials-grid';
-import { VideoArticlesCarouselWidget } from '@/components/storefront/widgets/video-articles-carousel/video-articles-carousel';
 import type { PageComposition, WidgetConfig, WidgetContextData } from './widget-types';
+
+// Widgets abaixo da dobra carregados em chunks separados (SSR preservado para SEO,
+// reduzindo hidratação síncrona, TBT e element render delay do hero LCP na Home).
+const ProductCarouselWidget = dynamic(() =>
+  import('@/components/storefront/widgets/product-carousel/product-carousel').then(
+    (m) => m.ProductCarouselWidget,
+  ),
+);
+const BannerGridWidget = dynamic(() =>
+  import('@/components/storefront/widgets/banner-grid/banner-grid').then(
+    (m) => m.BannerGridWidget,
+  ),
+);
+const BrandsCarouselWidget = dynamic(() =>
+  import('@/components/storefront/widgets/brands-carousel/brands-carousel').then(
+    (m) => m.BrandsCarouselWidget,
+  ),
+);
+const QuoteStepsBannerWidget = dynamic(() =>
+  import('@/components/storefront/widgets/quote-steps-banner/quote-steps-banner').then(
+    (m) => m.QuoteStepsBannerWidget,
+  ),
+);
+const SegmentsCarouselWidget = dynamic(() =>
+  import('@/components/storefront/widgets/segments-carousel/segments-carousel').then(
+    (m) => m.SegmentsCarouselWidget,
+  ),
+);
+const PromoStripWidget = dynamic(() =>
+  import('@/components/storefront/widgets/promo-strip/promo-strip').then(
+    (m) => m.PromoStripWidget,
+  ),
+);
+const EventsCarouselWidget = dynamic(() =>
+  import('@/components/storefront/widgets/events-carousel/events-carousel').then(
+    (m) => m.EventsCarouselWidget,
+  ),
+);
+const VideoArticlesCarouselWidget = dynamic(() =>
+  import('@/components/storefront/widgets/video-articles-carousel/video-articles-carousel').then(
+    (m) => m.VideoArticlesCarouselWidget,
+  ),
+);
+const InstagramFeedWidget = dynamic(() =>
+  import('@/components/storefront/widgets/instagram-feed/instagram-feed').then(
+    (m) => m.InstagramFeedWidget,
+  ),
+);
+const TestimonialsGridWidget = dynamic(() =>
+  import('@/components/storefront/widgets/testimonials-grid/testimonials-grid').then(
+    (m) => m.TestimonialsGridWidget,
+  ),
+);
+const StoreLocationsMapWidget = dynamic(() =>
+  import('@/components/storefront/widgets/store-locations-map/store-locations-map').then(
+    (m) => m.StoreLocationsMapWidget,
+  ),
+);
 
 export function renderWidget(widget: WidgetConfig, contextData: WidgetContextData): React.ReactNode {
   if (!widget.enabled) return null;

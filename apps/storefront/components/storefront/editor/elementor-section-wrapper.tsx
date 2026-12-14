@@ -78,7 +78,7 @@ export function ElementorSectionWrapper({
         id={`section-${widget.id}`}
       >
         <ScrollSkeletonSection
-          disabled={isEditing}
+          disabled={isEditing || index < 2}
           index={index}
           variant={variantProp}
           widgetType={widget.type}
