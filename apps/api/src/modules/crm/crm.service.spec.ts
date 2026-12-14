@@ -118,7 +118,7 @@ describe('CrmService (MiniCRM Leads & Kanban)', () => {
         {
           id: 'lead-2',
           customerName: 'Beatriz Costa',
-          stage: LeadStage.CONTACTED,
+          stage: LeadStage.IN_PROGRESS,
           preferredStore: 'Bernardo Sayão',
           leadNotes: [],
         },
@@ -357,6 +357,117 @@ describe('CrmService (MiniCRM Leads & Kanban)', () => {
         where: { id: 'q-old-1' },
         data: { crmLeadId: 'lead-synced-1' },
       });
+    });
+
+    it('elimina N+1 processando múltiplas cotações órfãs em lote (findMany/createMany/updateMany) com deduplicação por telefone', async () => {
+      const findFirst = vi.fn();
+      const createSingle = vi.fn();
+      const createMany = vi.fn().mockResolvedValue({ count: 1 });
+      const quoteUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+      const transaction = vi.fn(async (ops: unknown[]) => Promise.all(ops));
+
+      const leadFindMany = vi
+        .fn()
+        // 1ª chamada: busca em lote de leads existentes pelos últimos 8 dígitos
+        .mockResolvedValueOnce([
+          { id: 'lead-existing-1', customerPhone: '(91) 99999-1111' },
+        ])
+        // 2ª chamada: resolve IDs dos leads recém-criados em lote por publicId
+        .mockImplementationOnce(async ({ where }: { where: { publicId: { in: string[] } } }) =>
+          where.publicId.in.map((publicId, idx) => ({ id: `lead-batch-${idx + 1}`, publicId }))
+        )
+        // 3ª chamada: listLeads paginado
+        .mockResolvedValueOnce([]);
+
+      const { service, prisma } = buildService({
+        $transaction: transaction,
+        quote: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: 'q-match-existing',
+              customerName: 'Cliente Recorrente',
+              customerPhone: '91999991111',
+              customerEmail: 'rec@teste.com',
+              notes: '[Unidade/Loja mais próxima: Matriz São Brás]',
+              itemsCount: 3,
+              status: 'REQUESTED',
+              createdAt: new Date('2026-12-01T10:00:00Z'),
+              items: [{ productName: 'Filme Stretch' }],
+            },
+            {
+              id: 'q-new-a1',
+              customerName: 'Restaurante Norte',
+              customerPhone: '91988882222',
+              customerEmail: 'rest@teste.com',
+              notes: '[Unidade/Loja mais próxima: Filial Guamá]',
+              itemsCount: 5,
+              status: 'ANSWERED',
+              createdAt: new Date('2026-12-02T10:00:00Z'),
+              items: [{ productName: 'Caixa Pizza' }],
+            },
+            {
+              id: 'q-new-a2',
+              customerName: 'Restaurante Norte',
+              customerPhone: '(91) 98888-2222',
+              customerEmail: 'rest@teste.com',
+              notes: '[Unidade/Loja mais próxima: Filial Guamá]',
+              itemsCount: 2,
+              status: 'REQUESTED',
+              createdAt: new Date('2026-12-02T11:00:00Z'),
+              items: [{ productName: 'Guardanapo' }],
+            },
+          ]),
+          updateMany: quoteUpdateMany,
+        },
+        crmLead: {
+          create: createSingle,
+          createMany,
+          findFirst,
+          findMany: leadFindMany,
+          count: vi.fn().mockResolvedValue(2),
+          groupBy: vi.fn().mockResolvedValue([
+            { stage: LeadStage.NEW, _count: { _all: 1 } },
+            { stage: LeadStage.IN_PROGRESS, _count: { _all: 1 } },
+          ]),
+          update: vi.fn(),
+        },
+      });
+
+      const result = await service.listLeads({ page: 2, pageSize: 15 });
+
+      // Prova de eliminação de N+1: zero findFirst, zero create unitário, 1 createMany deduplicado
+      expect(findFirst).not.toHaveBeenCalled();
+      expect(createSingle).not.toHaveBeenCalled();
+      expect(createMany).toHaveBeenCalledTimes(1);
+      expect(createMany.mock.calls[0][0].data).toHaveLength(1);
+      expect(createMany.mock.calls[0][0].data[0]).toEqual(
+        expect.objectContaining({
+          customerName: 'Restaurante Norte',
+          storeId: 'loja-guama',
+          stage: LeadStage.IN_PROGRESS,
+          origin: 'cotacao-site',
+        })
+      );
+
+      // Atualização em lote dentro de $transaction vinculando todas as cotações aos respectivos leads
+      expect(transaction).toHaveBeenCalledTimes(1);
+      expect(quoteUpdateMany).toHaveBeenCalledTimes(2);
+      expect(quoteUpdateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['q-match-existing'] }, crmLeadId: null },
+        data: { crmLeadId: 'lead-existing-1' },
+      });
+      expect(quoteUpdateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['q-new-a1', 'q-new-a2'] }, crmLeadId: null },
+        data: { crmLeadId: 'lead-batch-1' },
+      });
+
+      // Paginação preservada na consulta principal
+      expect(prisma.crmLead.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ skip: 15, take: 15 })
+      );
+      expect(result.page).toBe(2);
+      expect(result.pageSize).toBe(15);
+      expect(result.total).toBe(2);
     });
   });
 });

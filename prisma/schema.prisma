@@ -455,6 +455,7 @@ model Product {
   @@index([brandId, status])
   @@index([name, status])
   @@index([auditHealth, status])
+  @@index([status, updatedAt])
 }
 
 model ProductCategory {
@@ -582,6 +583,8 @@ model ProductVariant {
   @@index([productId, status])
   @@index([gtinRaw])
   @@index([auditHealth, status])
+  @@index([status, priceCents])
+  @@index([status, stockStatus])
 }
 
 model ProductImage {
@@ -1274,6 +1277,7 @@ model Quote {
   @@index([customerPhone])
   @@index([userId])
   @@index([crmLeadId])
+  @@index([crmLeadId, createdAt])
 }
 
 /// Snapshot dos itens no momento da solicitacao (preco vem do servidor).
@@ -1413,6 +1417,8 @@ model CrmLead {
   @@index([stage, createdAt])
   @@index([customerPhone])
   @@index([preferredStore])
+  @@index([storeId, createdAt])
+  @@index([stage, updatedAt])
 }
 
 /// Anotações internas e histórico da equipe de vendas sobre o lead

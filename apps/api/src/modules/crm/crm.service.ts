@@ -184,41 +184,151 @@ export class CrmService {
         take: 100,
         include: { items: { orderBy: { createdAt: 'asc' }, take: 1 } },
       });
+      if (!orphans.length) return;
 
-      for (const quote of orphans) {
-        const resolvedStore = resolveStoreFromQuote({ notes: quote.notes });
-        const phoneTail = quote.customerPhone.replace(/\D/g, '').slice(-8);
-        const existingLead =
-          phoneTail.length >= 8 && typeof this.prisma.crmLead.findFirst === 'function'
-            ? await this.prisma.crmLead.findFirst({
-                where: { customerPhone: { contains: phoneTail } },
-                orderBy: { updatedAt: 'desc' },
-              })
-            : null;
+      const phoneTails = orphans.map((quote) => quote.customerPhone.replace(/\D/g, '').slice(-8));
+      const uniqueTails = Array.from(new Set(phoneTails.filter((tail) => tail.length >= 8)));
 
-        let leadId = existingLead?.id;
-        if (!leadId) {
-          const createdLead = await this.prisma.crmLead.create({
-            data: {
-              customerName: quote.customerName,
-              customerPhone: quote.customerPhone,
-              customerEmail: quote.customerEmail,
-              preferredStore: resolvedStore.preferredStore,
-              storeId: resolvedStore.storeId,
-              subject: formatQuoteLeadSubject(quote.itemsCount, quote.items[0]?.productName),
-              stage: mapQuoteStatusToLeadStage(quote.status),
-              origin: 'cotacao-site',
-              notes: quote.notes,
-              createdAt: quote.createdAt,
-            },
-          });
-          leadId = createdLead.id;
+      const existingLeads =
+        uniqueTails.length > 0 && typeof this.prisma.crmLead.findMany === 'function'
+          ? await this.prisma.crmLead.findMany({
+              where: {
+                OR: uniqueTails.map((tail) => ({ customerPhone: { contains: tail } })),
+              },
+              orderBy: { updatedAt: 'desc' },
+              select: { id: true, customerPhone: true },
+            })
+          : [];
+
+      const leadIdByTail = new Map<string, string>();
+      for (const tail of uniqueTails) {
+        const match = existingLeads.find((lead) => lead.customerPhone.replace(/\D/g, '').includes(tail));
+        if (match) {
+          leadIdByTail.set(tail, match.id);
+        }
+      }
+
+      const quoteIdsByLeadId = new Map<string, string[]>();
+      const addQuoteForLead = (leadId: string, quoteId: string) => {
+        const list = quoteIdsByLeadId.get(leadId);
+        if (list) {
+          list.push(quoteId);
+        } else {
+          quoteIdsByLeadId.set(leadId, [quoteId]);
+        }
+      };
+
+      const pendingNewLeads = new Map<
+        string,
+        {
+          data: {
+            publicId: string;
+            customerName: string;
+            customerPhone: string;
+            customerEmail: string | null;
+            preferredStore: string;
+            storeId: string | null;
+            subject: string;
+            stage: LeadStage;
+            origin: string;
+            notes: string | null;
+            createdAt: Date;
+          };
+          quoteIds: string[];
+        }
+      >();
+
+      orphans.forEach((quote, index) => {
+        const phoneTail = phoneTails[index];
+        const existingLeadId = phoneTail.length >= 8 ? leadIdByTail.get(phoneTail) : undefined;
+        if (existingLeadId) {
+          addQuoteForLead(existingLeadId, quote.id);
+          return;
         }
 
-        await this.prisma.quote.update({
-          where: { id: quote.id },
-          data: { crmLeadId: leadId },
+        const groupKey = phoneTail.length >= 8 ? `tail:${phoneTail}` : `quote:${quote.id}`;
+        const pending = pendingNewLeads.get(groupKey);
+        if (pending) {
+          pending.quoteIds.push(quote.id);
+          return;
+        }
+
+        const resolvedStore = resolveStoreFromQuote({ notes: quote.notes });
+        pendingNewLeads.set(groupKey, {
+          data: {
+            publicId: randomUUID(),
+            customerName: quote.customerName,
+            customerPhone: quote.customerPhone,
+            customerEmail: quote.customerEmail,
+            preferredStore: resolvedStore.preferredStore,
+            storeId: resolvedStore.storeId,
+            subject: formatQuoteLeadSubject(quote.itemsCount, quote.items[0]?.productName),
+            stage: mapQuoteStatusToLeadStage(quote.status),
+            origin: 'cotacao-site',
+            notes: quote.notes,
+            createdAt: quote.createdAt,
+          },
+          quoteIds: [quote.id],
         });
+      });
+
+      const newLeadEntries = Array.from(pendingNewLeads.values());
+      if (newLeadEntries.length > 0) {
+        if (
+          typeof this.prisma.crmLead.createMany === 'function' &&
+          typeof this.prisma.crmLead.findMany === 'function'
+        ) {
+          await this.prisma.crmLead.createMany({
+            data: newLeadEntries.map((entry) => entry.data),
+          });
+          const createdLeads = await this.prisma.crmLead.findMany({
+            where: { publicId: { in: newLeadEntries.map((entry) => entry.data.publicId) } },
+            select: { id: true, publicId: true },
+          });
+          const idByPublicId = new Map(createdLeads.map((lead) => [lead.publicId, lead.id]));
+          for (const entry of newLeadEntries) {
+            const leadId = idByPublicId.get(entry.data.publicId);
+            if (leadId) {
+              for (const quoteId of entry.quoteIds) {
+                addQuoteForLead(leadId, quoteId);
+              }
+            }
+          }
+        } else {
+          const createdLeads = await Promise.all(
+            newLeadEntries.map((entry) => this.prisma.crmLead.create({ data: entry.data }))
+          );
+          createdLeads.forEach((createdLead, idx) => {
+            for (const quoteId of newLeadEntries[idx].quoteIds) {
+              addQuoteForLead(createdLead.id, quoteId);
+            }
+          });
+        }
+      }
+
+      if (quoteIdsByLeadId.size > 0) {
+        const updateOps: Prisma.PrismaPromise<unknown>[] =
+          typeof this.prisma.quote.updateMany === 'function'
+            ? Array.from(quoteIdsByLeadId.entries()).map(([leadId, quoteIds]) =>
+                this.prisma.quote.updateMany({
+                  where: { id: { in: quoteIds }, crmLeadId: null },
+                  data: { crmLeadId: leadId },
+                })
+              )
+            : Array.from(quoteIdsByLeadId.entries()).flatMap(([leadId, quoteIds]) =>
+                quoteIds.map((quoteId) =>
+                  this.prisma.quote.update({
+                    where: { id: quoteId },
+                    data: { crmLeadId: leadId },
+                  })
+                )
+              );
+
+        if (typeof this.prisma.$transaction === 'function') {
+          await this.prisma.$transaction(updateOps);
+        } else {
+          await Promise.all(updateOps);
+        }
       }
     } catch (error) {
       this.logger.warn(`Orphan quote sync skipped: ${(error as Error).message}`);
