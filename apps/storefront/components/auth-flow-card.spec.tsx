@@ -53,24 +53,12 @@ describe('AuthFlowCard', () => {
     });
   });
 
-  it('renders "Esqueci minha senha" and "Ver Senhas" button', () => {
+  it('renders "Esqueci minha senha" without exposing dev credentials outside development', () => {
     render(<AuthFlowCard />);
     expect(screen.getByText('Esqueci minha senha')).toBeTruthy();
-    expect(screen.getByText('Ver Senhas')).toBeTruthy();
+    expect(screen.queryByText('Ver Senhas')).toBeNull();
     expect(screen.getByText('Não sou um robô')).toBeTruthy();
     expect(screen.getByText('SSL 256-Bit Criptografado')).toBeTruthy();
-  });
-
-  it('opens the dev credentials modal when "Ver Senhas" is clicked', () => {
-    render(<AuthFlowCard />);
-    const verSenhasBtn = screen.getByText('Ver Senhas');
-    fireEvent.click(verSenhasBtn);
-
-    expect(screen.getByText('Contas e Senhas de Teste')).toBeTruthy();
-    expect(screen.getByText('admin@admin.com')).toBeTruthy();
-    expect(screen.getByText('admin123456')).toBeTruthy();
-    expect(screen.getByText('cliente@demo.com')).toBeTruthy();
-    expect(screen.getByText('cliente123456')).toBeTruthy();
   });
 
   it('toggles the captcha verification checkbox', async () => {
@@ -81,24 +69,6 @@ describe('AuthFlowCard', () => {
     fireEvent.click(captchaButton);
     expect(screen.getByText('Verificando segurança…')).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 500));
-  });
-
-  it('redirects an administrator to the Admin Panel upon dev login', async () => {
-    mockLogin.mockResolvedValueOnce({ ok: true, isAdmin: true });
-    render(<AuthFlowCard />);
-
-    // Open dev modal
-    fireEvent.click(screen.getByText('Ver Senhas'));
-
-    // Click on "⚡ Entrar Direto (ADMIN)"
-    const adminLoginBtn = screen.getByRole('button', { name: /Entrar Direto \(ADMIN\)/i });
-    expect(adminLoginBtn).toBeTruthy();
-
-    fireEvent.click(adminLoginBtn);
-
-    await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('admin@admin.com', 'admin123456');
-    });
   });
 
   it('renders ADM EDITOR badge and link to Painel Administrativo when already authenticated as admin', () => {
@@ -127,6 +97,7 @@ describe('AuthFlowCard', () => {
   });
 
   it('bloqueia open redirect em ?redirect= externo após autenticação', async () => {
+    mockCheckEmail.mockResolvedValueOnce({ exists: true });
     mockLogin.mockResolvedValueOnce({ ok: true, isAdmin: false });
     const navMod = await import('next/navigation');
     vi.mocked(navMod.useSearchParams).mockReturnValueOnce({
@@ -134,9 +105,16 @@ describe('AuthFlowCard', () => {
     } as never);
 
     render(<AuthFlowCard />);
-    fireEvent.click(screen.getByText('Ver Senhas'));
-    const clienteBtn = screen.getByRole('button', { name: /Entrar Direto \(CLIENTE\)/i });
-    fireEvent.click(clienteBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Não sou um robô/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Verificando segurança…')).toBeNull();
+    });
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'cliente@exemplo.com' } });
+    fireEvent.submit(screen.getByLabelText('E-mail').closest('form')!);
+
+    const passInput = await screen.findByLabelText(/Senha/i);
+    fireEvent.change(passInput, { target: { value: 'SenhaForte123!' } });
+    fireEvent.submit(passInput.closest('form')!);
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/');
