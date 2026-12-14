@@ -1,7 +1,12 @@
+import { plainToInstance } from 'class-transformer';
+import { IsOptional } from 'class-validator';
+import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import {
+  IsValidCpfCnpj,
   isSafeUrl,
   isValidBrPhone,
+  isValidCpfCnpj,
   normalizeOptionalEmail,
   sanitizePlainText,
   sanitizeRichHtml,
@@ -66,10 +71,11 @@ describe('input-sanitization', () => {
   });
 
   describe('isSafeUrl', () => {
-    it('aceita caminhos relativos seguros e protocolos permitidos', () => {
+    it('aceita caminhos relativos seguros e protocolos públicos permitidos', () => {
       expect(isSafeUrl('/storage/uploads/abc/960.webp')).toBe(true);
+      expect(isSafeUrl('/assets/logo.png')).toBe(true);
       expect(isSafeUrl('https://comercialdonorte.com.br/post')).toBe(true);
-      expect(isSafeUrl('http://localhost:3000/test')).toBe(true);
+      expect(isSafeUrl('https://172.32.0.1/public-ok')).toBe(true);
       expect(isSafeUrl('mailto:contato@comercialdonorte.com.br', { allowMailtoTel: true })).toBe(true);
       expect(isSafeUrl('tel:+5591988887777', { allowMailtoTel: true })).toBe(true);
     });
@@ -83,6 +89,63 @@ describe('input-sanitization', () => {
       expect(isSafeUrl('//evil.example/phish')).toBe(false);
       expect(isSafeUrl('/storage/../../etc/passwd')).toBe(false);
       expect(isSafeUrl('https://example.com/<script>')).toBe(false);
+    });
+
+    it('bloqueia SSRF para loopback, RFC1918, metadata, sufixos internos e IPv6 privado', () => {
+      expect(isSafeUrl('http://localhost:3000/test')).toBe(false);
+      expect(isSafeUrl('https://sub.localhost/admin')).toBe(false);
+      expect(isSafeUrl('http://127.0.0.1:8080/health')).toBe(false);
+      expect(isSafeUrl('http://127.0.1.1/')).toBe(false);
+      expect(isSafeUrl('http://2130706433/')).toBe(false);
+      expect(isSafeUrl('http://0.0.0.0/')).toBe(false);
+      expect(isSafeUrl('http://169.254.169.254/latest/meta-data/')).toBe(false);
+      expect(isSafeUrl('http://10.0.0.5/internal')).toBe(false);
+      expect(isSafeUrl('http://172.16.0.1/')).toBe(false);
+      expect(isSafeUrl('http://172.31.255.254/')).toBe(false);
+      expect(isSafeUrl('http://192.168.1.10/')).toBe(false);
+      expect(isSafeUrl('http://100.64.0.1/')).toBe(false);
+      expect(isSafeUrl('https://api.internal/v1')).toBe(false);
+      expect(isSafeUrl('https://printer.local/')).toBe(false);
+      expect(isSafeUrl('http://[::1]:3000/')).toBe(false);
+      expect(isSafeUrl('http://[::]/')).toBe(false);
+      expect(isSafeUrl('http://[fc00::1]/')).toBe(false);
+      expect(isSafeUrl('http://[fd12:3456::1]/')).toBe(false);
+      expect(isSafeUrl('http://[fe80::1]/')).toBe(false);
+      expect(isSafeUrl('http://[::ffff:127.0.0.1]/')).toBe(false);
+      expect(isSafeUrl('http://[::ffff:169.254.169.254]/')).toBe(false);
+    });
+  });
+
+  describe('isValidCpfCnpj & @IsValidCpfCnpj', () => {
+    class DocumentDto {
+      @IsOptional()
+      @IsValidCpfCnpj()
+      document?: string;
+    }
+
+    it('aceita CPF e CNPJ válidos com ou sem formatação', () => {
+      expect(isValidCpfCnpj('52998224725')).toBe(true);
+      expect(isValidCpfCnpj('529.982.247-25')).toBe(true);
+      expect(isValidCpfCnpj('11222333000181')).toBe(true);
+      expect(isValidCpfCnpj('11.222.333/0001-81')).toBe(true);
+    });
+
+    it('rejeita dígitos repetidos, dígito verificador inválido, tamanho errado e caracteres inválidos', () => {
+      expect(isValidCpfCnpj('00000000000')).toBe(false);
+      expect(isValidCpfCnpj('111.111.111-11')).toBe(false);
+      expect(isValidCpfCnpj('11111111111111')).toBe(false);
+      expect(isValidCpfCnpj('52998224726')).toBe(false);
+      expect(isValidCpfCnpj('11222333000182')).toBe(false);
+      expect(isValidCpfCnpj('1234567890')).toBe(false);
+      expect(isValidCpfCnpj('52998224725abc')).toBe(false);
+      expect(isValidCpfCnpj('')).toBe(false);
+    });
+
+    it('aplica @IsValidCpfCnpj corretamente em DTOs com class-validator', async () => {
+      expect(await validate(plainToInstance(DocumentDto, {}))).toHaveLength(0);
+      expect(await validate(plainToInstance(DocumentDto, { document: '529.982.247-25' }))).toHaveLength(0);
+      expect(await validate(plainToInstance(DocumentDto, { document: '11.222.333/0001-81' }))).toHaveLength(0);
+      expect((await validate(plainToInstance(DocumentDto, { document: '123.456.789-00' }))).length).toBeGreaterThan(0);
     });
   });
 

@@ -19,14 +19,23 @@
 - locks transacionais no banco para estoque e vagas;
 - HMAC no webhook Mercado Pago;
 - segredos fora do repositório;
-- anonimização transacional de dados pessoais.
+- anonimização transacional de dados pessoais;
+- token HMAC-SHA256 expirável (30 dias, comparação `timingSafeEqual`, `QUOTE_ACCESS_SECRET` >= 32 chars ou `COOKIE_SECRET` >= 16 chars) vinculado ao `publicId` para consulta pública de cotações (`GET /api/v1/quotes/:publicId` via `Authorization: Bearer` ou `?token=`, retornando HTTP 401 sem vazar PII quando ausente/inválido/expirado);
+- validação algorítmica de CPF/CNPJ (`isValidCpfCnpj` / `@IsValidCpfCnpj`) nos DTOs de cotação e entrada;
+- hardening anti-SSRF em `isSafeUrl` / `@IsSafeUrl` bloqueando loopback (`127.0.0.0/8`, `localhost`), link-local/metadata (`169.254.0.0/16`), RFC1918 (`10/8`, `172.16/12`, `192.168/16`), CGNAT (`100.64/10`), `0.0.0.0`, sufixos `.local`/`.internal`/`.localdomain` e IPv6 privado/loopback (`::`, `::1`, `fc00::/7`, `fe80::/10`, `::ffff:` mapeado), mantendo caminhos relativos (`/storage/...`, `/assets/...`) e HTTPS público;
+- CSP endurecida em `apps/admin/nginx.conf` (`script-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`) e `apps/storefront/next.config.ts` (`default-src 'self'`, `script-src 'self' 'unsafe-inline'`, `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`);
+- controles de entrada aninhada e sanitização (`ca88aaf`) e sessão HMAC do CRM (`2f58653`/`c69ff6b`) preservados; `pnpm audit --prod` sem vulnerabilidades conhecidas em 2026-12-14.
 
 ## Riscos e pendências
 
 - configurar rate limiting e bloqueio progressivo de login;
 - validar credenciais e assinatura no ambiente Mercado Pago real;
 - testar backup/restauração e permissões do servidor (VPS com Next + Nest + PostgreSQL);
-- revisar retenção, suporte ao titular e logs antes do go-live.
+- revisar retenção, suporte ao titular e logs antes do go-live;
+- **CSP no Storefront (`'unsafe-inline'`):** `next.config.ts` mantém `script-src 'self' 'unsafe-inline'` para compatibilidade com scripts de hidratação do Next.js App Router e o script inline em `app/layout.tsx`; endurecimento completo exige migração para `nonce` por requisição via middleware;
+- **SSRF / DNS rebinding:** `isSafeUrl` valida a URL e IPs literais na entrada; caso o backend passe a realizar requisições HTTP server-side para URLs fornecidas por usuários, deve-se validar o IP resolvido antes da conexão;
+- **Exposição de `?token=` em URLs:** links compartilhados pelo cliente com `?token=` podem ficar registrados em histórico do navegador; chamadas de API devem preferir `Authorization: Bearer <token>` e proxies não devem persistir query strings sensíveis em logs;
+- **Auditoria contínua:** `pnpm audit --prod` reflete apenas vulnerabilidades conhecidas na data da verificação e não garante ausência de falhas futuras ou zero-day.
 
 ## Coordenação e rastreabilidade de agentes
 

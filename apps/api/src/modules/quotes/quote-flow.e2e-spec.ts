@@ -66,6 +66,7 @@ describe('Fluxo de cotação (E2E)', () => {
 
     expect(created.body).toEqual(expect.objectContaining({
       publicId: expect.any(String),
+      accessToken: expect.any(String),
       status: 'REQUESTED',
       itemsCount: 2,
     }));
@@ -83,8 +84,14 @@ describe('Fluxo de cotação (E2E)', () => {
       .expect(201);
     expect(repeated.body.publicId).toBe(created.body.publicId);
 
-    // Consulta pública com telefone mascarado.
-    const publicView = await request(server).get(`/api/v1/quotes/${created.body.publicId}`).expect(200);
+    // Consulta pública sem token deve ser bloqueada sem vazar PII.
+    await request(server).get(`/api/v1/quotes/${created.body.publicId}`).expect(401);
+
+    // Consulta pública com token assinado e telefone mascarado.
+    const publicView = await request(server)
+      .get(`/api/v1/quotes/${created.body.publicId}`)
+      .set('Authorization', `Bearer ${created.body.accessToken}`)
+      .expect(200);
     expect(publicView.body.customerPhone).toMatch(/^\*+0000$/);
     expect(publicView.body).not.toHaveProperty('events');
 

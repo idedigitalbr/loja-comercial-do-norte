@@ -1,9 +1,11 @@
 import { ActorType, EmailEventKey, LeadStage, Prisma, QuoteStatus } from '@prisma/client';
-import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { assertIdempotencyScope } from '../../common/idempotency/idempotency';
+import { isValidCpfCnpj } from '../../common/security/input-sanitization';
 import { formatQuoteLeadSubject, mapQuoteStatusToLeadStage, resolveStoreFromQuote } from '../crm/quote-lead-sync';
 import { PrismaService } from '../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { signQuoteAccessToken, verifyQuoteAccessToken } from './quote-access-token';
 import { assertQuoteTransition, normalizeQuoteEmail, normalizeQuotePhone } from './quote-status-machine';
 
 export type QuoteRequestItem = { variantId: string; quantity: number };
@@ -48,6 +50,10 @@ export class QuotesService {
     }
     const customerPhone = normalizeQuotePhone(input.customerPhone ?? '');
     const customerEmail = normalizeQuoteEmail(input.customerEmail);
+    const document = input.document?.trim() || null;
+    if (document && !isValidCpfCnpj(document)) {
+      throw new BadRequestException('INVALID_QUOTE_DOCUMENT');
+    }
     const items = mergeItems(input.items);
     if (!items.length) throw new BadRequestException('QUOTE_EMPTY');
     if (items.length > MAX_ITEMS) throw new BadRequestException('QUOTE_TOO_MANY_ITEMS');
@@ -191,7 +197,11 @@ export class QuotesService {
     });
 
     if (quote) await this.notifySales(quote.id, quote.publicId, customerName, itemsCount, subtotalCents);
-    return quote;
+    if (!quote) return quote;
+    return {
+      ...quote,
+      accessToken: signQuoteAccessToken(quote.publicId),
+    };
   }
 
   private async notifySales(quoteId: string, publicId: string, customerName: string, itemsCount: number, subtotalCents: number) {
@@ -210,8 +220,15 @@ export class QuotesService {
     }
   }
 
-  /** Visão pública da cotação: somente dados do próprio solicitante. */
-  async getPublic(publicId: string) {
+  /** Visão pública da cotação: exige token HMAC assinado vinculado ao publicId. */
+  async getPublic(publicId: string, token?: string) {
+    const trimmedToken = token?.trim();
+    if (!trimmedToken) {
+      throw new UnauthorizedException('QUOTE_TOKEN_REQUIRED');
+    }
+    if (!verifyQuoteAccessToken(trimmedToken, publicId)) {
+      throw new UnauthorizedException('INVALID_QUOTE_TOKEN');
+    }
     const quote = await this.prisma.quote.findUnique({
       where: { publicId },
       select: {

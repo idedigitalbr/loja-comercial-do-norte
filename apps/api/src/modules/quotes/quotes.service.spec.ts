@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { QUOTE_ACCESS_TTL_SECONDS_FOR_TESTS, signQuoteAccessToken, verifyQuoteAccessToken } from './quote-access-token';
+import { CreateQuoteDto, QuotesController } from './quotes.controller';
 import { QuotesService } from './quotes.service';
 
 function buildService(options: { variants?: unknown[]; existingKey?: unknown } = {}) {
@@ -176,6 +181,111 @@ describe('QuotesService', () => {
     expect(crmLeadUpdate).toHaveBeenCalledWith({
       where: { id: 'lead-created-1' },
       data: { stage: 'IN_PROGRESS' },
+    });
+  });
+
+  describe('token assinado público e validação de CPF/CNPJ', () => {
+    const previousCookieSecret = process.env.COOKIE_SECRET;
+    const previousQuoteSecret = process.env.QUOTE_ACCESS_SECRET;
+
+    beforeEach(() => {
+      process.env.COOKIE_SECRET = '1234567890abcdef';
+      delete process.env.QUOTE_ACCESS_SECRET;
+    });
+
+    afterEach(() => {
+      if (previousCookieSecret === undefined) delete process.env.COOKIE_SECRET;
+      else process.env.COOKIE_SECRET = previousCookieSecret;
+      if (previousQuoteSecret === undefined) delete process.env.QUOTE_ACCESS_SECRET;
+      else process.env.QUOTE_ACCESS_SECRET = previousQuoteSecret;
+    });
+
+    it('retorna accessToken na criação da cotação e aceita consulta com Bearer ou query ?token=', async () => {
+      const { service } = buildService();
+      const created = await service.create({
+        customerName: 'Ana Souza',
+        customerPhone: '(91) 98888-7777',
+        document: '529.982.247-25',
+        items: [{ variantId: 'variant-1', quantity: 1 }],
+      });
+
+      expect(created?.accessToken).toBeTruthy();
+      const token = created!.accessToken!;
+
+      const prismaFind = {
+        quote: {
+          findUnique: vi.fn().mockResolvedValue({
+            publicId: 'pub-1',
+            status: 'REQUESTED',
+            customerName: 'Ana Souza',
+            customerPhone: '91988887777',
+            companyName: 'Padaria Norte',
+            itemsCount: 1,
+            subtotalCents: 890,
+            notes: 'Entrega urgente',
+            createdAt: new Date('2026-12-14T12:00:00Z'),
+            answeredAt: null,
+            items: [],
+          }),
+        },
+      };
+      const readService = new QuotesService(prismaFind as never);
+      const controller = new QuotesController(readService);
+
+      const viaBearer = await controller.get('pub-1', `Bearer ${token}`, undefined);
+      expect(viaBearer.customerName).toBe('Ana Souza');
+      expect(viaBearer.customerPhone).toBe('*******7777');
+
+      const viaQuery = await controller.get('pub-1', undefined, token);
+      expect(viaQuery.publicId).toBe('pub-1');
+    });
+
+    it('bloqueia getPublic com token ausente, adulterado, expirado ou de outro publicId sem consultar/vazar PII', async () => {
+      const findUnique = vi.fn();
+      const service = new QuotesService({ quote: { findUnique } } as never);
+      const now = Date.now();
+      const validToken = signQuoteAccessToken('pub-1', now)!;
+      const expiredToken = signQuoteAccessToken('pub-1', now - (QUOTE_ACCESS_TTL_SECONDS_FOR_TESTS + 60) * 1000)!;
+      const tamperedToken = `${validToken.slice(0, -1)}${validToken.endsWith('a') ? 'b' : 'a'}`;
+
+      await expect(service.getPublic('pub-1', undefined)).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.getPublic('pub-1', '')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.getPublic('pub-1', tamperedToken)).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.getPublic('pub-1', expiredToken)).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.getPublic('pub-2', validToken)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(findUnique).not.toHaveBeenCalled();
+
+      expect(verifyQuoteAccessToken(validToken, 'pub-1', now)).toBe(true);
+      expect(verifyQuoteAccessToken(validToken, 'pub-2', now)).toBe(false);
+    });
+
+    it('rejeita CPF/CNPJ inválido no service e no DTO de cotação', async () => {
+      const { service } = buildService();
+      await expect(
+        service.create({
+          customerName: 'Ana Souza',
+          customerPhone: '91988887777',
+          document: '123.456.789-00',
+          items: [{ variantId: 'variant-1', quantity: 1 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      const invalidDto = plainToInstance(CreateQuoteDto, {
+        customerName: 'Ana Souza',
+        customerPhone: '(91) 98888-7777',
+        document: '11.222.333/0001-99',
+        items: [{ variantId: 'variant-1', quantity: 1 }],
+      });
+      const errors = await validate(invalidDto);
+      expect(errors.some((e) => e.property === 'document')).toBe(true);
+
+      const validDto = plainToInstance(CreateQuoteDto, {
+        customerName: 'Ana Souza',
+        customerPhone: '(91) 98888-7777',
+        document: '11.222.333/0001-81',
+        items: [{ variantId: 'variant-1', quantity: 1 }],
+      });
+      expect(await validate(validDto)).toHaveLength(0);
     });
   });
 });

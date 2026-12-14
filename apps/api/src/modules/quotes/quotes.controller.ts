@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsInt, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import type { Request } from 'express';
-import { IsValidPhone, NormalizeOptionalEmail, SanitizeText } from '../../common/security/input-sanitization';
+import { IsValidCpfCnpj, IsValidPhone, NormalizeOptionalEmail, SanitizeText } from '../../common/security/input-sanitization';
 import { PublicRateLimit, PublicRateLimitGuard } from '../../common/security/public-rate-limit.guard';
 import { AuthenticatedUser } from '../auth/auth.service';
 import { QuotesService } from './quotes.service';
@@ -18,7 +18,7 @@ class QuoteItemDto {
   quantity!: number;
 }
 
-class CreateQuoteDto {
+export class CreateQuoteDto {
   @SanitizeText()
   @IsString()
   @MaxLength(160)
@@ -46,6 +46,7 @@ class CreateQuoteDto {
   @IsOptional()
   @IsString()
   @MaxLength(30)
+  @IsValidCpfCnpj()
   document?: string;
 
   @SanitizeText({ multiline: true, emptyToUndefined: true })
@@ -94,7 +95,23 @@ export class QuotesController {
 
   @PublicRateLimit({ limit: 30, windowMs: 60_000 })
   @Get(':publicId')
-  get(@Param('publicId') publicId: string) {
-    return this.quotesService.getPublic(publicId);
+  get(
+    @Param('publicId') publicId: string,
+    @Headers('authorization') authorization?: string,
+    @Query('token') queryToken?: string,
+  ) {
+    const token = extractQuoteToken(authorization, queryToken);
+    return this.quotesService.getPublic(publicId, token);
   }
+}
+
+function extractQuoteToken(authorization?: string, queryToken?: string): string | undefined {
+  if (typeof authorization === 'string') {
+    const match = authorization.trim().match(/^Bearer\s+(.+)$/i);
+    if (match?.[1]?.trim()) return match[1].trim();
+  }
+  if (typeof queryToken === 'string' && queryToken.trim()) {
+    return queryToken.trim();
+  }
+  return undefined;
 }
