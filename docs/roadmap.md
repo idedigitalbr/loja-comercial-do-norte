@@ -1,5 +1,10 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+- **14/12/2026 — SSL e redirecionamento 308 de `www.comercialdonorte.com.br` configurados (erro 525 resolvido):**
+  - [x] **Diagnóstico e correção no Caddy (`189.12.124.12`):** CNAME `www` ativo na Cloudflare apontava para a origem, mas `/etc/caddy/Caddyfile` atendia apenas `comercialdonorte.com.br` e `lojacomercialdonorte.suporteide.digital` (falha TLS/SNI causando erro 525). Backup salvo em `/etc/caddy/Caddyfile.pre-www-redirect`, bloco `www.comercialdonorte.com.br` com `redir https://comercialdonorte.com.br{uri} 308` adicionado, validado com `caddy validate` e aplicado com `systemctl reload caddy` sem reiniciar containers (`ops/hostinger/Caddyfile.integrated` atualizado).
+  - [x] **Certificado SSL automático:** emitido pela Let's Encrypt (`CN=www.comercialdonorte.com.br`, `O=Let's Encrypt, CN=YE1`, SAN `DNS:www.comercialdonorte.com.br`, válido `2026-12-14` a `2027-03-14`) via desafio ACME HTTP-01 com proxy Cloudflare ativo.
+  - [x] **Validação origem + público (Cloudflare):** `https://comercialdonorte.com.br/` (`200`, loja oficial sem redirecionamento para `dosplasticos.com.br`), `https://www.comercialdonorte.com.br/`, `/admin/` e `/compras?busca=copo` (`308` → `https://comercialdonorte.com.br...`, chegando em `200` sem loops), `http://www.comercialdonorte.com.br/admin/` (`308` → `200`), `/api/v1/health` (`ok`, `database: up`) e `check-infra.sh` aprovados.
+
 - **14/12/2026 — CI/CD automático para VPS Hostinger implementado:**
   - [x] **Fluxo automático (`CI` → `Deploy VPS Hostinger`):** `.github/workflows/deploy.yml` dispara somente após conclusão `success` do `CI` em pushes na `main` (PRs nunca publicam em produção). Concorrência exclusiva (`production-deploy`) e `flock` na VPS impedem publicações simultâneas.
   - [x] **Autenticação dedicada:** chave Ed25519 exclusiva para o GitHub Actions adicionada em `/home/dev/.ssh/authorized_keys` (preservando senha e chaves existentes), com verificação estrita do host (`VPS_SSH_KNOWN_HOSTS`) e regra sudo restrita apenas a `/opt/comercial-do-norte/ops/deploy-release.sh *`.
