@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `main` local contém a integração técnica até `eb66d9d`, ainda sem push; produção segue na release anterior até CI/CD concluir.
+**Estado da `main` / Produção:** `1811fef` integrada na `main`, CI verde, deploy automático repetido com sucesso após timeout de conexão inicial; release `1811fef` validada em produção.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 14/12/2026, integração local validada parcialmente; publicação e verificação pós-deploy pendentes.
+**Última atualização:** 14/12/2026, validação pós-deploy em produção; otimização residual de LCP, inventário comercial e recontagem do checklist pendentes.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -37,15 +37,83 @@
 ### Atualização de execução — 14/12/2026
 
 - Integrados na `main` local, sem conflitos, os seis pacotes entregues: `86b6884` (DB/CRM), `bcf68d9` (API/LGPD), `0ae11ab` (segurança), `cbce3f8` (Storefront/Admin), `7c70b0f` (SEO/performance) e `eb66d9d` (QA). A base `627bc5a` já continha a primeira tranche SEO/Caddy; o trabalho original `f471e4a` já era ancestral dessa base.
-- Validação da integração: `pnpm typecheck` e `pnpm lint` aprovados; Admin **19 arquivos / 60 testes** e Storefront **71 arquivos / 351 testes** aprovados. `pnpm build` completou as seis tarefas de build com sucesso, mas o processo do runner não encerrou naturalmente neste ambiente. `pnpm test` global não completou porque o PostgreSQL local `127.0.0.1:55432` estava indisponível; a API e as migrations ainda precisam passar no CI com PostgreSQL efêmero antes de qualquer deploy. O CI do repositório aplica migrations em banco efêmero antes dos testes e só aciona CD após sucesso.
-- A versão publicada não mudou nesta etapa. Portanto, os percentuais de produção abaixo continuam sendo a linha de base anterior (**217/381 = 57,0%**); não representam o estado integrado local. O total de requisitos permanece **381** e só será recalculado após o CI/deploy e a revisão dos itens afetados, sem contar código local como publicado.
+- Validação da integração: `pnpm typecheck`, `pnpm lint` e CI completos passaram; Admin **19 arquivos / 60 testes**, Storefront **71 arquivos / 351 testes**. A execução local de `pnpm test` foi bloqueada pelo PostgreSQL local ausente, mas o CI passou com PostgreSQL efêmero, migration, testes, backup/restore, E2E e build. Um primeiro deploy falhou antes de conectar por timeout SSH; a tentativa oficial seguinte concluiu com sucesso (runs `49371373331` e `49371663273`).
+- Pós-deploy de `1811fef`: Home, `/loja`, `/privacidade`, `/termos`, `/admin/` e `/api/v1/health` retornaram HTTP 200; API informou `status=ok`, `database=up`; cotações sem token retornaram 401; Admin/API mantêm `X-Robots-Tag: noindex, nofollow`; domínio antigo redireciona 308 preservando caminho/query. Teste de layout em browser em 360 e 1440 px: Home/Admin sem overflow horizontal.
+- Lighthouse 13.8.0, 14/12/2026 19:25 UTC, produção, modo mobile: Performance **82**, SEO **100**, LCP **3,3 s**, FCP **2,1 s**, TBT **330 ms**, CLS **0**. Melhorou sobre a amostra anterior (72), mas LCP permanece acima de 2,5 s e Performance abaixo de 90; correção residual está em investigação. PSI retornou HTTP 429 por quota zero, então CrUX/dados de campo não foram obtidos. A métrica anterior de **217/381 = 57,0%** é apenas a linha de base pré-deploy; a contagem atual por área ainda precisa ser reconciliada nos 381 itens e não deve ser apresentada como percentual corrente.
+- Follow-up local após o smoke: commit `d150a50` em `main` local separa via `next/dynamic` os 11 widgets abaixo da dobra mantendo SSR e tira o skeleton do segundo bloco acima da dobra; SEO Specialist validou typecheck, lint, storefront 351/351 e build em worktree baseada na `main`. Ainda não publicado. A verificação autenticada do Admin em 360 px também encontrou tabelas de produto/categorias/marcas/tags alargando o documento; correção CSS local de contêiner com rolagem horizontal passou Admin 60/60, typecheck, lint e build. Revalidar essas tabelas em produção depois do próximo CI/CD.
 - Bloqueios de cliente mantidos: aprovação de dados comerciais e jurídicos, homologação comercial, acesso Google/Search Console/Business Profile e escolha/autorização de serviços externos. NetBird permanece adiado. SMTP de produção segue desligado; os fluxos de recuperação ficam indisponíveis até a configuração real.
+
+### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
+
+Fonte do catálogo: `IMPORTADOR-PRODUTOS-IA/produtos para importar/produtos-catalogo-novembro-2026/produtos.json` e `pendencias_reais.csv`, cruzados com sitemap público de produção (**697 publicados de 729; 32 não publicados**). A lista reflete a importação de novembro; confirmar no Admin se houve edição manual posterior. SKU/código abaixo servem para localizar e conferir, não são confirmação comercial.
+
+**Produtos que precisam de revisão (nome — informação a confirmar):**
+
+1. Marmitex ISO Base M-65 Ultra — GTIN com dígito verificador inválido; confirmar código de barras.
+2. Marmitex ISO Base M-900/1 Ultra — GTIN inválido; confirmar código de barras.
+3. Caixa Térmica 44L Isoeste/Knauf (2) — GTIN inválido; confirmar código de barras.
+4. Disco de Pizza Nº18 Ultra — código repetido no PDF e foto compartilhada; confirmar GTIN e foto correta.
+5. Garrafa Suco PET Redondo 5L Techplast — GTIN inválido e marca cadastrada como Vip Luvas; confirmar código e marca.
+6. Cacheta Nº03 Vipel Cores MIL — 11 SKUs de cores, código fora do padrão/GTIN inválido e foto compartilhada; confirmar códigos e fotos por cor.
+7. Cacheta Nº04 Vipel Cores MIL — 12 SKUs, GTIN inválido e foto compartilhada; confirmar códigos e fotos por cor.
+8. Cacheta Nº05 Vipel Cores MIL — 12 SKUs, GTIN inválido e foto compartilhada; confirmar códigos e fotos por cor.
+9. Cacheta Nº06 Vipel Cores MIL — 12 SKUs, GTIN inválido e foto compartilhada; confirmar códigos e fotos por cor.
+10. Saco 50x80 30kg (10) BD I e S Farinha — código repetido e foto compartilhada; confirmar código e foto.
+11. Saco 50x80 30kg (12) BD I e S Farinha — código de barras repetido com o item 10; confirmar códigos distintos ou duplicidade.
+12. Cobertura Fácil Fracionada ao Leite Sicao 1,01kg — código fora do padrão e repetido; confirmar se difere do item 13.
+13. Cobertura Fácil ao Leite Sicao 1,01kg — código fora do padrão e repetido; confirmar código/duplicidade.
+14. Copo DESC 250ml Cristalcopo — código repetido; confirmar diferença para o item 15.
+15. Copo DESC 250ml Cristalcopo Transparente — código repetido; confirmar diferença para o item 14.
+16. Marmitex Nº08 TP Thermoprat — GTIN inválido; confirmar código de barras.
+17. Embalagem G-60MA Torta Média BR Galvanotek — código repetido e foto compartilhada; confirmar diferença para o item 18.
+18. Embalagem G-60MA Torta Média BR Galvanotek — código repetido e foto compartilhada; confirmar se é duplicata do item 17.
+19. Embalagem G-307SF Kit Potes 145ml Galvanotek — conflito de imagem/descrição no PDF entre G-307SF e G-310; confirmar foto e especificação.
+20. Embalagem G-697 60ml Pote Molho BR Galvanotek — dimensões suspeitas no PDF; confirmar medidas.
+21. Saco 24x38 3kg BD Plasjope MIL (5) — código de barras repetido; confirmar código.
+22. Saco 40x55 10kg BD Plasjope MIL — código de barras repetido; confirmar código.
+23. Saco 70x100 60kg AD Plasjope Capa MIL (2) — GTIN inválido; confirmar código.
+24. Saco 13x25 1/2kg BD Plasjope MIL (20) — código de barras repetido; confirmar código.
+25. Saco 15x32 1kg BD Plasjope MIL (10) — código de barras repetido; confirmar código.
+26. Saco 21x35 2kg BD Plasjope MIL (8) — código de barras repetido; confirmar código.
+27. Saco 24x38 3kg AD Plasjope MIL (20) — código de barras repetido; confirmar código.
+28. Embalagem G-37MA Torta Pequena BR Galvanotek — código de barras repetido; confirmar código.
+29. Prato Quadrado PR-15 Vermelho Strawplast — foto do produto aparece verde; confirmar foto correta.
+30. Prato Quadrado PR-15 Verde Neon — foto do produto aparece vermelha; confirmar foto correta.
+31. Garfo SOB Strawplast Color — código de barras repetido; confirmar código.
+32. Garfo SOB Strawplast Branco — código de barras repetido e foto compartilhada; confirmar código e foto.
+
+**Banners e configurações demonstrativas:**
+
+- `site.description` contém “ambiente de demonstração”; enviar descrição oficial aprovada.
+- Logo configurado em `/storage/uploads/seed-brand/logo.webp` retorna 404; fornecer arquivo oficial para upload. `faviconPath` está vazio; fornecer favicon.
+- Instagram está vazio; informar URLs oficiais de Instagram, YouTube e Podcast.
+- SMTP e recuperação de senha estão desligados (`smtpConfigured=false`, `passwordResetEnabled=false`). Fornecer remetente/destinatário comercial e configurar SMTP. Seed usa `vendas@comercialdonorte.local`, que não é endereço público válido.
+- Banners ativos a confirmar: “Ofertas da semana (demonstração)” (“Preço de atacado para o seu negócio”, CTA `/ofertas`); “Cotação rápida (demonstração)” (“Monte sua lista e receba a cotação”, CTA `/cotacao`); “Tudo em um só lugar (demonstração)” (“Sua festa completa em um só pedido”, CTA `/loja`). Enviar arte/texto oficiais ou autorizar remoção dos marcadores demonstrativos.
+- Informações legais ausentes: razão social, CNPJ de matriz/filiais, contato do encarregado/DPO, Política de Privacidade e Termos aprovados juridicamente.
+
+**Seis unidades — validar endereço, CEP completo, telefone fixo, WhatsApp e horário:**
+
+1. Jurunas (Bernardo Sayão): Av. Bernardo Sayão, 2450, Jurunas, Belém/PA; CEP parcial 66030; telefone/WhatsApp (91) 98344-0880; seg–sex 07h30–18h, sáb 07h30–14h. Falta CEP completo e telefone fixo próprio, se houver.
+2. Matriz São Brás: Av. Rômulo Maiorana, 115 (antiga 25), São Brás, Belém/PA; CEP divergente/incompleto (66093-635 no site config); tel. (91) 4042-0513; WhatsApp (91) 98344-0880; seg–sex 06h30–18h, sáb 06h30–12h30. Confirmar número (115 ou 115A) e CEP.
+3. Filial Mauriti (Pedreira): Tv. Mauriti, 1124, Pedreira, Belém/PA; CEP parcial 66080; tel./WhatsApp (91) 98344-0880; seg–sex 07h–18h, sáb 07h–12h30. Falta CEP completo e telefone fixo próprio, se houver.
+4. Filial Guamá: Av. José Bonifácio, 2545, Guamá, Belém/PA; CEP parcial 66065; tel./WhatsApp (91) 98344-0880; seg–sáb 07h–19h. Confirmar CEP, sábado até 19h e telefone fixo.
+5. Filial Cidade Nova (Ananindeua): Tv. WE-59, 138, Cidade Nova, Ananindeua/PA; CEP parcial 67133; tel./WhatsApp (91) 98344-0880; seg–sex 07h–19h, sáb 07h–13h. Falta CEP completo e telefone fixo próprio, se houver.
+6. Vendas Online & Delivery (Central): Tv. das Mercês, 158, São Brás, Belém/PA; CEP parcial 66090; tel./WhatsApp (91) 98344-0880; seg–sex 08h15–18h, sáb 07h30–12h. Confirmar se é ponto presencial/retirada e CEP completo.
+
+**Posts e eventos ativos de origem `SEED_DEMO` para decisão do cliente:**
+
+- Posts: “Decoração de doces e bolos com chantilly profissional” (sem vídeo); “Caixas de pizza: formatos e respiros que preservam a massa” (YouTube Shorts); “Copos e tampas para açaí e café”; “Embalagens kraft para o seu delivery”. Confirmar quais ficam, autoria oficial e links/vídeos reais.
+- Eventos: “Encontro de Empreendedores — Uma História de Sucesso” (31 de agosto, 19h30, Igreja Nova Terra, James Holanda); “Grande Reinauguração Loja Pedreira” (03 de julho, 08h, instrutor ausente); “Workshop de Confeitaria Profissional: Decoração com Chantilly e Bicos” (em breve, 14h–18h, instrutor genérico); “Croquete de Charque com Maionese de Chicória — Pará Trigo 2026” (03/10, 17h, Hangar, Thais Reis); “Doces Finos e Brigadeiros Gourmet para Casamentos e Festas” (18 de novembro, 13h30–17h30, instrutora genérica); “Sobremesas na Taça & Copos da Felicidade: Sucesso de Vendas” (25 de novembro, 14h–18h, instrutor genérico). Confirmar se são reais/futuros, datas com ano, local e instrutores oficiais.
+
+Os dados de banners/posts/eventos/unidades são dados atuais de configuração ou código, não aprovação do cliente. Não publicar alterações comerciais ou jurídicas sem confirmação oficial.
 
 ---
 
 ### Contagem consolidada das 16 áreas (A até P)
 
 Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Excluindo **1 item** formalmente fora do escopo atual (`[➖]` Merchant Center na Fase 1) e **3 itens** expressamente adiados (`[⏸️]` NetBird, autoridade temática e backlinks), restam **381 itens verificáveis no escopo vigente**.
+
+> **Atenção:** a tabela e os percentuais globais abaixo preservam a medição pré-segunda onda (antes dos commits `86b6884`–`eb66d9d`). Eles são histórico, não o percentual atual após o deploy `1811fef`. Como várias linhas das 16 áreas mudaram de status e algumas dependem de produção/aceite, não publique um novo percentual agregado até reconciliar requisito por requisito, mantendo o universo de 381.
 
 | Área | No escopo | Concluído (`✅`) | Em andamento (`▶️`) | Parcial / Aguardando (`🟡`) | Pendente (`❌`) | Bloqueado (`🔒`) | Percentual (`✅/escopo`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -65,7 +133,7 @@ Foram auditados **385 requisitos** distribuídos nas 16 áreas do projeto. Exclu
 | N. QA e Homologação | 27 | 16 | 0 | 7 | 4 | 0 | 59,3% |
 | O. LGPD e Privacidade | 12 | 2 | 0 | 4 | 2 | 4 | 16,7% |
 | P. Documentação e Continuidade | 20 | 13 | 0 | 6 | 1 | 0 | 65,0% |
-| **TOTAL NO ESCOPO** | **381** | **217** | **0** | **124** | **26** | **14** | **57,0%** |
+| **TOTAL NO ESCOPO (linha de base pré-segunda onda)** | **381** | **217** | **0** | **124** | **26** | **14** | **57,0%** |
 
 ### Os 4 percentuais globais e método de cálculo
 

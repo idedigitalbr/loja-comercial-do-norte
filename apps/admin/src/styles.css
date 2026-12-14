@@ -372,6 +372,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     max-width: 100%;
     box-sizing: border-box;
   }
+  .wp-admin-page {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
   .admin-page { padding: 16px 12px; }
   .admin-topbar { padding: 14px 12px; }
   .admin-nav { grid-template-columns: 1fr; }
