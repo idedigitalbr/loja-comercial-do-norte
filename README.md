@@ -36,7 +36,7 @@ A sequência da migração (banco, framework, design system e entrega da cotaç�
 
 ## Produção (VPS Hostinger)
 
-- **URLs públicas:** `https://lojacomercialdonorte.suporteide.digital/` (Storefront), `/admin/` (Admin), `/api/v1/` (API) e `/storage/` (mídias).
+- **URLs públicas:** `https://comercialdonorte.com.br/` (Storefront principal), `/admin/` (Admin), `/api/v1/` (API) e `/storage/` (mídias), com `https://lojacomercialdonorte.suporteide.digital/` mantido como alternativa no Caddy.
 - **Stack Docker (`comercial-do-norte`):** 4 containers principais (`comercial-norte-storefront`, `comercial-norte-api`, `comercial-norte-admin`, `comercial-norte-postgres`) + Portainer local (`127.0.0.1:9443`), servidos via Caddy com HTTPS.
 - **Operação na VPS (`/opt/comercial-do-norte`):**
   - Código-fonte em `/opt/comercial-do-norte/source`, mídias em `/opt/comercial-do-norte/storage`, segredos em `/opt/comercial-do-norte/secrets/` e backups em `/opt/comercial-do-norte/backups/`.

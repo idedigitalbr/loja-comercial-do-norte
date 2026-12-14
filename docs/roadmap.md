@@ -1,5 +1,10 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+- **14/12/2026 — Domínio oficial `comercialdonorte.com.br` ativado como principal:**
+  - [x] **DNS e TLS:** `comercialdonorte.com.br` resolve via Cloudflare para a VPS (`189.12.124.12`); `www.comercialdonorte.com.br` não existe no DNS atual (`NXDOMAIN`). Caddy configurado em `ops/hostinger/Caddyfile.integrated` para `comercialdonorte.com.br` e `lojacomercialdonorte.suporteide.digital` (alternativo), com certificado HTTPS emitido e validado.
+  - [x] **Origens e Storefront:** `APP_ORIGIN` e `ADMIN_ORIGIN` atualizados para `https://comercialdonorte.com.br`; Storefront reconstruído com `NEXT_PUBLIC_ADMIN_URL=https://comercialdonorte.com.br/admin/` e `NEXT_PUBLIC_SITE_URL=https://comercialdonorte.com.br`.
+  - [x] **Validação ao vivo:** loja (`/`, `/compras`, `/marcas`, `/cotacao` = 200), `/admin/` (200), `/api/v1/health` (`ok`, `database: up`), catálogo (200), imagem `/storage/uploads/.../960.webp` (200 `image/webp`), login admin (201), `/api/v1/auth/me` (200), `/api/v1/admin/quotes` (200), logout (201) e revogação (401).
+
 - **14/12/2026 — Consolidação GitHub, acesso administrativo e continuidade operacional:**
   - [x] **Conta administrativa de produção:** criada e validada a conta `idedigitalbr@gmail.com` no PostgreSQL de produção com status `ACTIVE`, hash Argon2id e papel `ADMIN` (10 permissões). Validados ao vivo em `https://lojacomercialdonorte.suporteide.digital/admin/`: carregamento do painel (`200`), login (`201`), `/api/v1/auth/me` (`200`), leitura administrativa de catálogo (`200`), logout (`201`) e revogação de sessão (`401` após logout).
   - [x] **Consolidação GitHub (`main`):** sincronizados os ajustes de Docker (`apps/*/Dockerfile`, `.dockerignore`, `apps/admin/nginx.conf`, `apps/storefront/next.config.ts`), remoção do atalho DEV público (`apps/storefront/components/auth-flow-card.tsx`), arquivos operacionais da VPS sem segredos em `ops/hostinger/` e documentação de continuidade.

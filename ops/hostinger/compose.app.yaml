@@ -4,7 +4,8 @@ services:
     image: comercial-norte-storefront:1fdb57b-integrated
     build:
       args:
-        NEXT_PUBLIC_ADMIN_URL: https://lojacomercialdonorte.suporteide.digital/admin/
+        NEXT_PUBLIC_ADMIN_URL: https://comercialdonorte.com.br/admin/
+        NEXT_PUBLIC_SITE_URL: https://comercialdonorte.com.br
         NEXT_PUBLIC_DEPLOY_VERSION: "1fdb57b"
     environment:
       API_URL: http://api:3000

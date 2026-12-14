@@ -6,7 +6,7 @@ test -z "$(docker port comercial-norte-postgres)"
 cert=/var/lib/docker/volumes/comercial-norte-infra_portainer/_data/certs/cert.pem
 curl -fsS --max-time 6 --cacert "$cert" --resolve localhost:9443:127.0.0.1 https://localhost:9443/api/status >/dev/null
 echo 'Docker, Caddy, Fail2Ban, PostgreSQL and Portainer are healthy.'
-domain=https://lojacomercialdonorte.suporteide.digital
+domain=https://comercialdonorte.com.br
 curl -fsS --max-time 8 "$domain/" -o /dev/null
 curl -fsS --max-time 8 "$domain/admin/" -o /dev/null
 curl -fsS --max-time 8 "$domain/api/v1/health" | jq -e '.status == "ok" and .database == "up"' >/dev/null
