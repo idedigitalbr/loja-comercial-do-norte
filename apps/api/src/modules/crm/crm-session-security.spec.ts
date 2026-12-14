@@ -85,4 +85,21 @@ describe('CRM public session security', () => {
     const generatedId = prisma.crmLead.create.mock.calls[0][0].data.publicId;
     expect(generatedId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   });
+
+  it('uses a COOKIE_SECRET at the 16-character minimum accepted by the environment schema', () => {
+    delete process.env.CRM_SESSION_SECRET;
+    process.env.COOKIE_SECRET = '1234567890123456';
+
+    const token = signCrmSessionToken(UUID);
+    expect(token).toEqual(expect.any(String));
+    expect(verifyCrmSessionToken(token ?? undefined, UUID)).toBe(true);
+  });
+
+  it('rejects a configured CRM_SESSION_SECRET shorter than its required 32 characters', () => {
+    process.env.CRM_SESSION_SECRET = 'short-secret';
+    process.env.COOKIE_SECRET = '1234567890123456';
+
+    expect(signCrmSessionToken(UUID)).toBeNull();
+    expect(verifyCrmSessionToken('any.token', UUID)).toBe(false);
+  });
 });

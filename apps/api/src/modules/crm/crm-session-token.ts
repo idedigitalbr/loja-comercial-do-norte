@@ -3,8 +3,13 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 function signingSecret(): string | null {
-  const secret = process.env.CRM_SESSION_SECRET || process.env.COOKIE_SECRET;
-  return secret && secret.length >= 32 ? secret : null;
+  const crmSecret = process.env.CRM_SESSION_SECRET;
+  if (crmSecret) return crmSecret.length >= 32 ? crmSecret : null;
+
+  // COOKIE_SECRET is already accepted by EnvironmentSchema at 16 characters.
+  // Keep CRM sessions compatible with that supported configuration.
+  const cookieSecret = process.env.COOKIE_SECRET;
+  return cookieSecret && cookieSecret.length >= 16 ? cookieSecret : null;
 }
 
 function signature(payload: string, secret: string): Buffer {

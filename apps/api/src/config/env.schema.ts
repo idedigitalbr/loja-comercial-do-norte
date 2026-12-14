@@ -17,6 +17,7 @@ export const EnvironmentSchema = z.object({
   APP_ORIGIN: z.string().url().default('http://localhost:3001'),
   ADMIN_ORIGIN: z.string().url().default('http://localhost:5174'),
   COOKIE_SECRET: z.string().min(16),
+  CRM_SESSION_SECRET: z.string().min(32).optional(),
   CRON_SECRET: z.string().min(16),
   SETTINGS_ENCRYPTION_KEY: z.string().optional(),
   // Cadeia de proxies confiáveis para resolver o IP real. Em produção com
