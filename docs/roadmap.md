@@ -1,13 +1,13 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
-## 14/12/2026 — Integração da segunda onda (local; publicação pendente)
+## 14/12/2026 — Integração da segunda onda (publicada e validada)
 
 - Integrados sem conflitos à `main` local seis commits: DB/CRM `86b6884`, API/LGPD `bcf68d9`, segurança/cotações `0ae11ab`, Storefront/Admin `cbce3f8`, SEO/performance `7c70b0f` e QA `eb66d9d`. A primeira tranche SEO, Caddy 308 e URL do editor já estava em `627bc5a`; `f471e4a` faz parte da ancestralidade dessa base.
 - `pnpm typecheck` e `pnpm lint` passaram. Admin: 19 arquivos/60 testes; Storefront: 71 arquivos/351 testes. Build API/Admin/Storefront alcançou todas as tarefas com sucesso; o runner Turbo ficou sem encerrar naturalmente após listar os resultados.
-- `pnpm test` global local foi bloqueado pela ausência de PostgreSQL em `127.0.0.1:55432`; Docker CLI não está disponível. O CI passou com PostgreSQL efêmero, migration, testes, backup/restore, E2E e build. Primeiro deploy falhou por timeout SSH antes da conexão; a segunda tentativa oficial publicou `1811fef` com sucesso.
+- `pnpm test` global local foi bloqueado pela ausência de PostgreSQL em `127.0.0.1:55432`; Docker CLI não está disponível. O CI passou com PostgreSQL efêmero, migration, testes, backup/restore, E2E e build. Primeiro deploy falhou por timeout SSH antes da conexão; nova tentativa publicou `1811fef`. Atualizações posteriores `d53b93d` e `fa75af2` também passaram CI e deploy.
 - Smoke pós-deploy: Home, `/loja`, `/privacidade`, `/termos`, Admin e API health 200; health confirmou banco `up`; consulta de cotação sem token 401; Admin/API `X-Robots-Tag: noindex, nofollow`; domínio legado 308 preservando path/query. Playwright de leitura em 360 e 1440 px confirmou sem overflow na Home e no Admin.
 - Lighthouse 13.8.0 em produção, modo mobile, 2026-12-14 19:25 UTC: Performance 82, SEO 100, LCP 3,3 s, FCP 2,1 s, TBT 330 ms, CLS 0. Resultado acima do Lighthouse anterior 72, porém meta 90/2,5 s não alcançada; causa do LCP acompanhada pelo SEO Specialist. PSI retornou HTTP 429 (quota zero), sem dados CrUX/campo.
-- Follow-up após medição: SEO Specialist entregou `d150a50` (branch isolada baseada na `main`) com `next/dynamic` e SSR nos 11 widgets abaixo da dobra e remoção de skeleton delay do segundo bloco. Typecheck, lint, Storefront 351/351 e build passaram. Também foi reproduzido overflow real de tabela no Admin autenticado a 360 px; correção local CSS aplicada, Admin 60/60, typecheck, lint e build aprovados. Ambos aguardam próximo CI/CD; não contados como publicados.
+- Follow-up publicado: `d150a50` usa `next/dynamic` com SSR nos 11 widgets abaixo da dobra e remove o atraso de skeleton do segundo bloco. Lighthouse mobile de laboratório após o deploy registrou Performance 91 e LCP 2,0 s (uma execução; sem dados CrUX/INP). O commit `d53b93d` corrigiu overflow de tabelas do Admin; browser a 360 px confirmou rolagem interna sem overflow do documento. `fa75af2` corrigiu a página de posts para respeitar `pageSize=50`; a tela autenticada carregou quatro registros em produção.
 - O Checklist mantém tabela de **linha de base pré-segunda onda**, 217/381 (57%); atualizar a contagem após reconciliar requisitos individualmente, sem mudar o universo 381 nem tratar esse número histórico como percentual corrente. Itens jurídicos/comerciais, SMTP real e acessos Google continuam dependências externas; NetBird segue adiado.
 
 - **14/12/2026 — SSL e redirecionamento 308 de `www.comercialdonorte.com.br` configurados (erro 525 resolvido):**
@@ -915,3 +915,12 @@ Execução encerrada para conservar a franquia. Código e scripts recuperados pr
 
 - Follow-up: CRM signing-secret validation is aligned with the accepted configuration; CI/deploy for commit c69ff6b passed.
 - Hardening local de 14/12/2026: sanitização contextual de templates HTML de e-mail; validação aninhada de endereços no checkout; limites e validações reforçados para treinamento, cupons, ajustes de estoque e exportação de relatórios. Testes focados 27/27, lint, typecheck, typecheck:seed e build da API aprovados localmente. A integração de treinamentos que requer PostgreSQL não rodou localmente; aguarda CI. A revisão de formulários não é exaustiva. Gaps funcionais a tratar: recuperação de senha/CAPTCHA ainda simulados, perfil não persiste e-mail/data de nascimento no backend e atendimento/trocas não enviam dados a uma API.
+# 14/12/2026 — Fechamento de segunda onda de melhorias (release `fa75af2`)
+
+- Seis frentes especializadas foram integradas; a rodada incluiu índices/CRM, fluxos reais de conta e recuperação, privacidade, tokens de cotação, CSP/SSRF/validação CPF-CNPJ, painel responsivo, LGPD, SEO e testes de QA. CI completo e deploy automatizado da VPS passaram para `fa75af2`.
+- Em produção, o Admin autenticado carregou a lista dos quatro posts depois da correção `pageSize=50` (o valor anterior, 100, excedia o máximo da API e causava HTTP 400). A 360 px, tabela de produtos rola em sua seção sem overflow horizontal do documento.
+- Uma medição Lighthouse 13.8.0 mobile na produção, em 14/12/2026 19:44 UTC, registrou Performance 91, SEO 100, LCP 2,0 s, FCP 2,0 s, TBT 300 ms e CLS 0,003. Resultado de laboratório em uma execução; PageSpeed Insights/CrUX não forneceu dado de campo por quota zero (HTTP 429). INP não foi medido.
+- Pendências de decisão/validação: confirmação do inventário comercial, dos dados de lojas e textos legais, homologação comercial, acesso ao Google Search Console/Business Profile e escolha de serviços externos pagos. SMTP/password reset permanece desativado. Não houve contato externo nem alteração de conteúdo do cliente.
+- Limites operacionais ainda a definir/implementar: política e retenção de backup (sem apagar cópias existentes sem autorização específica), RPO/RTO, alertas externos e limites de CPU/memória após verificar capacidade da VPS. Checklist oficial preserva o baseline histórico 217/381 = 57%; não foi calculado percentual novo.
+
+\n

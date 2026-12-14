@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `1811fef` integrada na `main`, CI verde, deploy automático repetido com sucesso após timeout de conexão inicial; release `1811fef` validada em produção.
+**Estado da `main` / Produção:** `fa75af2` integrada na `main`, CI e deploy automáticos verdes; release `fa75af2` validada em produção.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 14/12/2026, validação pós-deploy em produção; otimização residual de LCP, inventário comercial e recontagem do checklist pendentes.
+**Última atualização:** 14/12/2026, release `fa75af2` validada em produção; inventário comercial e recontagem do checklist ainda pendentes.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -42,6 +42,10 @@
 - Lighthouse 13.8.0, 14/12/2026 19:25 UTC, produção, modo mobile: Performance **82**, SEO **100**, LCP **3,3 s**, FCP **2,1 s**, TBT **330 ms**, CLS **0**. Melhorou sobre a amostra anterior (72), mas LCP permanece acima de 2,5 s e Performance abaixo de 90; correção residual está em investigação. PSI retornou HTTP 429 por quota zero, então CrUX/dados de campo não foram obtidos. A métrica anterior de **217/381 = 57,0%** é apenas a linha de base pré-deploy; a contagem atual por área ainda precisa ser reconciliada nos 381 itens e não deve ser apresentada como percentual corrente.
 - Follow-up local após o smoke: commit `d150a50` em `main` local separa via `next/dynamic` os 11 widgets abaixo da dobra mantendo SSR e tira o skeleton do segundo bloco acima da dobra; SEO Specialist validou typecheck, lint, storefront 351/351 e build em worktree baseada na `main`. Ainda não publicado. A verificação autenticada do Admin em 360 px também encontrou tabelas de produto/categorias/marcas/tags alargando o documento; correção CSS local de contêiner com rolagem horizontal passou Admin 60/60, typecheck, lint e build. Revalidar essas tabelas em produção depois do próximo CI/CD.
 - Bloqueios de cliente mantidos: aprovação de dados comerciais e jurídicos, homologação comercial, acesso Google/Search Console/Business Profile e escolha/autorização de serviços externos. NetBird permanece adiado. SMTP de produção segue desligado; os fluxos de recuperação ficam indisponíveis até a configuração real.
+- Follow-up de LCP publicado em `d150a50`: Lighthouse mobile em produção (14/12/2026 19:44 UTC) registrou Performance **91**, SEO **100**, LCP **2,0 s**, FCP **2,0 s**, TBT **300 ms** e CLS **0,003**. Uma medição de laboratório atingiu as metas de Performance ≥90 e LCP ≤2,5 s; PSI/CrUX segue sem dado de campo (HTTP 429, quota zero), então isso não é garantia de desempenho real para todos os usuários.
+- Responsividade do Admin corrigida no commit `d53b93d`: em 360 px a tela de produtos mantém o documento em 345 px e a tabela grande rola dentro da área própria (908 px), sem alargar a página.
+- Correção final `fa75af2`: lista de posts passou a respeitar o limite de 50 itens aceito pela API; CI e deploy passaram e a página autenticada de posts carregou os quatro registros em produção, sem erro de rede observado.
+- O inventário comercial e as pendências do cliente estão listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Não foi enviado contato externo.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
 

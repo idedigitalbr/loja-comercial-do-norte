@@ -2,6 +2,10 @@
 
 ## Atualização de integração — 14/12/2026
 
+- Estado final desta rodada: `fa75af2` está em `main`, CI e deploy VPS passaram. Em produção, o Admin autenticado carregou os quatro posts; o endpoint deixou de receber `pageSize=100` (acima do limite da API) e agora usa 50.
+- Lighthouse mobile de laboratório após `d150a50`, em produção às 19:44 UTC: Performance 91, SEO 100, LCP 2,0 s, FCP 2,0 s, TBT 300 ms e CLS 0,003. Amostra única não substitui CrUX/INP; PSI retornou 429 por quota zero. Meta de laboratório (Performance ≥90 e LCP ≤2,5 s) atingida nessa execução.
+- CSS de responsividade Admin `d53b93d` validado no navegador a 360 px: tabela de produtos rola dentro da seção e não causa overflow da página. Inventário comercial e checklist requerem reconciliação após esta onda. Não publicar dados pendentes de confirmação do cliente.
+
 - Seis pacotes especializados foram integrados sem conflitos à `main` local: DB/CRM `86b6884`, Backend/LGPD `bcf68d9`, Segurança `0ae11ab`, Storefront/Admin `cbce3f8`, SEO/performance `7c70b0f` e QA `eb66d9d`. A base `627bc5a` já continha a primeira tranche SEO/infra e o commit `f471e4a` é ancestral dela.
 - Typecheck e lint do monorepo passaram; Admin 60/60 e Storefront 351/351 passaram. O build produziu com sucesso API, Admin e Storefront, embora o processo Turbo não tenha encerrado naturalmente no ambiente local. A suíte monorepo parou ao tentar conectar ao PostgreSQL local ausente em `127.0.0.1:55432`; aguardar CI com PostgreSQL efêmero antes do deploy.
 - O commit `1811fef` foi enviado à `main`; CI passou no PostgreSQL efêmero, executou a migration e todas as etapas, e o deploy oficial foi concluído na segunda tentativa após o primeiro run falhar por timeout SSH antes de conectar. Smoke pós-deploy: Home, loja, privacidade, termos, Admin e API 200; DB up; quote anônimo sem token 401; Admin/API `noindex`; redirect legado 308 preserva caminho/query; browser a 360/1440 sem overflow na Home/Admin.
