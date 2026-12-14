@@ -604,6 +604,7 @@ export function AuthFlowCard() {
                       autoFocus
                       className="w-full rounded-xl border border-slate-300 py-3 pr-10 pl-3.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#004CB1] focus:outline-none focus:ring-2 focus:ring-[#004CB1]/20 transition"
                       id="emailInput"
+                      maxLength={191}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="exemplo@email.com"
                       required
@@ -743,6 +744,7 @@ export function AuthFlowCard() {
                     autoFocus
                     className="w-full rounded-xl border border-slate-300 py-3 px-3.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#004CB1] focus:outline-none focus:ring-2 focus:ring-[#004CB1]/20 transition"
                     id="nameInput"
+                    maxLength={160}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Seu nome e sobrenome"
                     required
@@ -760,6 +762,7 @@ export function AuthFlowCard() {
                       autoComplete="new-password"
                       className="w-full rounded-xl border border-slate-300 py-3 pr-10 pl-3.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#004CB1] focus:outline-none focus:ring-2 focus:ring-[#004CB1]/20 transition"
                       id="regPasswordInput"
+                      maxLength={255}
                       minLength={8}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Mínimo de 8 caracteres"

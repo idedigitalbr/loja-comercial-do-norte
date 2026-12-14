@@ -146,4 +146,26 @@ describe('ExplicaAiSinglePost', () => {
     expect(screen.getByText(/Tampas: bolha com ou sem furo e bico para bebidas quentes/i)).toBeDefined();
     expect(screen.getAllByAltText('Copos e tampas para açaí e café').length).toBeGreaterThan(0);
   });
+
+  it('bloqueia protocolos inseguros (javascript:) em coverUrl e videoUrl ao renderizar post', () => {
+    const unsafePost = {
+      ...mockPost,
+      coverUrl: 'javascript:alert(1)',
+      videoUrl: 'javascript:alert(1)',
+    };
+
+    const { container } = render(<ExplicaAiSinglePost post={unsafePost} />);
+
+    const images = Array.from(container.querySelectorAll('img'));
+    for (const img of images) {
+      expect(img.getAttribute('src') ?? '').not.toContain('javascript:');
+    }
+
+    fireEvent.click(screen.getByLabelText('Assistir ao vídeo agora'));
+    expect(container.querySelector('iframe')).toBeNull();
+    const links = Array.from(document.querySelectorAll('a'));
+    for (const link of links) {
+      expect(link.getAttribute('href') ?? '').not.toContain('javascript:');
+    }
+  });
 });

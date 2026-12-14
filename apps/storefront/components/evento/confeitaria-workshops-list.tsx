@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { sanitizeImageUrl } from '@/lib/storefront/url-security';
 import Image from 'next/image';
 import {
   Calendar,
@@ -285,7 +286,7 @@ export function ConfeitariaWorkshopsList({
                         className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         fill
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        src={event.posterUrl}
+                        src={sanitizeImageUrl(event.posterUrl, '/assets/HOME Vitrine/S12-EVENTOS/s12-event-02-reinauguracao.jpg')}
                       />
                     ) : (
                       <div className="flex size-full flex-col items-center justify-center p-6 text-center text-[#73594C]">

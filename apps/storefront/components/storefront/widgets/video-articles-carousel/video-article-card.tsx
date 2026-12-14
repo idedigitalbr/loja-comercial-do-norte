@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { sanitizeImageUrl, sanitizeLinkUrl } from '@/lib/storefront/url-security';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
 
@@ -38,7 +39,8 @@ export function VideoArticleCard({
     '/loja?q=copo': '/post/copos-e-tampas-para-acai-e-cafe',
     '/categoria/confeitaria': '/post',
   };
-  const destination = legacyDestinations[ctaUrl] ?? ctaUrl;
+  const destination = sanitizeLinkUrl(legacyDestinations[ctaUrl] ?? ctaUrl, '/post');
+  const safeImageUrl = sanitizeImageUrl(imageUrl, '/assets/explica-ai/video-screen-girl.png');
 
   return (
     <article
@@ -47,7 +49,7 @@ export function VideoArticleCard({
       {/* Coluna 1: Foto com Botão Play */}
       <div className="relative w-[45%] xs:w-[46%] shrink-0 overflow-hidden rounded-[14px] xs:rounded-[16px] lg:rounded-[14px] bg-slate-100">
         <Image
-          src={imageUrl}
+          src={safeImageUrl}
           alt={title}
           fill
           sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 90vw"

@@ -936,6 +936,7 @@ export default function QuoteFormPage() {
                               className="h-11 rounded-xl border-slate-200 bg-white"
                               id="customerEmail"
                               invalid={Boolean(fieldErrors.customerEmail)}
+                              maxLength={191}
                               name="customerEmail"
                               onChange={(e) => {
                                 setCustomerEmail(e.target.value);
@@ -954,6 +955,7 @@ export default function QuoteFormPage() {
                               autoComplete="organization"
                               className="h-11 rounded-xl border-slate-200 bg-white"
                               id="companyName"
+                              maxLength={160}
                               name="companyName"
                               onChange={(e) => setCompanyName(e.target.value)}
                               placeholder="Ex: Lanchonete, Padaria, Mercado..."
@@ -966,6 +968,7 @@ export default function QuoteFormPage() {
                               className="h-11 rounded-xl border-slate-200 bg-white"
                               id="document"
                               inputMode="numeric"
+                              maxLength={20}
                               name="document"
                               onChange={(e) => setDocumentNumber(formatCpfCnpjMask(e.target.value))}
                               placeholder="00.000.000/0001-00"
@@ -1001,6 +1004,7 @@ export default function QuoteFormPage() {
                             <WebTextarea
                               className="rounded-xl border-slate-200 bg-white"
                               id="notes"
+                              maxLength={1500}
                               name="notes"
                               onChange={(e) => setNotes(e.target.value)}
                               placeholder={

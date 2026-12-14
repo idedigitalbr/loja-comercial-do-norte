@@ -147,6 +147,7 @@ export default function DadosPessoaisPage() {
             <input
               id="firstName"
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
+              maxLength={80}
               onChange={(e) => setFirstName(e.target.value)}
               placeholder="Ex: Victor"
               required
@@ -166,6 +167,7 @@ export default function DadosPessoaisPage() {
             <input
               id="lastName"
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
+              maxLength={80}
               onChange={(e) => setLastName(e.target.value)}
               placeholder="Ex: Williames"
               type="text"
@@ -184,6 +186,7 @@ export default function DadosPessoaisPage() {
             <input
               id="document"
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#004CB1] focus:ring-2 focus:ring-[#004CB1]/20 focus:outline-hidden transition"
+              maxLength={20}
               onChange={(e) => setDocument(formatDocument(e.target.value))}
               placeholder="000.000.000-00 ou 00.000.000/0000-00"
               type="text"

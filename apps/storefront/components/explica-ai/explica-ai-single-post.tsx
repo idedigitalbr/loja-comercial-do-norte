@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
+import { sanitizeImageUrl, sanitizeLinkUrl } from '@/lib/storefront/url-security';
 import styles from './explica-ai-single-post.module.css';
 import {
   Calendar,
@@ -200,10 +201,19 @@ function parseYouTubeVideo(url?: string | null): {
     };
   }
 
+  const safeTargetUrl = sanitizeLinkUrl(targetUrl, '');
+  if (!safeTargetUrl) {
+    return {
+      embedUrl: null,
+      isShort: false,
+      directUrl: null,
+    };
+  }
+
   return {
-    embedUrl: targetUrl,
+    embedUrl: safeTargetUrl,
     isShort: false,
-    directUrl: targetUrl,
+    directUrl: safeTargetUrl,
   };
 }
 
@@ -374,7 +384,7 @@ export function ExplicaAiSinglePost({ post, products }: ExplicaAiSinglePostProps
                 aria-label="Assistir ao vídeo explicativo"
               >
                 <Image
-                  src={post.coverUrl || '/assets/explica-ai/video-screen-girl.png'}
+                  src={sanitizeImageUrl(post.coverUrl, '/assets/explica-ai/video-screen-girl.png')}
                   alt={post.title}
                   fill
                   priority
