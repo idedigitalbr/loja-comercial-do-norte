@@ -952,3 +952,9 @@ Execução encerrada para conservar a franquia. Código e scripts recuperados pr
 - Smoke somente leitura após deploy `11c70cf`: loja, categoria, produto, marca, cotação, Admin, API health, sitemap e robots retornaram HTTP 200; API informou banco `up`. Os testes de segurança anteriores confirmaram 401 nas rotas autenticadas sem sessão. Nenhum registro, backup, credencial ou configuração de produção foi alterado durante esta auditoria.
 
 \n
+# 15/12/2026 — Otimização de hidratação da Home e validação pós-publicação
+
+- A Home pública foi separada do editor visual: visitantes não carregam o contexto e os componentes do Elementor; o editor é carregado somente para Admin autenticado. A correção seguinte removeu a remontagem do cabeçalho que interrompia a busca local e consolidou o envio ao pressionar Enter.
+- Validação local: typecheck, lint, build, 354 testes unitários do Storefront e o E2E isolado da busca passaram. CI completo passou e o deploy automático concluiu com sucesso; o smoke de produção do deploy verificou Vitrine, Admin, API e Catálogo.
+- Duas medições Lighthouse 13.8.0 mobile na Home após deploy, em 15/12/2026 18:36:20Z e 18:37:09Z: Performance 61 e 85; LCP 3,1 s e 2,0 s; TBT 2.750 ms e 460 ms; A11y 100, SEO 100 e CLS 0,003 nas duas. A variação mostra que Performance ≥90 e LCP frio estável ≤2,5 s ainda não foram demonstrados. São medições de laboratório, não dados de campo; PSI/CrUX continua limitado pela quota e INP não foi medido.
+- Os commits `c22c818` e `d557120` estão na `main`; CI e deploy foram aprovados. A árvore local está limpa. Não houve alteração de conteúdo comercial nem operação manual na VPS.
