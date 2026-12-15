@@ -1,5 +1,12 @@
 # ROADMAP & AUDITORIA — COMERCIAL DO NORTE
 
+## 15/12/2026 — Acessibilidade após `248adeb`
+
+- `248adeb` publicado em `main`; CI `49603005216` e deploy `49604389457` passaram. Typecheck, lint, build e 31 testes focados passaram antes do push. Smoke pós-deploy confirmou rotas principais, Admin, sitemap, robots e API em HTTP 200; banco `up`.
+- Lighthouse 13.8.0 mobile em produção: cache limpo às 17:37:41 UTC, Performance 81, A11y 100, SEO 100, LCP 1,989 s, TBT 647 ms, CLS 0,003; cache retido às 17:38:19 UTC, Performance 83, A11y 100, SEO 100, LCP 1,676 s, TBT 635 ms, CLS 0,003. Sem falhas nas auditorias Lighthouse de contraste e tamanho dos alvos nessas execuções.
+- A meta de Performance ≥90 ainda não foi atingida. O chunk principal `09s0b54678qm_.js` (cerca de 72 KiB) levou aproximadamente 1,58 s de execução de scripts na medição fria. A hidratação da Home continua sendo o gargalo identificado; reduzir isso exige refatoração estrutural e nova medição. Sem dados CrUX/INP de campo; PSI retornou 429 anteriormente.
+- Não muda a contagem do checklist (300 concluídos, 54 parciais, 13 pendentes, 14 bloqueados): a auditoria geral de acessibilidade e critérios além das duas execuções Lighthouse ainda não foi homologada.
+
 ## 14/12/2026 — Integração da segunda onda (publicada e validada)
 
 - Integrados sem conflitos à `main` local seis commits: DB/CRM `86b6884`, API/LGPD `bcf68d9`, segurança/cotações `0ae11ab`, Storefront/Admin `cbce3f8`, SEO/performance `7c70b0f` e QA `eb66d9d`. A primeira tranche SEO, Caddy 308 e URL do editor já estava em `627bc5a`; `f471e4a` faz parte da ancestralidade dessa base.

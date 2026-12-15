@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `11c70cf` está na `main` e em produção; CI (run `49570308835`) e deploy (run `49571492801`) passaram.
+**Estado da `main` / Produção:** `248adeb` está na `main` e em produção; CI (run `49603005216`) e deploy (run `49604389457`) passaram.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 15/12/2026, pós-deploy `11c70cf`, validação Lighthouse repetida e smoke em produção.
+**Última atualização:** 15/12/2026, pós-deploy `248adeb`, validação Lighthouse repetida e smoke em produção.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -58,6 +58,7 @@
 - A contagem atual das 381 linhas A–P é 300 concluídos, 54 parciais, 13 pendentes e 14 bloqueados: 78,7% rigoroso e 85,8% ponderado. “Validado” corresponde a 300 itens concluídos; o checklist não registra publicação por linha, então não fornece subtotal publicado independente confiável. Não há homologação comercial formal.
 - Nome acessível do seletor, área de clique dos dots do Hero e adiamento dos widgets globais (fallback 4 s) foram publicados em `11c70cf`; typecheck, lint, 6 testes, build, CI, deploy e smoke passaram. A11y permaneceu em 94 e Performance ficou em 75/74; esses objetivos seguem parciais. A segunda execução teve LCP 3,3 s, então o limite de 2,5 s não está estável.
 - Pendências que seguem dependentes de validação/aprovação/acesso ou contratação: auditoria formal WCAG/leitor de tela, aceite comercial, conteúdo/dados de catálogo/unidades, jurídico/LGPD, SMTP e contas Google; PSI/CrUX (429), métricas internas da VPS, sincronização inicial dos scripts de operação e serviços externos de alerta/backup e acesso/quota correspondentes.
+- Em `248adeb`, carrosséis e paginação receberam áreas de toque ampliadas; o favorito do produto foi separado do link que abre a imagem/produto. Typecheck, lint, build e 31 testes focados passaram. CI 49603005216 e deploy 49604389457 passaram. Lighthouse mobile pós-publicação em produção: 17:37:41 UTC (cache limpo) Performance 81, A11y 100, SEO 100, LCP 1,989 s, TBT 647 ms, CLS 0,003; 17:38:19 UTC (cache retido) Performance 83, A11y 100, SEO 100, LCP 1,676 s, TBT 635 ms, CLS 0,003. Auditorias Lighthouse de contraste e tamanho de alvos não reportaram falhas nessas execuções. A meta de Performance ≥90 segue pendente; duas amostras não constituem dados de campo nem garantia de estabilidade.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
 

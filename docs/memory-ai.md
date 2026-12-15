@@ -23,6 +23,12 @@
 - A tabela do Checklist preserva a linha de base pré-deploy (217/381 = 57%), não um percentual atual. Recontar os mesmos 381 requisitos após reconciliar os itens afetados; não afirmar 100%.
 - SMTP de produção permanece desligado; recuperação de senha não deve ser apresentada como disponível até configurar SMTP real. Anonimização de conta segue desligada até validação jurídica/retencional. Dados comerciais oficiais, aprovação legal, acessos Google e homologação comercial dependem do responsável/cliente.
 
+## Atualização pós-deploy — 15/12/2026
+
+- Commit `248adeb` melhorou o tamanho de toque nos carrosséis/paginação e separou o botão de favoritos do link do produto. Typecheck, lint, build e 31 testes focados passaram; CI `49603005216` e deploy `49604389457` passaram. Smoke de produção confirmou Home, `/compras`, `/marcas`, `/cotacao`, `/admin/`, sitemap e robots em HTTP 200; `/api/v1/health` confirmou `status: ok`, `database: up`.
+- Lighthouse 13.8.0 mobile em produção: 17:37:41 UTC com cache limpo, Performance 81, A11y 100, SEO 100, LCP 1,989 s, TBT 647 ms, CLS 0,003; 17:38:19 UTC com cache retido, Performance 83, A11y 100, SEO 100, LCP 1,676 s, TBT 635 ms, CLS 0,003. Contraste e tamanho de alvos sem falhas reportadas nessas duas execuções. Performance ≥90 ainda não foi atingida; amostra laboratorial não substitui CrUX/INP. A busca PSI anterior retornou HTTP 429 e INP de campo continua sem medição.
+- Próxima causa técnica com evidência: no Lighthouse frio, o chunk principal de 72 KiB respondeu por cerca de 1,58 s de execução de scripts; a Home ainda hidrata um componente cliente grande. Perfis locais de cache/API têm variabilidade e não devem ser tratados como resultado de produção. Não alterar cache/ISR sem preservar a edição ao vivo da composição pelo Admin.
+
 ## Atualização técnica em andamento — 15/12/2026
 
 - Auditoria de 15/12 recontou as 381 linhas de requisitos A–P: 300 concluídas, 54 parciais, 13 pendentes e 14 bloqueadas (78,7% rigoroso; 85,8% ponderado). Os itens da seção histórica Etapas 01–05 repetem requisitos e não entram no denominador. Quatro estados foram reconciliados nos subtotais das áreas F e H; a publicação da interface RBAC e OpenAPI moveu dois itens de parcial para concluído.
