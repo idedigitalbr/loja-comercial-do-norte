@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { defaultHomeComposition } from '@/lib/storefront/home-configuration';
 import type { PageComposition, WidgetContextData } from '@/lib/storefront/widget-types';
@@ -20,18 +19,9 @@ export function HomeView({
   initialComposition?: PageComposition;
 }) {
   const { user, ready } = useAuth();
-  const [isLocalDev, setIsLocalDev] = useState(false);
   const isAdmin = Boolean(user?.isAdmin || user?.roles?.includes('ADMIN'));
 
-  useEffect(() => {
-    setIsLocalDev(
-      process.env.NODE_ENV !== 'production' &&
-        !process.env.NEXT_PUBLIC_VERCEL_ENV &&
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'),
-    );
-  }, []);
-
-  if ((ready && isAdmin) || isLocalDev) {
+  if (ready && isAdmin) {
     return (
       <EditableHomeView
         contextData={contextData}

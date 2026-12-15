@@ -222,6 +222,11 @@ export function SiteHeader({
   }
 
   function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+      return;
+    }
     if (event.key === 'Escape') {
       setSearchFocused(false);
       setActiveSuggestion(-1);

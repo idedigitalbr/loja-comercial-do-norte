@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/auth-provider';
 import type { PageComposition } from '@/lib/storefront/widget-types';
@@ -24,17 +23,9 @@ export function StorefrontShell({
 }) {
   const pathname = usePathname();
   const { user, ready } = useAuth();
-  const [isLocalDev, setIsLocalDev] = useState(false);
   const isAuthPage = pathname === '/login' || pathname?.startsWith('/login/');
   const isVideoPage = pathname === '/video' || pathname?.startsWith('/video');
   const isAdmin = Boolean(user?.isAdmin || user?.roles?.includes('ADMIN'));
-  useEffect(() => {
-    setIsLocalDev(
-      process.env.NODE_ENV !== 'production' &&
-        !process.env.NEXT_PUBLIC_VERCEL_ENV &&
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'),
-    );
-  }, []);
 
   if (isVideoPage) {
     return <div className="min-h-screen bg-[#001438] text-white">{children}</div>;
@@ -51,7 +42,7 @@ export function StorefrontShell({
     );
   }
 
-  if ((ready && isAdmin) || isLocalDev) {
+  if (ready && isAdmin) {
     return (
       <EditorStorefrontShell
         footer={footer}
