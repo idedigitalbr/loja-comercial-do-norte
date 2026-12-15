@@ -157,22 +157,6 @@ export function ProductCard({
         className="relative block aspect-[4/3] overflow-hidden rounded-t-[14px] bg-white px-2.5 pb-2 pt-9 sm:px-4 sm:pb-3 sm:pt-10"
         href={`/produto/${product.slug}`}
       >
-        {/* Botão de Favoritar no Canto Superior Direito */}
-        <div className="absolute right-2 top-2 z-20 sm:right-2.5 sm:top-2.5">
-          <FavoriteButton
-            item={{
-              id: product.id,
-              variantId: variant?.id,
-              productSlug: product.slug,
-              name: product.name,
-              sku: variant?.sku,
-              imagePath: primaryImage?.path ?? image,
-              unitPriceCents: hasPrice ? priceCents : null,
-              compareAtPriceCents: compareAt,
-            }}
-          />
-        </div>
-
         {/* Badges empilhados no canto superior esquerdo */}
         <div className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1 sm:left-3 sm:top-2.5">
           {hasDiscount ? (
@@ -200,12 +184,28 @@ export function ProductCard({
 
       <div className="flex flex-1 flex-col justify-between border-t border-slate-100 px-2.5 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-3">
         <div>
-          <Link
-            className="line-clamp-2 min-h-[2.3rem] text-[12.5px] font-bold leading-snug text-slate-900 transition-colors hover:text-[#004CB1] sm:min-h-[2.45rem] sm:text-[13px]"
-            href={`/produto/${product.slug}`}
-          >
-            {product.name}
-          </Link>
+          <div className="mb-1 flex min-w-0 items-start gap-1.5">
+            <Link
+              className="min-w-0 flex-1 line-clamp-2 min-h-[2.3rem] text-[12.5px] font-bold leading-snug text-slate-900 transition-colors hover:text-[#004CB1] sm:min-h-[2.45rem] sm:text-[13px]"
+              href={`/produto/${product.slug}`}
+            >
+              {product.name}
+            </Link>
+            <FavoriteButton
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-500 shadow-xs transition hover:text-[#E2091E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004CB1]"
+              item={{
+                id: product.id,
+                variantId: variant?.id,
+                productSlug: product.slug,
+                name: product.name,
+                sku: variant?.sku,
+                imagePath: primaryImage?.path ?? image,
+                unitPriceCents: hasPrice ? priceCents : null,
+                compareAtPriceCents: compareAt,
+              }}
+              size="sm"
+            />
+          </div>
 
           {categoryName || brandName ? (
             <div className="mt-1.5 flex items-center">

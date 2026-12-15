@@ -35,7 +35,7 @@ export function FavoriteButton({
       }
       className={
         className ||
-        `flex size-8 items-center justify-center rounded-full transition cursor-pointer backdrop-blur-xs ${
+        `flex size-10 items-center justify-center rounded-full transition cursor-pointer backdrop-blur-xs ${
           favorited
             ? 'bg-rose-50 text-[#E2091E] hover:bg-rose-100 shadow-sm'
             : 'bg-white/90 text-slate-400 hover:text-[#E2091E] hover:bg-white shadow-xs hover:scale-110 active:scale-95'

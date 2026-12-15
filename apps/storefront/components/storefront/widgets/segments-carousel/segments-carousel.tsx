@@ -520,13 +520,18 @@ export function SegmentsCarouselWidget({
                   {items.map((item, dot) => (
                     <button
                       aria-label={`Segmento ${dot + 1}: ${item.title}`}
-                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                        activeDot === dot ? 'w-5 bg-[#E2091E]' : 'w-1.5 bg-white/40 hover:bg-white/70'
-                      }`}
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       key={item.id || dot}
                       onClick={() => handleDotClick(dot)}
                       type="button"
-                    />
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 rounded-full transition-all ${
+                          activeDot === dot ? 'w-5 bg-[#E2091E]' : 'w-1.5 bg-white/40 hover:bg-white/70'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>

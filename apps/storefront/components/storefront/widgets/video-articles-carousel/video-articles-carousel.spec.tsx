@@ -292,7 +292,7 @@ describe('VideoArticlesCarouselWidget (Explica Aí Nort)', () => {
     const dots = screen.getAllByRole('tab');
     expect(dots.length).toBe(3);
     // A primeira bolinha ativa deve ter a cor rosa (#e26678)
-    expect(dots[0].className).toContain('bg-[#e26678]');
+    expect(dots[0].querySelector('span')?.className).toContain('bg-[#e26678]');
 
     // Confeiteira presente tanto na versão mobile quanto desktop
     const confeiteiras = screen.getAllByAltText('Workshop de Confeitaria');

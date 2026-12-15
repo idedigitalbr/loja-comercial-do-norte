@@ -438,16 +438,21 @@ export function VideoArticlesCarouselWidget({
                   aria-selected={isActive}
                   aria-label={`${isConfeitaria ? 'Workshop' : 'Dica'} ${idx + 1}`}
                   onClick={() => scrollToIndex(idx)}
-                  className={`transition-all duration-300 rounded-full cursor-pointer ${
-                    isActive
-                      ? isConfeitaria
-                        ? 'w-4.5 xs:w-5 h-2 bg-[#e26678]'
-                        : 'w-5 xs:w-6 h-1.5 bg-white'
-                      : isConfeitaria
-                      ? 'size-2 bg-white/85 hover:bg-white'
-                      : 'size-1.5 bg-white/45 hover:bg-white/75'
-                  }`}
-                />
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full transition-all duration-300 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`rounded-full ${
+                      isActive
+                        ? isConfeitaria
+                          ? 'h-2 w-4.5 xs:w-5 bg-[#e26678]'
+                          : 'h-1.5 w-5 xs:w-6 bg-white'
+                        : isConfeitaria
+                          ? 'size-2 bg-white/85 hover:bg-white'
+                          : 'size-1.5 bg-white/45 hover:bg-white/75'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>

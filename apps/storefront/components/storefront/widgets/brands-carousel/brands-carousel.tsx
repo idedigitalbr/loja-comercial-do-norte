@@ -256,15 +256,20 @@ export function BrandsCarouselWidget({
                   <button
                     aria-current={isActive ? 'true' : undefined}
                     aria-label={`Página de marcas ${idx + 1}`}
-                    className={`cursor-pointer rounded-full transition-all duration-200 ${
-                      isActive
-                        ? 'size-3 bg-[#004CB1] ring-2 ring-[#004CB1]/25'
-                        : 'size-2.5 bg-[#CBD5E1] hover:bg-slate-400'
-                    }`}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004CB1]"
                     key={idx}
                     onClick={() => setPage(idx)}
                     type="button"
-                  />
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`rounded-full transition-all duration-200 ${
+                        isActive
+                          ? 'size-3 bg-[#004CB1] ring-2 ring-[#004CB1]/25'
+                          : 'size-2.5 bg-[#CBD5E1] hover:bg-slate-400'
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>
@@ -280,9 +285,7 @@ export function BrandsCarouselWidget({
                 return (
                   <button
                     aria-label={`Slide de marcas ${idx + 1}`}
-                    className={`cursor-pointer rounded-full transition-all ${
-                      isActive ? 'size-2.5 bg-[#004CB1]' : 'size-2 bg-[#CBD5E1]'
-                    }`}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004CB1]"
                     key={idx}
                     onClick={() => {
                       setMobileDot(idx);
@@ -304,7 +307,14 @@ export function BrandsCarouselWidget({
                       });
                     }}
                     type="button"
-                  />
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`rounded-full transition-all ${
+                        isActive ? 'size-2.5 bg-[#004CB1]' : 'size-2 bg-[#CBD5E1]'
+                      }`}
+                    />
+                  </button>
                 );
               })}
             </div>

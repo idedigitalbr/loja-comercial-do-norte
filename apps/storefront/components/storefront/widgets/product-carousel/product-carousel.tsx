@@ -548,13 +548,18 @@ export function ProductCarouselWidget({
         {dots.map((dotIdx) => (
           <button
             aria-label={`Página ${dotIdx + 1}`}
-            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-              safePage === dotIdx ? 'w-4 bg-[#E2091E]' : 'w-1.5 bg-white/40 hover:bg-white/70'
-            }`}
+            className="flex size-6 shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             key={dotIdx}
             onClick={() => setPage(dotIdx)}
             type="button"
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 rounded-full transition-all ${
+                safePage === dotIdx ? 'w-4 bg-[#E2091E]' : 'w-1.5 bg-white/40 hover:bg-white/70'
+              }`}
+            />
+          </button>
         ))}
       </div>
     );

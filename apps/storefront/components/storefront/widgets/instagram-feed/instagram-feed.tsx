@@ -179,13 +179,18 @@ export function InstagramFeedWidget({
               {Array.from({ length: totalPages }).map((_, dot) => (
                 <button
                   aria-label={`Página ${dot + 1}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    safeCurrentPage === dot ? 'w-5 bg-[#E2091E]' : 'w-1.5 bg-white/60 hover:bg-white'
-                  }`}
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   key={dot}
                   onClick={() => setCurrentPage(dot)}
                   type="button"
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 rounded-full transition-all ${
+                      safeCurrentPage === dot ? 'w-5 bg-[#E2091E]' : 'w-1.5 bg-white/60 hover:bg-white'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </div>
