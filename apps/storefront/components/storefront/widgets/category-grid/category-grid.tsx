@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ArrowRight, Edit2, ImageUp, Layers } from 'lucide-react';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import type { CategoryGridProps, CategoryIconItem, WidgetContextData } from '@/lib/storefront/widget-types';
 import type { ApiCategory } from '@/lib/types';
 

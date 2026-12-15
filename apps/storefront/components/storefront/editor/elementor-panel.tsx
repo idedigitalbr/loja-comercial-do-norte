@@ -29,7 +29,7 @@ import {
   Tv,
   X,
 } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 import { ElementorMediaModal, availableMediaLibrary } from './elementor-media-modal';
 import { isValidLinkUrl, sanitizeLinkUrl } from '@/lib/storefront/url-security';
 import type { BenefitItem, ContainedHeroSlide, HeroSlide, WidgetType } from '@/lib/storefront/widget-types';

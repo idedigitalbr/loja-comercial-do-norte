@@ -6,7 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import React from 'react';
 import { CategoryGridWidget } from './category-grid';
 
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

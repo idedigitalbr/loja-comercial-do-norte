@@ -6,7 +6,7 @@ import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ChevronRight, ImageIcon, MessageCircle } from 'lucide-react';
 import { WhatsappPhoneAnimation } from './whatsapp-phone-animation';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
 import type { PromoStripProps } from '@/lib/storefront/widget-types';
 

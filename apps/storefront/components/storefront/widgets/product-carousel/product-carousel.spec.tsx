@@ -9,7 +9,7 @@ import type { ApiProduct } from '@/lib/types';
 import * as QuoteCartModule from '@/components/quote-cart-provider';
 import * as FavoritesModule from '@/components/favorites-provider';
 
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

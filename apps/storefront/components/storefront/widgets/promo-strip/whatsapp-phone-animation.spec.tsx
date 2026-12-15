@@ -8,7 +8,7 @@ import { WhatsappPhoneAnimation } from './whatsapp-phone-animation';
 import { PromoStripWidget } from './promo-strip';
 
 // Mock Elementor Context
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

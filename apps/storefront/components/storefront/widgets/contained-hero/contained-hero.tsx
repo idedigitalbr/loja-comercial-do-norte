@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { InlineImageEditorOverlay } from "@/components/storefront/editor/inline-image-editor-overlay";
-import { useElementor } from "@/components/storefront/editor/elementor-editor-context";
+import { useElementor } from "@/components/storefront/editor/elementor-context";
 import type { ContainedHeroProps } from "@/lib/storefront/widget-types";
 
 export function ContainedHeroWidget({

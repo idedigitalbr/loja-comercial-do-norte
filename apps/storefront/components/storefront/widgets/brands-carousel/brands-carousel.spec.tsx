@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BrandsCarouselWidget } from './brands-carousel';
 import type { WidgetContextData } from '@/lib/storefront/widget-types';
 
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

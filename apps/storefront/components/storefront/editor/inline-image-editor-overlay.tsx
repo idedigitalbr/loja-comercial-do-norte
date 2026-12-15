@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ImageUp, Link2, Plus, Trash2 } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 
 interface InlineImageEditorOverlayProps {
   widgetId: string;

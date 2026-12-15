@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 import { ScrollSkeletonSection } from '@/components/ui/scroll-skeleton-reveal';
 import type { WidgetConfig } from '@/lib/storefront/widget-types';
 

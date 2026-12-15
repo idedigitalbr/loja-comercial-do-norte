@@ -4,7 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
 import type { QuoteStepsBannerProps } from '@/lib/storefront/widget-types';
 

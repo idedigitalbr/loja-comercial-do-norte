@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { History, X, RotateCcw, CheckCircle2, User, Clock, RefreshCw } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 import type { StorefrontRevision } from '@/lib/storefront/widget-types';
 
 export function ElementorRevisionsModal() {

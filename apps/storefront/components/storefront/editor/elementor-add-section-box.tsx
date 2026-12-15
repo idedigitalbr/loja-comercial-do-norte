@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Award, Flame, Grid, Layout, Plus, Sparkles, Tv, X } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 import type { WidgetType } from '@/lib/storefront/widget-types';
 
 interface ElementorAddSectionBoxProps {

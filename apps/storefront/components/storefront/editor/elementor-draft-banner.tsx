@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertTriangle, Edit3, Trash2, X, RefreshCw } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 
 export function ElementorDraftBanner() {
   const { hasDraft, isEditing, previewMode, setIsEditing, setPreviewMode, discardDraft } = useElementor();

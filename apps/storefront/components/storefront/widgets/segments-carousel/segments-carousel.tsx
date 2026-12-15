@@ -20,7 +20,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { openNortVideo } from '@/components/intro';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
 import type { SegmentCardItem, SegmentsCarouselProps } from '@/lib/storefront/widget-types';
 

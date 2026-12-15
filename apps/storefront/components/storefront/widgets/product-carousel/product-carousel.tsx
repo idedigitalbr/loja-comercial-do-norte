@@ -6,7 +6,7 @@ import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Edit2 } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import { InlineImageEditorOverlay } from '@/components/storefront/editor/inline-image-editor-overlay';
 import { hasRealDiscountOffer, rotateProductsForSection } from '@/lib/catalog-filters';
 import type {

@@ -5,7 +5,7 @@ import React from 'react';
 import { ElementorDraftBanner } from './elementor-draft-banner';
 
 const mockUseElementor = vi.fn();
-vi.mock('./elementor-editor-context', () => ({
+vi.mock('./elementor-context', () => ({
   useElementor: () => mockUseElementor(),
 }));
 

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Edit3 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 
 export function ElementorTogglePill() {
   const { user, ready } = useAuth();

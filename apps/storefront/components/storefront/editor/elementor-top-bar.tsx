@@ -19,7 +19,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 import type { WidgetType } from '@/lib/storefront/widget-types';
 
 const availableNewWidgets: Array<{

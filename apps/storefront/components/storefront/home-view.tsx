@@ -1,89 +1,49 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useElementor } from './editor/elementor-editor-context';
-import { ElementorSectionWrapper } from './editor/elementor-section-wrapper';
-import { ElementorAddSectionBox } from './editor/elementor-add-section-box';
-import { HomeQuoteCta } from './home-quote-cta';
-import { renderWidget } from '@/lib/storefront/widget-registry';
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/components/auth-provider';
+import { defaultHomeComposition } from '@/lib/storefront/home-configuration';
 import type { PageComposition, WidgetContextData } from '@/lib/storefront/widget-types';
+import { PublicHomeView } from './public-home-view';
 
-const QUOTE_CTA_AFTER = new Set([
-  's02-contained-hero',
-  's09-faixa-ofertas-imperdiveis',
-  's18-avaliacoes-google',
-]);
+const EditableHomeView = dynamic(
+  () => import('./editable-home-view').then((module) => module.EditableHomeView),
+  { ssr: false },
+);
 
 export function HomeView({
   contextData,
+  initialComposition,
 }: {
   contextData: WidgetContextData;
   initialComposition?: PageComposition;
 }) {
-  const { composition, isEditing, previewMode } = useElementor();
-  const [activeInsertBox, setActiveInsertBox] = useState<{
-    index: number;
-    position: 'above' | 'below';
-  } | null>(null);
+  const { user, ready } = useAuth();
+  const [isLocalDev, setIsLocalDev] = useState(false);
+  const isAdmin = Boolean(user?.isAdmin || user?.roles?.includes('ADMIN'));
 
-  const sortedWidgets = [...composition.widgets].sort((a, b) => a.order - b.order);
+  useEffect(() => {
+    setIsLocalDev(
+      process.env.NODE_ENV !== 'production' &&
+        !process.env.NEXT_PUBLIC_VERCEL_ENV &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'),
+    );
+  }, []);
+
+  if ((ready && isAdmin) || isLocalDev) {
+    return (
+      <EditableHomeView
+        contextData={contextData}
+        initialComposition={initialComposition ?? defaultHomeComposition}
+      />
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-0 min-h-[50vh]">
-      {sortedWidgets.map((widget, idx) => (
-        <React.Fragment key={widget.id}>
-          {/* Caixa de inserção contextual ACIMA quando o usuário aciona pelo menu */}
-          {activeInsertBox?.index === idx && activeInsertBox?.position === 'above' && isEditing && !previewMode ? (
-            <div className="relative animate-in fade-in slide-in-from-top-2 duration-150">
-              <ElementorAddSectionBox
-                initialOpen={true}
-                insertIndex={idx}
-                onClose={() => setActiveInsertBox(null)}
-              />
-            </div>
-          ) : null}
-
-          <ElementorSectionWrapper
-            index={idx}
-            onAddAbove={() => {
-              setActiveInsertBox(
-                activeInsertBox?.index === idx && activeInsertBox?.position === 'above'
-                  ? null
-                  : { index: idx, position: 'above' }
-              );
-            }}
-            onAddBelow={() => {
-              setActiveInsertBox(
-                activeInsertBox?.index === idx && activeInsertBox?.position === 'below'
-                  ? null
-                  : { index: idx, position: 'below' }
-              );
-            }}
-            totalWidgets={sortedWidgets.length}
-            widget={widget}
-          >
-            {renderWidget(widget, contextData)}
-          </ElementorSectionWrapper>
-
-          {widget.enabled && (!isEditing || previewMode) && QUOTE_CTA_AFTER.has(widget.id) && <HomeQuoteCta />}
-
-          {/* Caixa de inserção contextual ABAIXO quando o usuário aciona pelo menu */}
-          {activeInsertBox?.index === idx && activeInsertBox?.position === 'below' && isEditing && !previewMode ? (
-            <div className="relative animate-in fade-in slide-in-from-top-2 duration-150">
-              <ElementorAddSectionBox
-                initialOpen={true}
-                insertIndex={idx + 1}
-                onClose={() => setActiveInsertBox(null)}
-              />
-            </div>
-          ) : null}
-        </React.Fragment>
-      ))}
-
-      {/* Caixa de Inserção / Drop Box no final da vitrine (apenas em modo de edição) */}
-      {isEditing && !previewMode ? (
-        <ElementorAddSectionBox insertIndex={sortedWidgets.length} />
-      ) : null}
-    </div>
+    <PublicHomeView
+      contextData={contextData}
+      composition={initialComposition ?? defaultHomeComposition}
+    />
   );
 }

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Smartphone, Tablet } from 'lucide-react';
-import { useElementor } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 
 export function ElementorCanvas({ children }: { children: React.ReactNode }) {
   const { isEditing, previewMode, viewport } = useElementor();

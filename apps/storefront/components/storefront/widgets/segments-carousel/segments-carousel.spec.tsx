@@ -7,7 +7,7 @@ import React from 'react';
 import { SegmentsCarouselWidget } from './segments-carousel';
 import type { SegmentCardItem } from '@/lib/storefront/widget-types';
 
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { defaultHomeComposition } from '@/lib/storefront/home-configuration';
-import { ElementorEditorProvider, useElementor } from './elementor-editor-context';
+import { ElementorEditorProvider } from './elementor-editor-context';
+import { useElementor } from './elementor-context';
 
 vi.mock('@/components/auth-provider', () => ({
   useAuth: () => ({ user: { isAdmin: true }, ready: true }),

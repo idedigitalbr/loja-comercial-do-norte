@@ -1,9 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { defaultHomeComposition } from '@/lib/storefront/home-configuration';
 import { sanitizeCompositionProps } from '@/lib/storefront/url-security';
+import { ElementorContext } from './elementor-context';
 import type {
   BenefitItem,
   ContainedHeroSlide,
@@ -39,7 +40,7 @@ export interface LinkModalState {
   slideTitle?: string;
 }
 
-interface ElementorContextValue {
+export interface ElementorContextValue {
   isEditing: boolean;
   setIsEditing: (editing: boolean) => void;
   previewMode: boolean;
@@ -105,8 +106,6 @@ interface ElementorContextValue {
   loadRevisions: () => Promise<void>;
   restoreRevision: (revision: StorefrontRevision) => void;
 }
-
-const ElementorContext = createContext<ElementorContextValue | null>(null);
 
 const UNSAFE_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -676,10 +675,4 @@ export function ElementorEditorProvider({
   );
 }
 
-export function useElementor() {
-  const ctx = useContext(ElementorContext);
-  if (!ctx) {
-    throw new Error('useElementor must be used within an ElementorEditorProvider');
-  }
-  return ctx;
-}
+export { useElementor } from './elementor-context';

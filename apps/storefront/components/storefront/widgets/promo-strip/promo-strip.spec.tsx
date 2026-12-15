@@ -22,7 +22,7 @@ vi.mock('next/link', () => ({
 }));
 
 // Mock Elementor Context
-vi.mock('@/components/storefront/editor/elementor-editor-context', () => ({
+vi.mock('@/components/storefront/editor/elementor-context', () => ({
   useElementor: () => ({
     isEditing: false,
     previewMode: false,

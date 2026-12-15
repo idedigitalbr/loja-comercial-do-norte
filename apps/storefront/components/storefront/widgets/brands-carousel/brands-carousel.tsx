@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { isUnoptimizedImageSrc } from '@/components/storefront/image-utils';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, Edit2, Tag } from 'lucide-react';
-import { useElementor } from '@/components/storefront/editor/elementor-editor-context';
+import { useElementor } from '@/components/storefront/editor/elementor-context';
 import { DEFAULT_BRAND_SHOWCASE } from '@/lib/brands-data';
 import type {
   BrandCarouselItem,
