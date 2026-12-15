@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `6002e46` está na `main` e em produção; CI (run `49549086534`) e deploy (run `49550135569`) passaram.
+**Estado da `main` / Produção:** `11c70cf` está na `main` e em produção; CI (run `49570308835`) e deploy (run `49571492801`) passaram.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 15/12/2026, publicação da OpenAPI, correção de papéis e sanitização, auditoria de 381 linhas e smoke pós-deploy.
+**Última atualização:** 15/12/2026, pós-deploy `11c70cf`, validação Lighthouse repetida e smoke em produção.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -48,15 +48,15 @@
 - Recontagem inicial desta atualização: 294 concluídos e 60 parciais. Auditoria posterior das linhas A–P encontrou 4 estados desatualizados no resumo; a contagem atual corrigida está na seção “Contagem consolidada”.
 - Inventário comercial e pendências do cliente listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Nenhum contato externo foi enviado.
 - Logo administrativo corrigido pela tela de Configurações com o arquivo oficial `apps/storefront/public/logo-comercial-do-norte.png`: a nova mídia `/storage/uploads/cd9447bc-30ae-4248-92f1-e037d45fe9b0/960.webp` retorna HTTP 200 (`image/webp`). Os arquivos estáticos `/favicon.ico` e `/favicon.png` também retornam 200; `faviconPath` administrativo continua nulo e não controla esses favicons estáticos.
-- Lighthouse 13.8.0 pós-deploy `6002e46`, mobile e mesmo preset (15/12): frio às 10:31:50 -03, Performance 66, LCP 2,1 s, TBT 1.720 ms; aquecido às 10:32:37 -03, Performance 69, LCP 2,0 s, TBT 1.320 ms. SEO 100, acessibilidade 94 e CLS 0,003. LCP/CLS/SEO atingem as metas; Performance ≥90 e A11y ≥95 ainda falham. PSI/CrUX retornou 429, INP de campo não medido. Gargalo maior: hidratação JavaScript da Home.
+- Lighthouse 13.8.0 pós-deploy `11c70cf`, mobile e mesmo preset (15/12): 1ª execução 12:09:37 -03, Performance 75, LCP 2,0 s, TBT 980 ms; 2ª execução 12:10:13 -03, Performance 74, LCP 3,3 s, TBT 650 ms. SEO 100, acessibilidade 94 e CLS 0,003 em ambas. A11y não melhorou no score; rótulo da campanha e alvos do Hero foram ajustados, mas permanecem falhas de contraste em outros textos e alvos pequenos em outros carrosséis. Performance ≥90 e LCP estável ≤2,5 s não foram atingidos. PSI/CrUX retornou 429; INP de campo não medido.
 
 ### Atualização de execução — 15/12/2026
 
-- Produção foi atualizada para `6002e46` (CI `49549086534` e deploy `49550135569`, ambos verdes). Smoke somente leitura após o deploy: Home, loja, categoria, produto, marca, cotação, Admin, health, catálogo, robots, sitemap, manifest, favicon, logo e mídia WebP `200`; `/api/v1/auth/me`, Admin catálogo e as duas rotas Swagger sem sessão `401`. Testes locais verificaram 404 nas rotas públicas de docs.
+- Produção recebeu `11c70cf` (CI `49570308835` e deploy `49571492801`, ambos verdes). Smoke somente leitura: Home, loja, categoria, produto, marca, cotação, Admin, health, sitemap e robots `200`; API confirmou banco `up`.
 - OpenAPI 3.0 publicada no Admin, com 131 paths e 74 schemas; sessão e `settings.manage` exigidos. Geração do JSON, 9 testes focados, typecheck, lint e build passaram; CI completou testes, backup/restore descartáveis, E2E da API, browser isolado e build.
 - Auditoria de segurança: `pnpm audit --prod` passou sem vulnerabilidades conhecidas e agora faz parte do CI. Playwright isolado inclui SEO/performance e acessibilidade/mobile; 21/21 testes isolados passaram localmente. `AdminUsersPage` usa papéis retornados pela API e envia o DTO `roles`; teste de regressão passou. `QuoteStatusDto.reason` recebeu sanitização e teste.
 - A contagem atual das 381 linhas A–P é 300 concluídos, 54 parciais, 13 pendentes e 14 bloqueados: 78,7% rigoroso e 85,8% ponderado. “Validado” corresponde a 300 itens concluídos; o checklist não registra publicação por linha, então não fornece subtotal publicado independente confiável. Não há homologação comercial formal.
-- O SEO Specialist corrigiu localmente o nome acessível do seletor de campanha, área mínima dos dots do Hero e adiou widgets globais até idle/interação (fallback 4 s). Typecheck, lint, 6 testes focados e build do Storefront passaram; as correções ainda aguardam publicação e nova medição. A11y 94 continua parcial até confirmar melhora publicada.
+- Nome acessível do seletor, área de clique dos dots do Hero e adiamento dos widgets globais (fallback 4 s) foram publicados em `11c70cf`; typecheck, lint, 6 testes, build, CI, deploy e smoke passaram. A11y permaneceu em 94 e Performance ficou em 75/74; esses objetivos seguem parciais. A segunda execução teve LCP 3,3 s, então o limite de 2,5 s não está estável.
 - Pendências que seguem dependentes de validação/aprovação/acesso ou contratação: auditoria formal WCAG/leitor de tela, aceite comercial, conteúdo/dados de catálogo/unidades, jurídico/LGPD, SMTP e contas Google; PSI/CrUX (429), métricas internas da VPS, sincronização inicial dos scripts de operação e serviços externos de alerta/backup e acesso/quota correspondentes.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
