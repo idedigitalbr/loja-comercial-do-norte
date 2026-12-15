@@ -3,16 +3,11 @@ import './globals.css';
 import { AuthProvider } from '@/components/auth-provider';
 import { FavoritesProvider } from '@/components/favorites-provider';
 import { LocationProvider } from '@/components/location-provider';
-import { PostalCodeModal } from '@/components/postal-code-modal';
 import { QuoteCartProvider } from '@/components/quote-cart-provider';
-import { NortTourProvider } from '@/components/tour';
-import { NortIntroVideo } from '@/components/intro';
-import { NortChatFloating } from '@/components/nort-chat-floating';
-import { QuoteDrawer } from '@/components/quote-drawer';
+import { DeferredGlobalWidgets } from '@/components/deferred-global-widgets';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { StorefrontShell } from '@/components/storefront/storefront-shell';
-import { WebVitalsReporter } from '@/components/web-vitals-reporter';
 import { getCategories, getBrands, getSegments, getTags, getSiteConfig, mediaUrl } from '@/lib/api';
 import { getStorefrontComposition } from '@/lib/storefront/composition-storage';
 import {
@@ -137,33 +132,27 @@ html.nort-intro-active #nort-intro-ssr-curtain {
           <FavoritesProvider>
             <LocationProvider>
               <QuoteCartProvider>
-                <NortTourProvider>
-                  <NortIntroVideo />
-                  <WebVitalsReporter />
-                  <div id="storefront-shell-root" data-storefront-content="true" suppressHydrationWarning>
-                    <StorefrontShell
-                      initialComposition={composition}
-                      footer={<SiteFooter categories={categories} site={site} />}
-                      header={
-                        <SiteHeader
-                          brands={brands}
-                          categories={categories}
-                          segments={segments}
-                          tags={tags}
-                          logoUrl={mediaUrl(site?.logoPath ?? null)}
-                          phone={site?.phone ?? null}
-                          siteName={site?.siteName ?? 'Comercial do Norte'}
-                          whatsapp={site?.whatsapp ?? null}
-                        />
-                      }
-                    >
-                      <main id="conteudo" suppressHydrationWarning>{children}</main>
-                      <QuoteDrawer />
-                      <PostalCodeModal />
-                      <NortChatFloating whatsapp={site?.whatsapp ?? null} phone={site?.phone ?? null} />
-                    </StorefrontShell>
-                  </div>
-                </NortTourProvider>
+                <div id="storefront-shell-root" data-storefront-content="true" suppressHydrationWarning>
+                  <StorefrontShell
+                    initialComposition={composition}
+                    footer={<SiteFooter categories={categories} site={site} />}
+                    header={
+                      <SiteHeader
+                        brands={brands}
+                        categories={categories}
+                        segments={segments}
+                        tags={tags}
+                        logoUrl={mediaUrl(site?.logoPath ?? null)}
+                        phone={site?.phone ?? null}
+                        siteName={site?.siteName ?? 'Comercial do Norte'}
+                        whatsapp={site?.whatsapp ?? null}
+                      />
+                    }
+                  >
+                    <main id="conteudo" suppressHydrationWarning>{children}</main>
+                  </StorefrontShell>
+                </div>
+                <DeferredGlobalWidgets whatsapp={site?.whatsapp ?? null} phone={site?.phone ?? null} />
               </QuoteCartProvider>
             </LocationProvider>
           </FavoritesProvider>

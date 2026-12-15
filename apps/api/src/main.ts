@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { static as serveStatic } from 'express';
 import type { Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { registerOpenApiDocument } from './modules/docs/openapi';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter';
 import { RequestIdInterceptor } from './common/interceptors/request-id.interceptor';
 import { loadEnvironment as loadEnvironmentFromSchema } from './config/env.schema';
@@ -122,6 +123,7 @@ export async function getOrCreateHandler(): Promise<(req: Request, res: Response
   const app = await NestFactory.create(AppModule);
   configureApp(app);
   await app.init();
+  registerOpenApiDocument(app);
   const instance = app.getHttpAdapter().getInstance();
   cachedHandler = (req: Request, res: Response) => instance(req, res);
   return cachedHandler;
@@ -139,6 +141,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configureApp(app);
   app.enableShutdownHooks();
+  await app.init();
+  registerOpenApiDocument(app);
   await app.listen(environment.PORT, '0.0.0.0');
 
   let shuttingDown = false;

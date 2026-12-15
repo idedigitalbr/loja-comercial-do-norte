@@ -10,6 +10,9 @@ type AdminUserRow = {
   roles?: Array<string | { id?: string; code?: string; name?: string }>;
 };
 
+type AvailableRole = { id?: string; name: string; permissions: string[] };
+type AdminUsersPayload = AdminUserRow[] | { items?: AdminUserRow[]; availableRoles?: AvailableRole[] };
+
 const ROLE_OPTIONS = [
   { code: 'ADMIN', label: 'Administrador Geral', perms: 'settings.manage, users.manage, catalog.manage, crm.manage' },
   { code: 'MANAGER', label: 'Gerente Comercial', perms: 'catalog.manage, quotes.manage, crm.manage' },
@@ -24,6 +27,7 @@ function formatRoles(roles?: AdminUserRow['roles']): string[] {
 
 export function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [availableRoles, setAvailableRoles] = useState(ROLE_OPTIONS.map((role) => ({ name: role.code, permissions: role.perms.split(', ') })));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -48,8 +52,14 @@ export function AdminUsersPage() {
         );
         return;
       }
-      const payload = (await response.json()) as AdminUserRow[] | { items?: AdminUserRow[] };
+      const payload = (await response.json()) as AdminUsersPayload;
       setUsers(Array.isArray(payload) ? payload : payload.items ?? []);
+      if (!Array.isArray(payload) && payload.availableRoles?.length) {
+        setAvailableRoles(payload.availableRoles);
+        setRoleCode((current) => payload.availableRoles!.some((role) => role.name === current)
+          ? current
+          : payload.availableRoles![0].name);
+      }
     } catch {
       setError('Falha de conexão ao carregar usuários administrativos.');
     } finally {
@@ -82,7 +92,7 @@ export function AdminUsersPage() {
           firstName: firstName.trim(),
           lastName: lastName.trim() || 'Equipe',
           password,
-          roleCode,
+          roles: [roleCode],
         }),
       });
       if (!response.ok) {
@@ -112,7 +122,7 @@ export function AdminUsersPage() {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roleCode: nextRole }),
+        body: JSON.stringify({ roles: [nextRole] }),
       });
       if (!response.ok) {
         setError(`Não foi possível atualizar o perfil de ${user.email} (HTTP ${response.status}).`);
@@ -188,15 +198,15 @@ export function AdminUsersPage() {
           <label>
             Perfil / Permissão
             <select onChange={(e) => setRoleCode(e.target.value)} value={roleCode}>
-              {ROLE_OPTIONS.map((role) => (
-                <option key={role.code} value={role.code}>
-                  {role.label} ({role.code})
+              {availableRoles.map((role) => (
+                <option key={role.name} value={role.name}>
+                  {ROLE_OPTIONS.find((known) => known.code === role.name)?.label ?? role.name} ({role.name})
                 </option>
               ))}
             </select>
           </label>
           <p className="admin-help">
-            Permissões incluídas: {ROLE_OPTIONS.find((r) => r.code === roleCode)?.perms}
+            Permissões incluídas: {availableRoles.find((role) => role.name === roleCode)?.permissions.join(', ') ?? 'não informadas'}
           </p>
           <button className="admin-button" disabled={saving} type="submit">
             {saving ? 'Criando…' : 'Cadastrar operador'}
@@ -238,9 +248,9 @@ export function AdminUsersPage() {
                           onChange={(e) => void handleRoleChange(u, e.target.value)}
                           value={currentRole}
                         >
-                          {ROLE_OPTIONS.map((role) => (
-                            <option key={role.code} value={role.code}>
-                              {role.code}
+                          {availableRoles.map((role) => (
+                            <option key={role.name} value={role.name}>
+                              {role.name}
                             </option>
                           ))}
                         </select>

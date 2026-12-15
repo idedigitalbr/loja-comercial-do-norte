@@ -84,5 +84,6 @@ Antes de inicializar banco ou aplicar migrations, confira o ambiente e a memóri
 5. Em **Posts** e **Eventos**, confira texto, autoria, datas, vídeos e imagens. Os conteúdos demonstrativos identificados no Checklist precisam de aprovação antes de publicar ou manter no ar.
 6. Em **Configurações**, logo e favicon são referências de mídia próprias. Enviar arquivo atualiza a referência administrativa. A falta de `faviconPath` não significa que o favicon público está ausente: o site também serve arquivos estáticos. Não publique razão social, CNPJ, DPO, Política ou Termos sem dados e aprovação oficiais.
 7. SMTP e recuperação de senha só funcionam depois da configuração real. Anonimização de conta continua desativada até aprovação da política de privacidade e retenção.
+8. Em **Usuários**, atribua somente os perfis retornados pela API; cada perfil determina as permissões do operador. A página envia a lista `roles` esperada pelo backend. A documentação OpenAPI fica no Admin e exige a permissão `settings.manage`.
 
 Procedimentos de implantação, diagnóstico e recuperação técnica estão em [`ops/hostinger/README.md`](ops/hostinger/README.md), para manter um único manual operacional.

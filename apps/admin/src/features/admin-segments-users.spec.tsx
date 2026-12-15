@@ -67,4 +67,56 @@ describe('Admin SegmentsPage & AdminUsersPage', () => {
       expect(screen.getByText('operador@comercialdonorte.com.br')).toBeTruthy();
     });
   });
+
+  it('AdminUsersPage sends the role array expected by the API when creating an operator', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') return new Response('{}', { status: 201 });
+      if (init?.method === 'GET' || !init?.method) {
+        return new Response(JSON.stringify({ items: [], availableRoles: [
+          { name: 'COMMERCIAL', permissions: ['quotes.manage', 'crm.manage'] },
+          { name: 'EDITOR', permissions: ['content.manage'] },
+        ] }), { status: 200 });
+      }
+      return new Response('{}', { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminUsersPage />);
+    await waitFor(() => expect(screen.getByText(/Permissões incluídas:/)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: 'novo@comercialdonorte.com.br' } });
+    fireEvent.change(screen.getByLabelText(/Primeiro nome/), { target: { value: 'Joana' } });
+    fireEvent.change(screen.getByLabelText(/Senha inicial/), { target: { value: 'senha-segura-123' } });
+    fireEvent.change(screen.getByLabelText(/Perfil \/ Permissão/), { target: { value: 'EDITOR' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Cadastrar operador' }).closest('form')!);
+
+    await waitFor(() => {
+      const createCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+      expect(createCall).toBeTruthy();
+      expect(JSON.parse(String(createCall?.[1]?.body))).toMatchObject({ roles: ['EDITOR'] });
+    });
+  });
+
+  it('AdminUsersPage sends the role array expected by the API when changing a role', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'PATCH') return new Response('{}', { status: 200 });
+      return new Response(JSON.stringify({
+        items: [{ id: 'usr-1', email: 'maria@example.com', roles: ['COMMERCIAL'] }],
+        availableRoles: [
+          { name: 'COMMERCIAL', permissions: ['quotes.manage'] },
+          { name: 'EDITOR', permissions: ['content.manage'] },
+        ],
+      }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminUsersPage />);
+    const roleSelect = await screen.findByLabelText('Perfil de maria@example.com');
+    fireEvent.change(roleSelect, { target: { value: 'EDITOR' } });
+
+    await waitFor(() => {
+      const updateCall = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+      expect(updateCall).toBeTruthy();
+      expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({ roles: ['EDITOR'] });
+    });
+  });
 });

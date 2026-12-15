@@ -22,6 +22,7 @@ import { AccountModule } from './modules/account/account.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { UsersModule } from './modules/users/users.module';
+import { DocsModule } from './modules/docs/docs.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { UsersModule } from './modules/users/users.module';
     QuotesModule,
     CrmModule,
     UsersModule,
+    DocsModule,
     SecurityModule,
   ],
   controllers: [HealthController],

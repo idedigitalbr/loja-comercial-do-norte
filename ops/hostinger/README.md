@@ -108,3 +108,65 @@ Nunca armazene senhas ou chaves privadas no repositório. Para rotacionar a chav
 ### Revisao de capacidade
 
 Nao aplicar limites de CPU/RAM ate medir recursos e consumo de pico. Recolher nproc, free -h, df -h, du -sh /opt/comercial-do-norte/backups, docker stats --no-stream e limites atuais por container, em janela representativa; entao definir limites com margem para PostgreSQL/build. SSH foi negado nesta revisao; nenhuma alteracao remota foi aplicada.
+
+## 9. Melhorias locais de backup, retencao dry-run e monitoramento (pendentes de sincronizacao na VPS)
+
+### 9.1 Backup de configuracoes sem segredos (`ops/hostinger/backup.sh`)
+
+- Executa sob `umask 077` e `flock` exclusivo (`backups/backup.lock`).
+- Gera `database.dump` (`pg_dump --format=custom`), `uploads.tar.gz`, `configs.tar.gz`, `BACKUP_META` (`BACKUP_TYPE=daily|pre-deploy|manual`) e `SHA256SUMS` validado com `sha256sum -c`.
+- **O que entra em `configs.tar.gz`:** `/etc/caddy/Caddyfile`, `ops/Caddyfile.integrated`, `compose.*.yaml`, `ops/current-release.env`, `ops/previous-release.env`, `ops/release-files.sha256` e units `systemd` (`comercial-norte*` / `comercial-do-norte*`).
+- **Exclusao explicita de segredos:** nunca copia `secrets/` (`api.env`, `postgres-root`, `portainer-admin`), `.env`, `*.key`, `*.pem`, `*.p12`, `*.pfx` nem dados privados ACME. Qualquer linha `Environment=` com `SECRET|PASSWORD|TOKEN|KEY|AUTH|DATABASE_URL` dentro de units `systemd` e substituida por `[REDACTED_SECRET]`.
+
+### 9.2 Retencao estritamente `--dry-run` (`ops/hostinger/backup-retention.sh`)
+
+- Politica simulada: **7 backups diarios + 4 semanais + 2 pre-deploy**.
+- **Seguranca:** o script recusa flags destrutivas (`--apply`, `--delete`, `--purge`, `--force`) e nunca apaga arquivos.
+- **Integridade primeiro:** valida `SHA256SUMS` em cada snapshot antes de listar candidatos; snapshots sem `SHA256SUMS` ou com falha de checksum sao marcados como `[PROTECTED - INTEGRITY CHECK FAILED]` e nao entram na lista de expurgo.
+- **Metadado e fallback legado:** le `BACKUP_TYPE` em `BACKUP_META`; backups antigos sem `BACKUP_META` usam fallback por horario UTC (`03:20–03:45 UTC` -> `daily`; demais horarios -> `pre-deploy`).
+
+### 9.3 Metricas read-only em `ops/hostinger/check-infra.sh`
+
+- Mantem todas as checagens de saude existentes e adiciona coleta somente leitura (condicionada a `command -v` / permissao de leitura, sem falhar o check principal caso alguma ferramenta opcional nao esteja presente):
+  - CPU (`nproc`, `/proc/loadavg`), RAM/swap (`free -h`), disco (`df -hP`), tamanho de `backups/` (`du -sh`), `docker stats --no-stream` dos 4 containers, validade do certificado TLS (`openssl s_client`) e contagem agregada de respostas `5xx` nas ultimas 2000 linhas de `/var/log/comercial-do-norte/access.log` (sem expor IPs).
+
+## 10. Procedimento operacional de restore, RPO e RTO
+
+- **RPO alvo:** ate **24 horas** (backup diario `03:30 UTC` + backup `pre-deploy` antes de cada deploy com mudanca de runtime).
+- **RTO estimado (nao ensaiado em perda total de host):** **30–60 min** para falha logica na VPS atual; **2–4 h** para reconstrucao de host a partir de backup valido + secrets no Vault.
+- **Passo a passo de restore (sempre validar primeiro em alvo isolado):**
+  1. Selecionar o snapshot desejado em `/opt/comercial-do-norte/backups/<timestamp>/` e validar integridade:
+     ```bash
+     cd /opt/comercial-do-norte/backups/<timestamp>
+     sha256sum -c SHA256SUMS
+     pg_restore --list database.dump > /dev/null
+     ```
+  2. **Banco PostgreSQL (alvo isolado antes de producao):** criar banco temporario no container `comercial-norte-postgres`, restaurar com `pg_restore --no-owner --no-acl -d <db_temp> database.dump`, conferir contagens e aplicacao. Somente apos validacao e backup previo do estado atual, restaurar sobre `comercial_norte`.
+  3. **Midias (`/opt/comercial-do-norte/storage`):** extrair `uploads.tar.gz` em diretorio temporario, conferir `uploads.list` e sincronizar preservando permissoes.
+  4. **Configuracoes (`configs.tar.gz`):** extrair em pasta temporaria (`umask 077`), revisar `caddy/Caddyfile` e `systemd/*.service|*.timer`, aplicar manualmente apenas o necessario, rodar `caddy validate` e `systemctl daemon-reload` se houver alteracao de unit. Os segredos (`secrets/`) devem ser restaurados exclusivamente via Vault/canal seguro autorizado.
+  5. Reconciliar servicos com `./ops/reconcile-release.sh` e validar `https://comercialdonorte.com.br/api/v1/health`.
+
+## 11. Bloqueio de deploy dos scripts estaticos e passos para primeira sincronizacao autorizada
+
+- **Bloqueio identificado:** `deploy-release.sh` faz checkout do repositorio em `/opt/comercial-do-norte/source`, mas **nao copia** `source/ops/hostinger/*.sh` para `/opt/comercial-do-norte/ops/`. Alem disso, o `sudoers` do usuario `dev` restringe a pipeline a `/opt/comercial-do-norte/ops/deploy-release.sh *`. Portanto, alteracoes nos scripts `.sh` no Git nao entram em vigor automaticamente na VPS via `deploy.yml`.
+- **Passos seguros para primeira sincronizacao autorizada na VPS (operador com acesso root/sudo):**
+  1. Apos merge/push aprovado na `main` e checkout atualizado em `/opt/comercial-do-norte/source`, inspecionar o diff dos scripts antes de copiar:
+     ```bash
+     diff -u /opt/comercial-do-norte/ops/backup.sh /opt/comercial-do-norte/source/ops/hostinger/backup.sh || true
+     diff -u /opt/comercial-do-norte/ops/check-infra.sh /opt/comercial-do-norte/source/ops/hostinger/check-infra.sh || true
+     diff -u /opt/comercial-do-norte/ops/deploy-release.sh /opt/comercial-do-norte/source/ops/hostinger/deploy-release.sh || true
+     ```
+  2. Copiar os scripts validados preservando dono `root:root` e permissao `0750` (ou `0700`):
+     ```bash
+     sudo install -o root -g root -m 0750 \
+       /opt/comercial-do-norte/source/ops/hostinger/backup.sh \
+       /opt/comercial-do-norte/source/ops/hostinger/backup-retention.sh \
+       /opt/comercial-do-norte/source/ops/hostinger/check-infra.sh \
+       /opt/comercial-do-norte/source/ops/hostinger/deploy-release.sh \
+       /opt/comercial-do-norte/ops/
+     ```
+  3. Validar em modo estritamente read-only / dry-run sem apagar nada:
+     ```bash
+     sudo -n /opt/comercial-do-norte/ops/deploy-release.sh --check
+     sudo /opt/comercial-do-norte/ops/backup-retention.sh --dry-run
+     ```

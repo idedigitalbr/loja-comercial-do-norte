@@ -98,10 +98,9 @@ export function ContainedHeroWidget({
                           ? "group-hover/slide:grayscale group-hover/slide:brightness-40"
                           : ""
                       }`}
-                      fetchPriority={index === 0 ? "high" : "auto"}
+                      fetchPriority="auto"
                       fill
                       loading={index === 0 ? "eager" : "lazy"}
-                      priority={index === 0}
                       sizes="(max-width: 768px) 100vw, 1280px"
                       src={slide.imageUrl}
                       unoptimized={slide.imageUrl.startsWith("data:")}
@@ -116,10 +115,9 @@ export function ContainedHeroWidget({
                           ? "group-hover/slide:grayscale group-hover/slide:brightness-40"
                           : ""
                       }`}
-                      fetchPriority={index === 0 ? "high" : "auto"}
+                      fetchPriority="auto"
                       fill
                       loading={index === 0 ? "eager" : "lazy"}
-                      priority={index === 0}
                       sizes="(max-width: 768px) 100vw, 1280px"
                       src={slide.imageUrl}
                       unoptimized={slide.imageUrl.startsWith("data:")}

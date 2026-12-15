@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LeadStage } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -25,19 +26,23 @@ import {
 } from '../../common/security/input-sanitization';
 
 export class ChatMessageDto {
+  @ApiProperty({ type: String, minLength: 1, maxLength: 80 })
   @SanitizeText()
   @IsString()
   @Length(1, 80)
   id!: string;
 
+  @ApiProperty({ type: String, enum: ['bot', 'user'] })
   @IsEnum(['bot', 'user'])
   sender!: 'bot' | 'user';
 
+  @ApiProperty({ type: String, maxLength: 2000 })
   @SanitizeText({ multiline: true })
   @IsString()
   @MaxLength(2000)
   text!: string;
 
+  @ApiProperty({ type: String, maxLength: 64 })
   @SanitizeText()
   @IsString()
   @MaxLength(64)
@@ -88,57 +93,70 @@ export class ConversationLogConstraint implements ValidatorConstraintInterface {
 }
 
 export class CreateCrmLeadDto {
+  @ApiPropertyOptional({ type: String, maxLength: 1024, description: 'Token de sessão HMAC para atualizar conversa existente.' })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(1024)
   sessionToken?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 80 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(80)
   publicId?: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 160 })
   @SanitizeText()
   @IsString()
   @Length(2, 160)
   customerName!: string;
 
+  @ApiProperty({ type: String, maxLength: 40 })
   @SanitizeText()
   @IsString()
   @MaxLength(40)
   @IsValidPhone()
   customerPhone!: string;
 
+  @ApiPropertyOptional({ type: String, format: 'email', maxLength: 191 })
   @NormalizeOptionalEmail()
   @IsOptional()
   @IsEmail()
   @MaxLength(191)
   customerEmail?: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 100 })
   @SanitizeText()
   @IsString()
   @Length(2, 100)
   preferredStore!: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 50 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   storeId?: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 200 })
   @SanitizeText()
   @IsString()
   @Length(2, 200)
   subject!: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 2000 })
   @SanitizeText({ multiline: true, emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   notes?: string;
 
+  @ApiPropertyOptional({
+    description: 'Histórico de mensagens do Chat Norti (array de até 100 mensagens ou objeto com messages/ticket).',
+    type: [ChatMessageDto],
+  })
   @IsOptional()
   @Validate(ConversationLogConstraint)
   @Transform(({ value }) => {
@@ -160,6 +178,7 @@ export class CreateCrmLeadDto {
 }
 
 export class GetCrmLeadSessionQueryDto {
+  @ApiPropertyOptional({ type: String, maxLength: 80 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
@@ -168,16 +187,19 @@ export class GetCrmLeadSessionQueryDto {
 }
 
 export class UpdateLeadStageDto {
+  @ApiProperty({ enum: LeadStage, enumName: 'LeadStage' })
   @IsEnum(LeadStage)
   stage!: LeadStage;
 }
 
 export class AddLeadNoteDto {
+  @ApiProperty({ type: String, minLength: 1, maxLength: 2000 })
   @SanitizeText({ multiline: true })
   @IsString()
   @Length(1, 2000)
   content!: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 120 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
@@ -186,34 +208,40 @@ export class AddLeadNoteDto {
 }
 
 export class ListCrmLeadsQueryDto {
+  @ApiPropertyOptional({ enum: LeadStage, enumName: 'LeadStage' })
   @IsOptional()
   @IsEnum(LeadStage)
   stage?: LeadStage;
 
+  @ApiPropertyOptional({ type: String, maxLength: 100 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   storeId?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 120 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(120)
   search?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 40 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(40)
   origin?: string;
 
+  @ApiPropertyOptional({ type: Number, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   page?: number;
 
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

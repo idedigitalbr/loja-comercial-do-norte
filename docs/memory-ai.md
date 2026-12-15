@@ -23,7 +23,17 @@
 - A tabela do Checklist preserva a linha de base pré-deploy (217/381 = 57%), não um percentual atual. Recontar os mesmos 381 requisitos após reconciliar os itens afetados; não afirmar 100%.
 - SMTP de produção permanece desligado; recuperação de senha não deve ser apresentada como disponível até configurar SMTP real. Anonimização de conta segue desligada até validação jurídica/retencional. Dados comerciais oficiais, aprovação legal, acessos Google e homologação comercial dependem do responsável/cliente.
 
-> **Documento canônico de contexto e decisões do projeto** — atualizado em **14/12/2026**.
+## Atualização técnica em andamento — 15/12/2026
+
+- Auditoria de 15/12 recontou as 381 linhas de requisitos A–P: 298 concluídas, 56 parciais, 13 pendentes e 14 bloqueadas (78,2% rigoroso; 85,6% ponderado). Os itens da seção histórica Etapas 01–05 repetem requisitos e não entram no denominador. Quatro estados foram reconciliados nos subtotais das áreas F e H.
+- Lighthouse mobile em produção não está estável na meta: em 15/12, três medições tiveram Performance 64–68, LCP 2,0–2,3 s, TBT 1.460–1.980 ms, SEO 100, acessibilidade 94 e CLS 0,003. Em 14/12, cache frio teve LCP 3,4 s; cache aquecido, 2,1 s. PSI/CrUX retornou 429 e INP de campo não foi medido. Código local separa widgets globais e remove competição de prioridade no segundo hero; não afirmar ganho de score até CI/deploy e medição comparável.
+- OpenAPI 3.0 foi gerada com 131 paths e 74 schemas; UI e JSON são restritos à sessão administrativa com `settings.manage`, rotas públicas retornam 404. Geração, typecheck, lint e testes focados passaram localmente. A referência só conta como publicada após CI/deploy.
+- Corrigido localmente o formulário administrativo de papéis para enviar `roles: string[]` aceito pela API; teste de regressão passou. `QuoteStatusDto.reason` também recebeu sanitização e teste. Essas alterações contam como concluídas apenas depois da publicação.
+- CI inclui `pnpm audit --prod`; Playwright isolado inclui SEO/performance e acessibilidade/mobile. Auditoria de produção confirmou rotas públicas/API saudáveis e TLS válido até 09/02/2027. Isso não fornece métricas internas da VPS.
+- Backup foi ampliado localmente para arquivar configuração operacional protegida sem segredos, registrar tipo e checksums; retenção GFS permanece exclusivamente dry-run, sem comando de expurgo. Monitoramento acrescenta medições read-only de capacidade, contêineres, TLS e 5xx. O deploy atual não sincroniza estes scripts ao diretório operacional e o sudoers restringe execução; é necessária sincronização inicial autorizada. Não foram alterados dados/serviços da VPS.
+- Último estado de produção conhecido continua no commit `f2c8392`. OpenAPI, UI de papéis e mudanças de performance/operação estão locais até concluir o fluxo CI/deploy desta atualização.
+
+> **Documento canônico de contexto e decisões do projeto** — atualizado em **15/12/2026**.
 > Leitura obrigatória para qualquer agente de IA ou desenvolvedor antes de planejar, implementar ou revisar alterações.
 > Repositório: `https://github.com/idedigitalbr/loja-comercial-do-norte`.
 > Complemento operacional: [`roadmap.md`](./roadmap.md). **Nesta pasta existem somente estes dois arquivos `.md`** (os únicos complementos ficam em `security/`).

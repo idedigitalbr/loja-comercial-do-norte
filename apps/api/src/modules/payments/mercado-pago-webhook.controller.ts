@@ -1,6 +1,8 @@
 import { BadRequestException, Body, Controller, Headers, Inject, Param, Post, Query, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { ApiBody, ApiCreatedResponse, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { ApiErrorResponseDto, ApiFeatureGated, ApiValidationError } from '../docs/openapi.dto';
 import { PaymentSettingsService } from '../settings/payment-settings.service';
 import { PaymentsService } from './payments.service';
 import { FeatureGuard, RequireFeature } from '../../common/features/feature-flags';
@@ -32,6 +34,8 @@ function signatureParts(signature: string): { timestamp?: string; hash?: string 
   }, {});
 }
 
+@ApiTags('Feature-Gated — Webhooks (Desabilitado na Fase 1)')
+@ApiFeatureGated('FEATURE_PAYMENTS')
 @UseGuards(FeatureGuard)
 @RequireFeature('PAYMENTS')
 @Controller('webhooks/mercado-pago')
@@ -42,6 +46,14 @@ export class MercadoPagoWebhookController {
   ) {}
 
   @Post()
+  @ApiQuery({ name: 'data.id', required: false, type: String })
+  @ApiHeader({ name: 'x-signature', required: true, description: 'Assinatura HMAC-SHA256 do Mercado Pago (ts=...,v1=...).' })
+  @ApiHeader({ name: 'x-request-id', required: false })
+  @ApiBody({ schema: { type: 'object', additionalProperties: true } })
+  @ApiOperation({ summary: 'Webhook Mercado Pago (requer FEATURE_PAYMENTS=true)' })
+  @ApiCreatedResponse({ description: 'Evento processado.' })
+  @ApiUnauthorizedResponse({ type: ApiErrorResponseDto, description: 'Assinatura inválida (INVALID_WEBHOOK).' })
+  @ApiValidationError()
   async receive(
     @Query('data.id') queryDataId: string | undefined,
     @Headers('x-signature') signature: string,
@@ -59,6 +71,14 @@ export class MercadoPagoWebhookController {
   }
 
   @Post(':paymentId')
+  @ApiParam({ name: 'paymentId', type: String })
+  @ApiHeader({ name: 'x-signature', required: true })
+  @ApiHeader({ name: 'x-request-id', required: false })
+  @ApiBody({ schema: { type: 'object', properties: { eventId: { type: 'string' }, status: { type: 'string', enum: ['approved', 'pending', 'rejected'] } } } })
+  @ApiOperation({ summary: 'Webhook legado Mercado Pago por paymentId (requer FEATURE_PAYMENTS=true)' })
+  @ApiCreatedResponse({ description: 'Evento legado processado.' })
+  @ApiUnauthorizedResponse({ type: ApiErrorResponseDto, description: 'Assinatura inválida (INVALID_WEBHOOK).' })
+  @ApiValidationError()
   async receiveLegacy(
     @Param('paymentId') paymentId: string,
     @Headers('x-signature') signature: string,

@@ -57,6 +57,9 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Auditar dependencias de producao
+        run: pnpm audit --prod
+
       - name: Gerar cliente Prisma
         run: pnpm db:generate
 

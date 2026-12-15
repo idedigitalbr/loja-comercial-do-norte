@@ -8,13 +8,15 @@
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node ../../scripts/dev/run-api-e2e.mjs --unit",
-    "test:e2e": "node ../../scripts/dev/run-api-e2e.mjs"
+    "test:e2e": "node ../../scripts/dev/run-api-e2e.mjs",
+    "openapi:generate": "pnpm build && node dist/modules/docs/generate-openapi.js"
   },
   "dependencies": {
     "@commerce/contracts": "workspace:*",
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
+    "@nestjs/swagger": "^11.4.8",
     "@prisma/client": "^6.16.0",
     "@types/multer": "^2.2.0",
     "argon2": "^0.45.2",
@@ -31,6 +33,7 @@
     "rxjs": "^7.8.2",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -40,6 +43,7 @@
     "@types/node": "^24.3.1",
     "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
     "eslint": "^9.35.0",
     "prisma": "^6.16.0",
     "supertest": "^7.2.2",

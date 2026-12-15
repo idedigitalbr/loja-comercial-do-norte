@@ -138,7 +138,7 @@ EOF
 fi
 
 echo "Running mandatory pre-deploy backup before deploying ${SHORT_SHA}..."
-./ops/backup.sh
+BACKUP_TYPE=pre-deploy ./ops/backup.sh
 
 checkout_source "$TARGET_SHA"
 

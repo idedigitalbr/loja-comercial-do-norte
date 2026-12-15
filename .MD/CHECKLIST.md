@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `1d53690` está na `main`, CI e deploy passaram; código funcional permanece na release `fa75af2` e o último ajuste de teste/documentação foi publicado sem rebuild de serviços.
+**Estado da `main` / Produção:** `f2c8392` está na `main`, CI e deploy passaram; as alterações OpenAPI desta missão ainda estão locais e aguardam CI/deploy.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 14/12/2026, validação SEO frio/aquecido, referência de logo corrigida no Admin, inventário comercial e recontagem dos 381 requisitos.
+**Última atualização:** 15/12/2026, nova medição Lighthouse, auditoria das 381 linhas, OpenAPI local e CI atualizado; publicação das alterações desta missão ainda pendente.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -34,7 +34,7 @@
 
 ## Resumo executivo e percentual real de conclusão
 
-### Atualização de execução — 14/12/2026
+### Atualização de execução — 14/12/2026 (histórico)
 
 - Integrados na `main` local, sem conflitos, os seis pacotes entregues: `86b6884` (DB/CRM), `bcf68d9` (API/LGPD), `0ae11ab` (segurança), `cbce3f8` (Storefront/Admin), `7c70b0f` (SEO/performance) e `eb66d9d` (QA). A base `627bc5a` já continha a primeira tranche SEO/Caddy; o trabalho original `f471e4a` já era ancestral dessa base.
 - Validação da integração: `pnpm typecheck`, `pnpm lint` e CI completos passaram; Admin **19 arquivos / 60 testes**, Storefront **71 arquivos / 351 testes**. A execução local de `pnpm test` foi bloqueada pelo PostgreSQL local ausente, mas o CI passou com PostgreSQL efêmero, migration, testes, backup/restore, E2E e build. Um primeiro deploy falhou antes de conectar por timeout SSH; a tentativa oficial seguinte concluiu com sucesso (runs `49371373331` e `49371663273`).
@@ -45,10 +45,18 @@
 - Follow-up de LCP publicado em `d150a50`: Lighthouse mobile em produção (14/12/2026 19:44 UTC) registrou Performance **91**, SEO **100**, LCP **2,0 s**, FCP **2,0 s**, TBT **300 ms** e CLS **0,003**. Uma medição de laboratório atingiu as metas de Performance ≥90 e LCP ≤2,5 s; PSI/CrUX segue sem dado de campo (HTTP 429, quota zero), então isso não é garantia de desempenho real para todos os usuários.
 - Responsividade do Admin corrigida no commit `d53b93d`: em 360 px a tela de produtos mantém o documento em 345 px e a tabela grande rola dentro da área própria (908 px), sem alargar a página.
 - Correção final `fa75af2`: lista de posts passou a respeitar o limite de 50 itens aceito pela API; CI e deploy passaram e a página autenticada de posts carregou os quatro registros em produção, sem erro de rede observado.
-- Recontagem dos mesmos **381 requisitos** do escopo vigente: **294 concluídos, 60 parciais, 13 pendentes e 14 bloqueados**, sem itens em andamento. Percentual estrito: **77,2%** (`294/381`); percentual técnico ponderado: **85,0%** (`(294 + 60×0,5)/381`). Publicação e validação são evidências transversais dos itens concluídos, não categorias adicionais somáveis. O aceite formal do cliente segue pendente; esse percentual não representa homologação comercial.
+- Recontagem inicial desta atualização: 294 concluídos e 60 parciais. Auditoria posterior das linhas A–P encontrou 4 estados desatualizados no resumo; a contagem atual corrigida está na seção “Contagem consolidada”.
 - Inventário comercial e pendências do cliente listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Nenhum contato externo foi enviado.
 - Logo administrativo corrigido pela tela de Configurações com o arquivo oficial `apps/storefront/public/logo-comercial-do-norte.png`: a nova mídia `/storage/uploads/cd9447bc-30ae-4248-92f1-e037d45fe9b0/960.webp` retorna HTTP 200 (`image/webp`). Os arquivos estáticos `/favicon.ico` e `/favicon.png` também retornam 200; `faviconPath` administrativo continua nulo e não controla esses favicons estáticos.
-- Validação Lighthouse 13.8.0 mais recente, mesma máquina/preset mobile: cache frio Performance 80 / LCP 3,4 s / FCP 2,0 s / TBT 390 ms / CLS 0,003; aquecido Performance 90 / LCP 2,1 s / FCP 2,1 s / TBT 300 ms / CLS 0,003. PSI/CrUX segue sem dados e INP não foi medido.
+- Validação Lighthouse 13.8.0 de 15/12/2026, mesma máquina/preset mobile, conforme medição focada do SEO Specialist: frio 1/2 Performance 66/68, LCP 2,0 s, TBT 1.760/1.460 ms; aquecido Performance 64, LCP 2,3 s, TBT 1.980 ms; SEO 100, acessibilidade 94 e CLS 0,003 nas três execuções. Amostra de laboratório instável, sem meta ≥90 de Performance; PSI/CrUX retornou 429 por quota anônima e INP de campo não foi medido. O principal risco observado é trabalho de JavaScript na thread principal.
+
+### Atualização de execução — 15/12/2026
+
+- Produção permanece na release `f2c8392` (CI `49416945965` e deploy `49417766728`, ambos verdes). Smoke somente leitura nesta missão: Home, loja, categoria, marca, Admin, health, robots e sitemap `200`; catálogo com `limit=1` `200`; `/api/v1/auth/me` e `/api/v1/admin/catalog/products` anônimos `401`. Um primeiro teste usou `pageSize` no endpoint de listagem sem suporte e recebeu `400`; a chamada correta `?limit=1` passou.
+- Validação OpenAPI: Dev Back implementou em `main` local, sem publicação, especificação OpenAPI 3.0 com 131 paths e 74 schemas; rotas administrativas exigem sessão e `settings.manage`, documentação pública retorna 404. 9 testes focados, typecheck, lint, build e geração de JSON passaram segundo a evidência do agente. A implementação ainda aguarda revisão final, CI e deploy.
+- Auditoria de segurança: `pnpm audit --prod` executado localmente sem vulnerabilidades conhecidas. O CI foi atualizado localmente para executar a auditoria de dependências e incluir a suíte E2E de SEO no Playwright isolado; ainda sem CI após esta alteração.
+- A contagem atual das 381 linhas A–P é 298 concluídos, 56 parciais, 13 pendentes e 14 bloqueados: 78,2% rigoroso e 85,6% ponderado. “Validado” corresponde a 298 itens concluídos; o checklist não tem atributo individual de publicação e não permite separar um subtotal de publicados sem classificação manual. Não há homologação comercial formal.
+- Pendências que seguem dependentes de validação/aprovação/acesso ou contratacão: auditoria de a11y formal (score Lighthouse 94), aceite comercial, conteúdo/dados de catálogo/unidades, jurídico/LGPD, SMTP e contas Google; PSI/CrUX (429), medições da VPS (sem acesso SSH direto), serviços externos de alerta/backup e acesso/quota correspondentes.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
 
@@ -118,9 +126,9 @@ Os dados de banners/posts/eventos/unidades são dados atuais de configuração o
 
 ### Contagem consolidada das 16 áreas (A até P)
 
-Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1 e 3 adiados, o denominador permanece **381 requisitos do escopo vigente**. Reavaliação item a item após os commits `86b6884`–`eb66d9d`, `d150a50`, `d53b93d`, `fa75af2` e `1d53690`, incluindo os E2E mobile e a documentação final: **294 concluídos**, **60 parciais**, **13 pendentes** e **14 bloqueados**; nenhuma categoria está em andamento. A baseline anterior de `217/381 = 57,0%` é histórica.
+Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1 e 3 adiados, o denominador permanece **381 requisitos do escopo vigente**. A contagem real das linhas nas áreas A–P, corrigida após auditoria de 15/12/2026, é: **298 concluídos**, **56 parciais**, **13 pendentes** e **14 bloqueados**; nenhuma categoria está em andamento. A diferença de quatro itens em relação ao resumo anterior vinha de subtotais desatualizados nas áreas F e H. A baseline anterior de `217/381 = 57,0%` é histórica.
 
-`Publicado` e `validado` são atributos transversais, não estados adicionais. Os **294 requisitos `[✅]`** têm evidência de CI e/ou produção e estão publicados quando a natureza do item se aplica. Parte dos 60 parciais também está publicada, mas permanece parcial por depender de aprovação/dados, estabilidade em cache frio, cobertura mobile/a11y completa ou configuração operacional; não somar esse subconjunto como concluído.
+`Publicado` e `validado` são atributos transversais, não estados adicionais. Os **298 requisitos `[✅]`** têm evidência compatível com a natureza do item e estão publicados quando se aplica. A contagem de publicação não é um campo separado por requisito; por isso ela não pode ser somada nem isolada com precisão neste checklist. Parte dos 56 parciais também está publicada, mas permanece parcial por depender de aprovação/dados, estabilidade em cache frio, cobertura mobile/a11y completa ou configuração operacional.
 
 | Área | No escopo | Concluído (`✅`) | Em andamento (`▶️`) | Parcial / Aguardando (`🟡`) | Pendente (`❌`) | Bloqueado (`🔒`) | Percentual (`✅/escopo`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -129,9 +137,9 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 | C. GitHub e CI/CD | 20 | 20 | 0 | 0 | 0 | 0 | 100,0% |
 | D. Banco de Dados | 15 | 14 | 0 | 1 | 0 | 0 | 93,3% |
 | E. Backend e API | 25 | 21 | 0 | 4 | 0 | 0 | 84,0% |
-| F. Storefront — Loja Pública | 33 | 24 | 0 | 9 | 0 | 0 | 72,7% |
+| F. Storefront — Loja Pública | 33 | 26 | 0 | 7 | 0 | 0 | 78,8% |
 | G. Painel Administrativo | 26 | 22 | 0 | 4 | 0 | 0 | 84,6% |
-| H. Segurança e Sanitização | 54 | 50 | 0 | 4 | 0 | 0 | 92,6% |
+| H. Segurança e Sanitização | 54 | 52 | 0 | 2 | 0 | 0 | 96,3% |
 | I. SEO Técnico | 35 | 30 | 0 | 4 | 0 | 1 | 85,7% |
 | J. Google Ranking e Presença Digital | 14 | 1 | 0 | 5 | 0 | 8 | 7,1% |
 | K. Performance e Otimização de Imagens | 34 | 26 | 0 | 7 | 1 | 0 | 76,5% |
@@ -140,14 +148,14 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 | N. QA e Homologação | 27 | 19 | 0 | 7 | 1 | 0 | 70,4% |
 | O. LGPD e Privacidade | 12 | 4 | 0 | 4 | 0 | 4 | 33,3% |
 | P. Documentação e Continuidade | 20 | 19 | 0 | 1 | 0 | 0 | 95,0% |
-| **TOTAL ATUAL NO ESCOPO** | **381** | **294** | **0** | **60** | **13** | **14** | **77,2% rigoroso** |
+| **TOTAL ATUAL NO ESCOPO** | **381** | **298** | **0** | **56** | **13** | **14** | **78,2% rigoroso** |
 
 ### Os 4 percentuais globais e método de cálculo
 
-1. **Percentual técnico ponderado:** **85,0%** (`(294 + 60 × 0,5) ÷ 381`). O peso parcial é indicador de progresso, não substitui critérios de aceite.
-2. **Percentual geral rigoroso:** **77,2%** (`294 ÷ 381`, somente `[✅]`).
-3. **Itens concluídos e validados:** **294**. Publicação é uma propriedade aplicável a parte dos requisitos, não uma classe mutuamente exclusiva; por isso o Checklist não soma um número separado de “publicados”. O código da Fase 1 está integrado e publicado, e os requisitos `[✅]` têm evidência de validação compatível com sua natureza. **Homologação comercial formal:** ainda não recebida.
-4. **Percentual técnico excluindo bloqueios externos:** **80,1% rigoroso** (`294 ÷ (381 − 14)`) ou **88,3% ponderado** (`(294 + 30) ÷ 367`). O percentual geral continua usando os 381 itens, sem remover bloqueios humanos.
+1. **Percentual técnico ponderado:** **85,6%** (`(298 + 56 × 0,5) ÷ 381`). O peso parcial é indicador de progresso, não substitui critérios de aceite.
+2. **Percentual geral rigoroso:** **78,2%** (`298 ÷ 381`, somente `[✅]`).
+3. **Itens concluídos e validados:** **298**. A publicação de itens aplicáveis está incluída no status `[✅]`, mas não há campo independente para calcular um subtotal separado de publicados. **Homologação comercial formal:** ainda não recebida.
+4. **Percentual técnico excluindo bloqueios externos:** **81,2% rigoroso** (`298 ÷ (381 − 14)`) ou **88,8% ponderado** (`(298 + 28) ÷ 367`). O percentual geral continua usando os 381 itens, sem remover bloqueios humanos.
 
 ---
 
@@ -263,7 +271,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [🟡] Performance (N+1 do CRM eliminado e índices aplicados; teste de carga com API/PostgreSQL completo ainda não foi executado).
 - [✅] Integração com o banco (Prisma 6 + PostgreSQL 18 validado em produção).
 
-### F. STOREFRONT — LOJA PÚBLICA (24 ✅ · 9 🟡 — 72,7%)
+### F. STOREFRONT — LOJA PÚBLICA (26 ✅ · 7 🟡 — 78,8%)
 
 - [✅] Home renderizando com HTTP 200 e 16 seções canônicas (S16 Instagram removida do escopo e S17 com avaliações reais do Google Maps).
 - [✅] Cabeçalho publicado e validado após ajuste recente `0188a32` (remoção do botão de orçamento no topo direito e centralização da barra vermelha).
@@ -316,7 +324,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [✅] CRM (`CRMPage` unificada com Kanban, Lista, filtros, drag-and-drop, chat e cotações).
 - [✅] Gestão de cotações (integrada ao CRM com rotas `/admin/cotacoes` redirecionadas).
 - [✅] Gestão de usuários administradores (listagem, criação, edição e status com proteção do último ADMIN ativo).
-- [🟡] Permissões (RBAC e 10 permissões funcionam no backend, sem interface administrativa de gestão de papéis).
+- [🟡] Permissões (a interface administrativa de papéis está implementada; a integração corrigida para enviar `roles` está em validação local e ainda não publicada).
 - [🟡] Notificações (templates HTML/texto configuráveis e sanitizados em `SettingsPage`, mas envio SMTP real em produção não homologado).
 - [✅] Configurações gerais (`SettingsPage` persistindo dados do site e integrações).
 - [✅] Relatórios existentes (`ReportsPage` com filtros e exportação endurecida em `ca88aaf`).
@@ -328,7 +336,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [🟡] Fluxos de edição (tabelas e modal principais ajustados para 360px; testes em aparelhos físicos não realizados).
 - [✅] Consistência com a loja pública (ambos consomem o mesmo banco e `SiteConfiguration`).
 
-### H. SEGURANÇA E SANITIZAÇÃO (50 ✅ · 4 🟡 — 92,6%)
+### H. SEGURANÇA E SANITIZAÇÃO (52 ✅ · 2 🟡 — 96,3%)
 
 #### Controles gerais
 
@@ -700,7 +708,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [➖] S16 — Instagram / Seção de conteúdo da rede social *(removida do escopo a pedido do cliente em 10/11/2026)*
 - [✅] S17 — Avaliações e depoimentos reais dos clientes *(5 avaliações reais Google Maps nota 4.3 integradas em 10/11/2026; validar manutenção final com cliente)*
 - [✅] S18 — Localização / Mapa e apresentação das unidades
-- [✅] S19 — Footer / Contatos, links e redes sociais *(pendente ajuste do link "Termos & Privacidade")*
+- [✅] S19 — Footer / Contatos, links e redes sociais *(links para `/termos` e `/privacidade` corrigidos e publicados; textos oficiais aguardam aprovação jurídica)*
 - [✅] S20 — Nort / Chat flutuante de atendimento *(endurecido com token HMAC em `2f58653`)*
 
 #### 2.2 — Página de Login
@@ -721,7 +729,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 **PG 02 — Configurações Administrativas**
 - [✅] S1 — Estrutura das configurações
 - [✅] S2 — Gerenciamento de dados e conteúdos
-- [🟡] S3 — Editor visual da vitrine *(funcional, mas botão no Admin publicado aponta para fallback localhost sem `VITE_STOREFRONT_URL`)*
+- [✅] S3 — Editor visual da vitrine *(botão do Admin aponta para a URL de produção via `VITE_STOREFRONT_URL`; links internos validados)*
 - [❌] S4 — Validação, ajustes e testes finais
 
 #### 2.4 — Funcionalidades principais
@@ -768,7 +776,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [❌] Refinamento final das páginas e seções conforme os layouts aprovados
 - [❌] Revisão dos tamanhos, espaçamentos e alinhamentos
 - [❌] Revisão de botões, menus e animações
-- [❌] Ajustes finais para computador, tablet e celular (inclui tabelas Admin + modal chat 360px)
+- [✅] Ajustes finais responsivos para computador, tablet e celular, incluindo tabela Admin e modal do chat testados em 360 px; aparelhos físicos seguem pendentes em QA.
 - [❌] Revisão de acessibilidade e facilidade de navegação
 
 #### 4.2 — Conteúdo e informações oficiais

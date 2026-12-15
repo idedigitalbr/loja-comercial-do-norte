@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Equals, IsBoolean, IsOptional, IsString, Length, Matches, MaxLength, MinLength, registerDecorator, ValidateIf, ValidationOptions } from 'class-validator';
 import { IsValidPhone, SanitizeText } from '../../common/security/input-sanitization';
 
@@ -56,16 +57,19 @@ export function IsValidCpfCnpj(validationOptions?: ValidationOptions) {
 }
 
 export class UpdateProfileDto {
+  @ApiProperty({ type: String, minLength: 2, maxLength: 100 })
   @SanitizeText()
   @IsString()
   @Length(2, 100)
   firstName!: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 100 })
   @SanitizeText()
   @IsString()
   @Length(2, 100)
   lastName!: string;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 30, description: 'Telefone brasileiro válido (DDD + número).' })
   @SanitizeText()
   @IsOptional()
   @IsString()
@@ -73,6 +77,7 @@ export class UpdateProfileDto {
   @IsValidPhone()
   phone?: string | null;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 30, description: 'CPF (11 dígitos) ou CNPJ (14 dígitos) válido.' })
   @SanitizeText()
   @ValidateIf((_, value) => value !== undefined && value !== null && String(value).trim() !== '')
   @IsString()
@@ -82,22 +87,27 @@ export class UpdateProfileDto {
 }
 
 export class UpdateConsentDto {
+  @ApiProperty({ type: Boolean })
   @IsBoolean()
   essential!: boolean;
 
+  @ApiProperty({ type: Boolean })
   @IsBoolean()
   analytics!: boolean;
 
+  @ApiPropertyOptional({ type: Boolean })
   @IsOptional()
   @IsBoolean()
   marketing?: boolean;
 
+  @ApiPropertyOptional({ type: String, maxLength: 40 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
   @MaxLength(40)
   version?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 64 })
   @SanitizeText({ emptyToUndefined: true })
   @IsOptional()
   @IsString()
@@ -106,11 +116,13 @@ export class UpdateConsentDto {
 }
 
 export class AnonymizeAccountDto {
+  @ApiProperty({ type: String, minLength: 8, maxLength: 255, format: 'password' })
   @IsString()
   @MinLength(8)
   @MaxLength(255)
   currentPassword!: string;
 
+  @ApiProperty({ type: String, enum: ['EXCLUIR MINHA CONTA'] })
   @SanitizeText()
   @IsString()
   @Equals('EXCLUIR MINHA CONTA')
@@ -118,89 +130,108 @@ export class AnonymizeAccountDto {
 }
 
 export class CreateAddressDto {
+  @ApiProperty({ type: String, minLength: 2, maxLength: 80, example: 'Matriz' })
   @IsString()
   @Length(2, 80)
   label!: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 160 })
   @IsString()
   @Length(2, 160)
   recipientName!: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 180 })
   @IsString()
   @Length(2, 180)
   street!: string;
 
+  @ApiProperty({ type: String, minLength: 1, maxLength: 20 })
   @IsString()
   @Length(1, 20)
   number!: string;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120 })
   @IsOptional()
   @IsString()
   @MaxLength(120)
   complement?: string | null;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 120 })
   @IsString()
   @Length(2, 120)
   district!: string;
 
+  @ApiProperty({ type: String, minLength: 2, maxLength: 120 })
   @IsString()
   @Length(2, 120)
   city!: string;
 
+  @ApiProperty({ type: String, pattern: '^[A-Za-z]{2}$', example: 'PA' })
   @IsString()
   @Matches(/^[A-Za-z]{2}$/)
   state!: string;
 
+  @ApiProperty({ type: String, pattern: '^\\d{5}-?\\d{3}$', example: '66080-650' })
   @IsString()
   @Matches(/^\d{5}-?\d{3}$/)
   postalCode!: string;
 
+  @ApiPropertyOptional({ type: Boolean })
   @IsOptional()
   @IsBoolean()
   isDefault?: boolean;
 }
 
 export class UpdateAddressDto {
+  @ApiPropertyOptional({ type: String, minLength: 2, maxLength: 80 })
   @IsOptional()
   @IsString()
   @Length(2, 80)
   label?: string;
 
+  @ApiPropertyOptional({ type: String, minLength: 2, maxLength: 160 })
   @IsOptional()
   @IsString()
   @Length(2, 160)
   recipientName?: string;
 
+  @ApiPropertyOptional({ type: String, minLength: 2, maxLength: 180 })
   @IsOptional()
   @IsString()
   @Length(2, 180)
   street?: string;
 
+  @ApiPropertyOptional({ type: String, minLength: 1, maxLength: 20 })
   @IsOptional()
   @IsString()
   @Length(1, 20)
   number?: string;
 
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 120 })
   @IsOptional()
   @IsString()
   @MaxLength(120)
   complement?: string | null;
 
+  @ApiPropertyOptional({ type: String, minLength: 2, maxLength: 120 })
   @IsOptional()
   @IsString()
   @Length(2, 120)
   district?: string;
 
+  @ApiPropertyOptional({ type: String, minLength: 2, maxLength: 120 })
   @IsOptional()
   @IsString()
   @Length(2, 120)
   city?: string;
 
+  @ApiPropertyOptional({ type: String, pattern: '^[A-Za-z]{2}$' })
   @IsOptional()
   @IsString()
   @Matches(/^[A-Za-z]{2}$/)
   state?: string;
 
+  @ApiPropertyOptional({ type: String, pattern: '^\\d{5}-?\\d{3}$' })
   @IsOptional()
   @IsString()
   @Matches(/^\d{5}-?\d{3}$/)
@@ -208,17 +239,20 @@ export class UpdateAddressDto {
 }
 
 export class AddFavoriteDto {
+  @ApiProperty({ type: String, minLength: 2, maxLength: 191 })
   @IsString()
   @Length(2, 191)
   productId!: string;
 }
 
 export class ChangePasswordDto {
+  @ApiProperty({ type: String, minLength: 8, maxLength: 255, format: 'password' })
   @IsString()
   @MinLength(8)
   @MaxLength(255)
   currentPassword!: string;
 
+  @ApiProperty({ type: String, minLength: 8, maxLength: 255, format: 'password' })
   @IsString()
   @MinLength(8)
   @MaxLength(255)
@@ -226,16 +260,19 @@ export class ChangePasswordDto {
 }
 
 export class AccountOrdersQueryDto {
+  @ApiPropertyOptional({ type: String, maxLength: 16 })
   @IsOptional()
   @IsString()
   @MaxLength(16)
   page?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 16 })
   @IsOptional()
   @IsString()
   @MaxLength(16)
   pageSize?: string;
 
+  @ApiPropertyOptional({ type: String, maxLength: 40 })
   @IsOptional()
   @IsString()
   @MaxLength(40)
