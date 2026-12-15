@@ -477,7 +477,7 @@ export function SegmentsCarouselWidget({
                             <SegmentIcon type={slide.item.iconType} />
                           </div>
                           <div>
-                            <span className="block text-[11px] font-medium text-slate-400">
+                            <span className="block text-[11px] font-medium text-slate-600">
                               {slide.item.prefix}
                             </span>
                             <h3 className="text-xl font-bold leading-tight tracking-tight text-[#002868] transition group-hover:text-[#004CB1]">

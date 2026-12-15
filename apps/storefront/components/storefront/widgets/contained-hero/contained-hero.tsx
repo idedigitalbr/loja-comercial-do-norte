@@ -176,15 +176,20 @@ export function ContainedHeroWidget({
               return (
                 <button
                   aria-label={`Ir para o slide ${index + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${
+                  className={`flex min-h-6 min-w-6 items-center justify-center rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${
                     isActive
-                      ? "w-6 bg-[#E2091E] shadow-md"
-                      : "w-2 bg-white/50 hover:bg-white/80"
+                      ? "bg-[#E2091E] shadow-md"
+                      : "bg-white/20 hover:bg-white/30"
                   }`}
                   key={slide.id}
                   onClick={() => setCurrentIndex(index)}
                   type="button"
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 rounded-full ${isActive ? "w-3 bg-white" : "w-2 bg-white/70"}`}
+                  />
+                </button>
               );
             })}
           </div>

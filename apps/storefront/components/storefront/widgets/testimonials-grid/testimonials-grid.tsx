@@ -44,7 +44,7 @@ export function TestimonialCard({
             <p className="truncate text-xs font-bold text-slate-900">
               {item.authorName}
             </p>
-            <p className="truncate text-[10px] text-slate-400">
+            <p className="truncate text-[10px] text-slate-600">
               {item.authorHandle}
             </p>
           </div>
@@ -57,7 +57,7 @@ export function TestimonialCard({
               <Star className="size-3 fill-amber-400 text-amber-400" key={i} />
             ))}
           </div>
-          <span className="text-[10px] text-slate-400">
+          <span className="text-[10px] text-slate-600">
             {item.timeAgo || '1 mês atrás'}
           </span>
         </div>
@@ -282,7 +282,7 @@ export function TestimonialsGridWidget({
     <section aria-label={title} className="cn-container py-6 sm:py-8" data-widget-id={widgetId}>
       {/* Header Centralizado */}
       <div className="mb-6 text-center">
-        <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#E2091E]">
+        <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#C40819]">
           {eyebrow}
         </p>
         <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
