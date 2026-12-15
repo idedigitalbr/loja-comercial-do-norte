@@ -606,7 +606,7 @@ export function ProductCarouselWidget({
                     <button
                       aria-expanded={campaignMenuOpen}
                       aria-haspopup="listbox"
-                      aria-label="Selecionar campanha promocional"
+                      aria-label={`${banner.tag} — selecionar campanha promocional`}
                       className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#004CB1]/40 hover:bg-[#004CB1]/5 hover:text-[#004CB1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#004CB1]/30 cursor-pointer"
                       onClick={() => setCampaignMenuOpen((prev) => !prev)}
                       type="button"

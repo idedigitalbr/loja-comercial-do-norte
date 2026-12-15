@@ -60,7 +60,7 @@ export function DeferredGlobalWidgets({ whatsapp, phone }: DeferredGlobalWidgets
       if (!cancelled) setReady(true);
     };
 
-    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart'];
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
     for (const evt of events) {
       window.addEventListener(evt, activate, { once: true, passive: true });
     }
@@ -74,9 +74,9 @@ export function DeferredGlobalWidgets({ whatsapp, phone }: DeferredGlobalWidgets
     let timerId: ReturnType<typeof setTimeout> | undefined;
 
     if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(activate, { timeout: 1500 });
+      idleId = win.requestIdleCallback(activate, { timeout: 4000 });
     } else {
-      timerId = setTimeout(activate, 1200);
+      timerId = setTimeout(activate, 4000);
     }
 
     return () => {

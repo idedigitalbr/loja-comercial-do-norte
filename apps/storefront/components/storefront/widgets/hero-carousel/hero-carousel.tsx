@@ -174,21 +174,26 @@ export function HeroCarouselWidget({
 
         {/* Pontos de Paginação com Pílula Ativa */}
         {showDots && slides.length > 1 ? (
-          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-xs sm:bottom-6">
+          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/40 px-2 py-0.5 backdrop-blur-xs sm:bottom-5">
             {slides.map((slide, index) => {
               const isActive = index === currentIndex;
               return (
                 <button
                   aria-label={`Ir para o slide ${index + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 focus:outline-none cursor-pointer ${
-                    isActive
-                      ? "w-6 bg-[#E2091E] shadow-md"
-                      : "w-2 bg-white/50 hover:bg-white/80"
-                  }`}
+                  className="flex min-h-6 min-w-6 items-center justify-center rounded-full px-0.5 focus:outline-none cursor-pointer"
                   key={slide.id}
                   onClick={() => setCurrentIndex(index)}
                   type="button"
-                />
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      isActive
+                        ? "w-6 bg-[#E2091E] shadow-md"
+                        : "w-2 bg-white/50 hover:bg-white/80"
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>

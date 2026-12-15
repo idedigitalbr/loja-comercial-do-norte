@@ -4,9 +4,9 @@
 **Cliente:** Comercial do Norte (distribuidora de plásticos, descartáveis, embalagens e mercearia)
 **Repositório:** [loja-comercial-do-norte](https://github.com/idedigitalbr/loja-comercial-do-norte)
 **Escopo vigente (Fase 1):** Catálogo digital + solicitação de cotações online (sem cobrança ou cálculo comercial de frete)
-**Estado da `main` / Produção:** `f2c8392` está na `main`, CI e deploy passaram; as alterações OpenAPI desta missão ainda estão locais e aguardam CI/deploy.
+**Estado da `main` / Produção:** `6002e46` está na `main` e em produção; CI (run `49549086534`) e deploy (run `49550135569`) passaram.
 **Pacotes integrados localmente:** SEO/performance, banco/CRM, backend/LGPD, segurança/cotações, Storefront/Admin e QA. Os commits originais estão registrados no histórico abaixo e os worktrees de origem foram preservados.
-**Última atualização:** 15/12/2026, nova medição Lighthouse, auditoria das 381 linhas, OpenAPI local e CI atualizado; publicação das alterações desta missão ainda pendente.
+**Última atualização:** 15/12/2026, publicação da OpenAPI, correção de papéis e sanitização, auditoria de 381 linhas e smoke pós-deploy.
 
 > **Regra Permanente de Manutenção:** Este arquivo (`.MD/CHECKLIST.md`) é o **único checklist oficial e permanente do projeto**. Nenhuma frente deve criar checklists concorrentes. Sempre que um agente concluir uma tarefa ou ocorrer publicação relevante, o Orquestrador deve atualizar ou coordenar a atualização deste documento junto com `docs/memory-ai.md` e `docs/roadmap.md`.
 
@@ -48,15 +48,16 @@
 - Recontagem inicial desta atualização: 294 concluídos e 60 parciais. Auditoria posterior das linhas A–P encontrou 4 estados desatualizados no resumo; a contagem atual corrigida está na seção “Contagem consolidada”.
 - Inventário comercial e pendências do cliente listados abaixo. Não publicar produtos nem alterar textos/dados legais, comerciais, lojas ou campanhas sem confirmação do responsável. Nenhum contato externo foi enviado.
 - Logo administrativo corrigido pela tela de Configurações com o arquivo oficial `apps/storefront/public/logo-comercial-do-norte.png`: a nova mídia `/storage/uploads/cd9447bc-30ae-4248-92f1-e037d45fe9b0/960.webp` retorna HTTP 200 (`image/webp`). Os arquivos estáticos `/favicon.ico` e `/favicon.png` também retornam 200; `faviconPath` administrativo continua nulo e não controla esses favicons estáticos.
-- Validação Lighthouse 13.8.0 de 15/12/2026, mesma máquina/preset mobile, conforme medição focada do SEO Specialist: frio 1/2 Performance 66/68, LCP 2,0 s, TBT 1.760/1.460 ms; aquecido Performance 64, LCP 2,3 s, TBT 1.980 ms; SEO 100, acessibilidade 94 e CLS 0,003 nas três execuções. Amostra de laboratório instável, sem meta ≥90 de Performance; PSI/CrUX retornou 429 por quota anônima e INP de campo não foi medido. O principal risco observado é trabalho de JavaScript na thread principal.
+- Lighthouse 13.8.0 pós-deploy `6002e46`, mobile e mesmo preset (15/12): frio às 10:31:50 -03, Performance 66, LCP 2,1 s, TBT 1.720 ms; aquecido às 10:32:37 -03, Performance 69, LCP 2,0 s, TBT 1.320 ms. SEO 100, acessibilidade 94 e CLS 0,003. LCP/CLS/SEO atingem as metas; Performance ≥90 e A11y ≥95 ainda falham. PSI/CrUX retornou 429, INP de campo não medido. Gargalo maior: hidratação JavaScript da Home.
 
 ### Atualização de execução — 15/12/2026
 
-- Produção permanece na release `f2c8392` (CI `49416945965` e deploy `49417766728`, ambos verdes). Smoke somente leitura nesta missão: Home, loja, categoria, marca, Admin, health, robots e sitemap `200`; catálogo com `limit=1` `200`; `/api/v1/auth/me` e `/api/v1/admin/catalog/products` anônimos `401`. Um primeiro teste usou `pageSize` no endpoint de listagem sem suporte e recebeu `400`; a chamada correta `?limit=1` passou.
-- Validação OpenAPI: Dev Back implementou em `main` local, sem publicação, especificação OpenAPI 3.0 com 131 paths e 74 schemas; rotas administrativas exigem sessão e `settings.manage`, documentação pública retorna 404. 9 testes focados, typecheck, lint, build e geração de JSON passaram segundo a evidência do agente. A implementação ainda aguarda revisão final, CI e deploy.
-- Auditoria de segurança: `pnpm audit --prod` executado localmente sem vulnerabilidades conhecidas. O CI foi atualizado localmente para executar a auditoria de dependências e incluir a suíte E2E de SEO no Playwright isolado; ainda sem CI após esta alteração.
-- A contagem atual das 381 linhas A–P é 298 concluídos, 56 parciais, 13 pendentes e 14 bloqueados: 78,2% rigoroso e 85,6% ponderado. “Validado” corresponde a 298 itens concluídos; o checklist não tem atributo individual de publicação e não permite separar um subtotal de publicados sem classificação manual. Não há homologação comercial formal.
-- Pendências que seguem dependentes de validação/aprovação/acesso ou contratacão: auditoria de a11y formal (score Lighthouse 94), aceite comercial, conteúdo/dados de catálogo/unidades, jurídico/LGPD, SMTP e contas Google; PSI/CrUX (429), medições da VPS (sem acesso SSH direto), serviços externos de alerta/backup e acesso/quota correspondentes.
+- Produção foi atualizada para `6002e46` (CI `49549086534` e deploy `49550135569`, ambos verdes). Smoke somente leitura após o deploy: Home, loja, categoria, produto, marca, cotação, Admin, health, catálogo, robots, sitemap, manifest, favicon, logo e mídia WebP `200`; `/api/v1/auth/me`, Admin catálogo e as duas rotas Swagger sem sessão `401`. Testes locais verificaram 404 nas rotas públicas de docs.
+- OpenAPI 3.0 publicada no Admin, com 131 paths e 74 schemas; sessão e `settings.manage` exigidos. Geração do JSON, 9 testes focados, typecheck, lint e build passaram; CI completou testes, backup/restore descartáveis, E2E da API, browser isolado e build.
+- Auditoria de segurança: `pnpm audit --prod` passou sem vulnerabilidades conhecidas e agora faz parte do CI. Playwright isolado inclui SEO/performance e acessibilidade/mobile; 21/21 testes isolados passaram localmente. `AdminUsersPage` usa papéis retornados pela API e envia o DTO `roles`; teste de regressão passou. `QuoteStatusDto.reason` recebeu sanitização e teste.
+- A contagem atual das 381 linhas A–P é 300 concluídos, 54 parciais, 13 pendentes e 14 bloqueados: 78,7% rigoroso e 85,8% ponderado. “Validado” corresponde a 300 itens concluídos; o checklist não registra publicação por linha, então não fornece subtotal publicado independente confiável. Não há homologação comercial formal.
+- O SEO Specialist corrigiu localmente o nome acessível do seletor de campanha, área mínima dos dots do Hero e adiou widgets globais até idle/interação (fallback 4 s). Typecheck, lint, 6 testes focados e build do Storefront passaram; as correções ainda aguardam publicação e nova medição. A11y 94 continua parcial até confirmar melhora publicada.
+- Pendências que seguem dependentes de validação/aprovação/acesso ou contratação: auditoria formal WCAG/leitor de tela, aceite comercial, conteúdo/dados de catálogo/unidades, jurídico/LGPD, SMTP e contas Google; PSI/CrUX (429), métricas internas da VPS, sincronização inicial dos scripts de operação e serviços externos de alerta/backup e acesso/quota correspondentes.
 
 ### Lista simples para confirmação do cliente (não publicar os itens bloqueados)
 
@@ -126,9 +127,9 @@ Os dados de banners/posts/eventos/unidades são dados atuais de configuração o
 
 ### Contagem consolidada das 16 áreas (A até P)
 
-Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1 e 3 adiados, o denominador permanece **381 requisitos do escopo vigente**. A contagem real das linhas nas áreas A–P, corrigida após auditoria de 15/12/2026, é: **298 concluídos**, **56 parciais**, **13 pendentes** e **14 bloqueados**; nenhuma categoria está em andamento. A diferença de quatro itens em relação ao resumo anterior vinha de subtotais desatualizados nas áreas F e H. A baseline anterior de `217/381 = 57,0%` é histórica.
+Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1 e 3 adiados, o denominador permanece **381 requisitos do escopo vigente**. Após publicar OpenAPI e corrigir a interface de permissões, a contagem das linhas A–P é: **300 concluídos**, **54 parciais**, **13 pendentes** e **14 bloqueados**; nenhuma categoria está em andamento. A diferença de quatro itens em relação ao resumo anterior vinha de subtotais desatualizados nas áreas F e H. A baseline anterior de `217/381 = 57,0%` é histórica.
 
-`Publicado` e `validado` são atributos transversais, não estados adicionais. Os **298 requisitos `[✅]`** têm evidência compatível com a natureza do item e estão publicados quando se aplica. A contagem de publicação não é um campo separado por requisito; por isso ela não pode ser somada nem isolada com precisão neste checklist. Parte dos 56 parciais também está publicada, mas permanece parcial por depender de aprovação/dados, estabilidade em cache frio, cobertura mobile/a11y completa ou configuração operacional.
+`Publicado` e `validado` são atributos transversais, não estados adicionais. Os **300 requisitos `[✅]`** têm evidência compatível com a natureza do item e estão publicados quando se aplica. A contagem de publicação não é um campo separado por requisito; por isso não há subtotal publicado confiável para somar ou comparar. Parte dos 54 parciais também está publicada, mas permanece parcial por depender de aprovação/dados, estabilidade em cache frio, cobertura mobile/a11y completa ou configuração operacional.
 
 | Área | No escopo | Concluído (`✅`) | Em andamento (`▶️`) | Parcial / Aguardando (`🟡`) | Pendente (`❌`) | Bloqueado (`🔒`) | Percentual (`✅/escopo`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -138,7 +139,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 | D. Banco de Dados | 15 | 14 | 0 | 1 | 0 | 0 | 93,3% |
 | E. Backend e API | 25 | 21 | 0 | 4 | 0 | 0 | 84,0% |
 | F. Storefront — Loja Pública | 33 | 26 | 0 | 7 | 0 | 0 | 78,8% |
-| G. Painel Administrativo | 26 | 22 | 0 | 4 | 0 | 0 | 84,6% |
+| G. Painel Administrativo | 26 | 23 | 0 | 3 | 0 | 0 | 88,5% |
 | H. Segurança e Sanitização | 54 | 52 | 0 | 2 | 0 | 0 | 96,3% |
 | I. SEO Técnico | 35 | 30 | 0 | 4 | 0 | 1 | 85,7% |
 | J. Google Ranking e Presença Digital | 14 | 1 | 0 | 5 | 0 | 8 | 7,1% |
@@ -147,15 +148,15 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 | M. Monitoramento e Observabilidade | 16 | 5 | 0 | 4 | 7 | 0 | 31,3% |
 | N. QA e Homologação | 27 | 19 | 0 | 7 | 1 | 0 | 70,4% |
 | O. LGPD e Privacidade | 12 | 4 | 0 | 4 | 0 | 4 | 33,3% |
-| P. Documentação e Continuidade | 20 | 19 | 0 | 1 | 0 | 0 | 95,0% |
-| **TOTAL ATUAL NO ESCOPO** | **381** | **298** | **0** | **56** | **13** | **14** | **78,2% rigoroso** |
+| P. Documentação e Continuidade | 20 | 20 | 0 | 0 | 0 | 0 | 100,0% |
+| **TOTAL ATUAL NO ESCOPO** | **381** | **300** | **0** | **54** | **13** | **14** | **78,7% rigoroso** |
 
 ### Os 4 percentuais globais e método de cálculo
 
-1. **Percentual técnico ponderado:** **85,6%** (`(298 + 56 × 0,5) ÷ 381`). O peso parcial é indicador de progresso, não substitui critérios de aceite.
-2. **Percentual geral rigoroso:** **78,2%** (`298 ÷ 381`, somente `[✅]`).
-3. **Itens concluídos e validados:** **298**. A publicação de itens aplicáveis está incluída no status `[✅]`, mas não há campo independente para calcular um subtotal separado de publicados. **Homologação comercial formal:** ainda não recebida.
-4. **Percentual técnico excluindo bloqueios externos:** **81,2% rigoroso** (`298 ÷ (381 − 14)`) ou **88,8% ponderado** (`(298 + 28) ÷ 367`). O percentual geral continua usando os 381 itens, sem remover bloqueios humanos.
+1. **Percentual técnico ponderado:** **85,8%** (`(300 + 54 × 0,5) ÷ 381`). O peso parcial é indicador de progresso, não substitui critérios de aceite.
+2. **Percentual geral rigoroso:** **78,7%** (`300 ÷ 381`, somente `[✅]`).
+3. **Itens concluídos e validados:** **300**. Os itens publicáveis deste conjunto estão publicados; o checklist não registra um campo separado para contar somente os publicados. **Homologação comercial formal:** ainda não recebida.
+4. **Percentual técnico excluindo bloqueios externos:** **81,7% rigoroso** (`300 ÷ (381 − 14)`) ou **89,1% ponderado** (`(300 + 27) ÷ 367`). O percentual geral continua usando os 381 itens, sem remover bloqueios humanos.
 
 ---
 
@@ -307,7 +308,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [🟡] Acessibilidade (landmarks, headings, alt, labels, foco e layout foram testados em Playwright 360px; auditoria formal WCAG/leitor de tela continua pendente).
 - [🟡] Identidade visual (azul e vermelho aplicados; faltam remoção de textos "(demonstração)" em produção e refinamento final Etapa 4.1).
 
-### G. PAINEL ADMINISTRATIVO (22 ✅ · 4 🟡 — 84,6%)
+### G. PAINEL ADMINISTRATIVO (23 ✅ · 3 🟡 — 88,5%)
 
 - [✅] Login administrativo (`/admin/` carregando HTTP 200, login com conta `idedigitalbr@gmail.com` validado ao vivo).
 - [✅] Dashboard (KPIs focados em catálogo, cotações e CRM; conteúdo demonstrativo segue aguardando aprovação editorial).
@@ -324,7 +325,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [✅] CRM (`CRMPage` unificada com Kanban, Lista, filtros, drag-and-drop, chat e cotações).
 - [✅] Gestão de cotações (integrada ao CRM com rotas `/admin/cotacoes` redirecionadas).
 - [✅] Gestão de usuários administradores (listagem, criação, edição e status com proteção do último ADMIN ativo).
-- [🟡] Permissões (a interface administrativa de papéis está implementada; a integração corrigida para enviar `roles` está em validação local e ainda não publicada).
+- [✅] Permissões (papéis e permissões configuráveis; UI envia `roles` conforme DTO da API, teste de regressão e CI passaram; publicada em `6002e46`).
 - [🟡] Notificações (templates HTML/texto configuráveis e sanitizados em `SettingsPage`, mas envio SMTP real em produção não homologado).
 - [✅] Configurações gerais (`SettingsPage` persistindo dados do site e integrações).
 - [✅] Relatórios existentes (`ReportsPage` com filtros e exportação endurecida em `ca88aaf`).
@@ -582,7 +583,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [🔒] Integração com ferramentas de analytics (bloqueada até aprovação do responsável e adequação de consentimento).
 - [🟡] Documentação de privacidade (`docs/security/lgpd-data-map.md` criada, aguardando revisão jurídica antes do go-live).
 
-### P. DOCUMENTAÇÃO E CONTINUIDADE (19 ✅ · 1 🟡 — 95,0%)
+### P. DOCUMENTAÇÃO E CONTINUIDADE (20 ✅ — 100,0%)
 
 - [✅] README atualizado com arquitetura atual, estado e manual rápido do Admin.
 - [✅] AGENTS.md atualizado (regras consolidadas de `main`, Project 3 e VPS Hostinger).
@@ -591,7 +592,7 @@ Foram auditados **385 itens** em 16 áreas. Excluindo 1 requisito fora da Fase 1
 - [✅] Documentação da arquitetura (descrita em `README.md` e `docs/memory-ai.md`).
 - [✅] Documentação da infraestrutura (`ops/hostinger/README.md`).
 - [✅] Documentação do banco (`prisma/schema.prisma`, migrations e registros em `roadmap.md`).
-- [🟡] Documentação da API (documentação dispersa em código e memória; sem referência OpenAPI/Swagger publicada).
+- [✅] Documentação da API (OpenAPI 3.0 publicada em `/api/v1/admin/docs`, 131 paths e 74 schemas; sessão e `settings.manage` exigidos; JSON documenta endpoints, DTOs, parâmetros, respostas, auth, erros e validação. CI e 9 testes focados passaram; sem rota pública).
 - [✅] Documentação do Admin (manual prático de uso incluído no README).
 - [✅] Documentação de segurança (`docs/security/threat-model.md` registra as correções e riscos residuais).
 - [✅] Documentação de SEO disponível em `docs/seo-architecture.md` e `docs/seo-google-setup.md`.
